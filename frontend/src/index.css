@@ -1,0 +1,178 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============ THEME: Heritage Ink & Gold ============
+   Deep ink-emerald base · champagne gold accents
+   Display: Fraunces (editorial serif)
+   Body: Archivo (refined grotesque)
+==================================================== */
+:root {
+  --ink: #0c1f1a;          /* deep ink-emerald */
+  --ink-2: #122b24;
+  --ink-3: #1a3a31;
+  --gold: #c9a24b;         /* champagne gold */
+  --gold-bright: #e3c477;
+  --cream: #f5f0e6;        /* warm paper */
+  --cream-2: #ece4d4;
+  --sage: #7fa08f;
+  --terra: #b3603f;
+
+  --background: 44 33% 93%;
+  --foreground: 165 33% 8%;
+  --card: 44 33% 96%;
+  --card-foreground: 165 33% 8%;
+  --popover: 44 33% 96%;
+  --popover-foreground: 165 33% 8%;
+  --primary: 165 33% 10%;
+  --primary-foreground: 44 33% 93%;
+  --secondary: 42 45% 54%;
+  --secondary-foreground: 165 33% 8%;
+  --muted: 44 20% 85%;
+  --muted-foreground: 165 15% 30%;
+  --accent: 42 45% 54%;
+  --accent-foreground: 165 33% 8%;
+  --destructive: 14 48% 47%;
+  --destructive-foreground: 44 33% 93%;
+  --border: 44 20% 80%;
+  --input: 44 20% 80%;
+  --ring: 42 45% 54%;
+  --radius: 0.25rem;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  font-family: 'Archivo', sans-serif;
+  background: var(--cream);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display { font-family: 'Fraunces', serif; }
+
+/* ============ Hero v2 (homepage split hero) ============
+   Editorial/architectural: one sans face, no dark luxury panel, no gold —
+   monochrome ink on cream with terra used only for the single CTA. Scoped
+   so the rest of the site is untouched. Fall back to the classic hero at
+   any time via HERO_VARIANT in Home.tsx.
+==================================================== */
+.hero-v2 {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  --terra-deep: #98523b; /* darkened for AA contrast under white button text — --terra itself is unchanged */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise, .sr { animation: none !important; transition: none !important; opacity: 1 !important; transform: none !important; }
+}
+
+/* ============ Hero vibrant (alternate homepage hero, for comparison) ============
+   Union Jack palette — deep navy, flag red, white — as a modern animated
+   gradient-mesh field with floating interactive stat cards. Stripe-referenced
+   layout: bold type over a live-feeling colorful field, not a static photo.
+   Independent of .hero-v2 — pick via HERO_VARIANT in Home.tsx.
+==================================================== */
+.hero-vibrant {
+  --v-navy: #0b1d51;
+  --v-red: #c8102e;
+  --v-red-light: #ff8a8a; /* AA-safe red-family tint for text on navy */
+  position: relative;
+  font-family: 'Bricolage Grotesque', sans-serif;
+}
+/* Background lives on its own absolutely-positioned layer so ITS overflow:hidden
+   (needed to contain the blurred blobs) never clips the floating cards, which
+   are real siblings that deliberately spill past the hero's bottom edge. */
+.hero-vibrant-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--v-navy);
+  z-index: 0;
+  pointer-events: none;
+}
+.hero-vibrant-bg::before,
+.hero-vibrant-bg::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.55;
+}
+.hero-vibrant-bg::before {
+  width: 620px; height: 620px;
+  background: var(--v-red);
+  top: -200px; right: -140px;
+  animation: heroBlobDrift1 22s ease-in-out infinite alternate;
+}
+.hero-vibrant-bg::after {
+  width: 520px; height: 520px;
+  background: #5b1740;
+  bottom: -220px; left: -120px;
+  animation: heroBlobDrift2 26s ease-in-out infinite alternate;
+}
+@keyframes heroBlobDrift1 {
+  from { transform: translate(0, 0) scale(1); }
+  to   { transform: translate(-50px, 40px) scale(1.18); }
+}
+@keyframes heroBlobDrift2 {
+  from { transform: translate(0, 0) scale(1); }
+  to   { transform: translate(45px, -35px) scale(1.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-vibrant-bg::before, .hero-vibrant-bg::after { animation: none; }
+}
+
+/* grain overlay */
+.grain::before {
+  content: "";
+  position: fixed; inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* reveal animations */
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.rise { animation: riseIn 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.d1 { animation-delay: 0.08s; } .d2 { animation-delay: 0.18s; }
+.d3 { animation-delay: 0.28s; } .d4 { animation-delay: 0.4s; }
+.d5 { animation-delay: 0.55s; }
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.marquee { animation: marquee 32s linear infinite; }
+
+@keyframes tickerPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+.pulse-dot { animation: tickerPulse 1.6s ease-in-out infinite; }
+
+/* gold rule ornament */
+.gold-rule {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold) 30%, var(--gold) 70%, transparent);
+}
+
+/* scroll-reveal via JS observer */
+.sr { opacity: 0; transform: translateY(30px); transition: opacity 0.9s cubic-bezier(0.2,0.7,0.2,1), transform 0.9s cubic-bezier(0.2,0.7,0.2,1); }
+.sr.in { opacity: 1; transform: translateY(0); }
+
+/* number input cleanup */
+input[type=range] { accent-color: var(--gold); }
+
+::selection { background: var(--gold); color: var(--ink); }
+
+/* custom scrollbar */
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-track { background: var(--cream-2); }
+::-webkit-scrollbar-thumb { background: var(--ink-3); border-radius: 5px; }

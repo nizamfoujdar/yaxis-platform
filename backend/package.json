@@ -1,0 +1,23 @@
+{
+  "name": "yaxis-proptech-api",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "lifecycle:send": "node scripts/send-lifecycle-emails.js",
+    "fx:refresh": "node scripts/refresh-fx-rates.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0",
+    "jsonwebtoken": "^9.0.3",
+    "nodemailer": "^6.10.1",
+    "otplib": "^13.4.1",
+    "pg": "^8.13.0",
+    "qrcode": "^1.5.4"
+  }
+}
