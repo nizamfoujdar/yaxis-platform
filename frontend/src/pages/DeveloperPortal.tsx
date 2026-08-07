@@ -47,7 +47,7 @@ function AuthGate({ onDone }: { onDone: () => void }) {
           onKeyDown={(e) => e.key === 'Enter' && submit()} />
         {err && <p className="text-[var(--terra)] text-xs mb-4">{err}</p>}
         <button onClick={submit} disabled={busy}
-          className="w-full py-3.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.25em] uppercase disabled:opacity-50 mb-4">
+          className="w-full py-3.5 bg-white text-black font-bold text-[12px] tracking-[0.25em] uppercase disabled:opacity-50 mb-4">
           {busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Claim account'}
         </button>
         <p className="text-xs text-[var(--ink)]/60 text-center">
@@ -102,7 +102,7 @@ function NewListingForm({ onSubmitted }: { onSubmitted: (p: DeveloperProject) =>
   }
 
   if (!open) return (
-    <button onClick={() => setOpen(true)} className="min-h-11 px-6 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.2em] uppercase">
+    <button onClick={() => setOpen(true)} className="min-h-11 px-6 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase">
       + Submit a listing
     </button>
   )
@@ -122,7 +122,7 @@ function NewListingForm({ onSubmitted }: { onSubmitted: (p: DeveloperProject) =>
       <textarea value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} placeholder="Short summary" rows={3} className={`${inputCls} mb-3`} />
       {err && <p className="text-[var(--terra)] text-xs mb-3">{err}</p>}
       <div className="flex gap-3">
-        <button onClick={submit} disabled={busy} className="min-h-11 px-6 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.2em] uppercase disabled:opacity-40">
+        <button onClick={submit} disabled={busy} className="min-h-11 px-6 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase disabled:opacity-40">
           {busy ? 'Submitting…' : 'Submit for review'}
         </button>
         <button onClick={() => setOpen(false)} className="text-[11px] tracking-[0.15em] uppercase text-[var(--ink)]/50 hover:text-[var(--terra)]">Cancel</button>

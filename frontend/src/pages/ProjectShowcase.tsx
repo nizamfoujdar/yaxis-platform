@@ -146,7 +146,7 @@ export default function ProjectShowcase() {
             {p.featured && <span className="px-3 py-1.5 bg-[var(--terra)] text-[var(--cream)]">Featured</span>}
             <span className="px-3 py-1.5 border border-[var(--cream)]/30">{p.micro_market}, {p.city}</span>
             {p.property_type && <span className="px-3 py-1.5 border border-[var(--cream)]/30">{PROPERTY_TYPE_META[p.property_type] || p.property_type}</span>}
-            {p.rera_verified && <span className="px-3 py-1.5 bg-[var(--gold)] text-[var(--ink)]">RERA {p.rera_number}</span>}
+            {p.rera_verified && <span className="px-3 py-1.5 bg-white text-black font-bold">RERA {p.rera_number}</span>}
             <span className="px-3 py-1.5 border border-[var(--cream)]/30">Site-visited by Y-AXIS</span>
             <a href={mapUrl(p)} target="_blank" rel="noreferrer" className="px-3 py-1.5 border border-[var(--cream)]/30 hover:border-[var(--gold-bright)] hover:text-[var(--gold-bright)] transition-colors">
               Map ↗
@@ -275,7 +275,7 @@ export default function ProjectShowcase() {
               <div className="space-y-3">
                 <input className="w-full border border-[var(--ink)]/30 bg-transparent px-4 py-3 text-sm focus:outline-none focus:border-[var(--ink)]" placeholder="Full name" value={gateForm.full_name} onChange={(e) => setGateForm({ ...gateForm, full_name: e.target.value })} />
                 <input className="w-full border border-[var(--ink)]/30 bg-transparent px-4 py-3 text-sm focus:outline-none focus:border-[var(--ink)]" placeholder="Email" type="email" value={gateForm.email} onChange={(e) => setGateForm({ ...gateForm, email: e.target.value })} />
-                <button onClick={unlockDossier} className="w-full py-3.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.2em] uppercase">Send it to me</button>
+                <button onClick={unlockDossier} className="w-full py-3.5 bg-white text-black font-bold text-[12px] tracking-[0.2em] uppercase">Send it to me</button>
               </div>
             )}
             {gate === 'done' && <p className="text-sm text-[var(--sage)]">Dossier on its way — check your inbox shortly.</p>}
@@ -447,7 +447,7 @@ function ScheduleTour({ project, audience, sessionId }: { project: Project; audi
           <button
             key={t} onClick={() => setTourType(t)}
             className={`min-h-11 px-5 py-2.5 text-[12px] tracking-[0.15em] uppercase border transition-colors ${
-              tourType === t ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[var(--ink)]/25 hover:border-[var(--ink)]/50'
+              tourType === t ? 'bg-white text-black font-bold border-[var(--ink)]' : 'border-[var(--ink)]/25 hover:border-[var(--ink)]/50'
             }`}
           >
             {t === 'in_person' ? 'In person' : 'Video call'}
@@ -504,7 +504,7 @@ function ScheduleTour({ project, audience, sessionId }: { project: Project; audi
 
       <button
         onClick={submit} disabled={!form.full_name || !form.email || status === 'submitting'}
-        className="min-h-11 px-8 py-3.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.2em] uppercase disabled:opacity-40 disabled:cursor-not-allowed"
+        className="min-h-11 px-8 py-3.5 bg-white text-black font-bold text-[12px] tracking-[0.2em] uppercase disabled:opacity-40 disabled:cursor-not-allowed"
       >
         {status === 'submitting' ? 'Sending…' : 'Request this tour'}
       </button>

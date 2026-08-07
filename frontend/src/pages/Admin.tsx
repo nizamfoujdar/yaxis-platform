@@ -98,7 +98,7 @@ function Login({ onDone }: { onDone: () => void }) {
           {err && <p className="text-[var(--terra)] text-xs mb-4">{err}</p>}
           <button
             onClick={submitCode} disabled={busy || !code.trim()}
-            className="w-full py-3.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.25em] uppercase disabled:opacity-50"
+            className="w-full py-3.5 bg-white text-black font-bold text-[12px] tracking-[0.25em] uppercase disabled:opacity-50"
           >
             {busy ? 'Verifying…' : 'Verify'}
           </button>
@@ -132,7 +132,7 @@ function Login({ onDone }: { onDone: () => void }) {
         {err && <p className="text-[var(--terra)] text-xs mb-4">{err}</p>}
         <button
           onClick={submit} disabled={busy}
-          className="w-full py-3.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.25em] uppercase disabled:opacity-50"
+          className="w-full py-3.5 bg-white text-black font-bold text-[12px] tracking-[0.25em] uppercase disabled:opacity-50"
         >
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
@@ -330,7 +330,7 @@ function StaffPanel({ staff, onStaffAdded }: { staff: StaffMember[]; onStaffAdde
       <div className="flex flex-wrap gap-2 mb-3">
         <input value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} placeholder="Full name" className="flex-1 min-w-[140px] border border-[var(--ink)]/30 bg-transparent px-3 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]" />
         <input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="Email" type="email" className="flex-1 min-w-[160px] border border-[var(--ink)]/30 bg-transparent px-3 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]" />
-        <button onClick={handleAdd} disabled={busy} className="px-4 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.15em] uppercase disabled:opacity-40 shrink-0">
+        <button onClick={handleAdd} disabled={busy} className="px-4 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.15em] uppercase disabled:opacity-40 shrink-0">
           + Add
         </button>
       </div>
@@ -443,7 +443,7 @@ function LeadDetailPanel({ lead, onClose }: { lead: Lead; onClose: () => void })
               </select>
               <input value={noteForm.body} onChange={(e) => setNoteForm({ ...noteForm, body: e.target.value })}
                 placeholder="Log a note or call…" className="flex-1 border border-[var(--ink)]/30 bg-transparent px-3 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]" />
-              <button onClick={submitNote} disabled={busy} className="px-4 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.15em] uppercase disabled:opacity-40 shrink-0">Add</button>
+              <button onClick={submitNote} disabled={busy} className="px-4 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.15em] uppercase disabled:opacity-40 shrink-0">Add</button>
             </div>
             {activities.length ? (
               <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
@@ -471,7 +471,7 @@ function LeadDetailPanel({ lead, onClose }: { lead: Lead; onClose: () => void })
                 placeholder="Task title" className="flex-1 border border-[var(--ink)]/30 bg-transparent px-3 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]" />
               <input value={taskForm.due_date} onChange={(e) => setTaskForm({ ...taskForm, due_date: e.target.value })}
                 type="date" className="border border-[var(--ink)]/30 bg-transparent px-3 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]" />
-              <button onClick={submitTask} disabled={busy} className="px-4 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.15em] uppercase disabled:opacity-40 shrink-0">Add</button>
+              <button onClick={submitTask} disabled={busy} className="px-4 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.15em] uppercase disabled:opacity-40 shrink-0">Add</button>
             </div>
             {tasks.length ? (
               <div className="space-y-2">
@@ -503,7 +503,7 @@ function LeadDetailPanel({ lead, onClose }: { lead: Lead; onClose: () => void })
               placeholder="Price (₹ Cr)" type="number" step="0.01" className="w-32 border border-[var(--ink)]/30 bg-transparent px-3 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]" />
             <input value={offerForm.note} onChange={(e) => setOfferForm({ ...offerForm, note: e.target.value })}
               placeholder="Note (optional)" className="flex-1 min-w-[160px] border border-[var(--ink)]/30 bg-transparent px-3 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]" />
-            <button onClick={submitOffer} disabled={offerBusy} className="px-4 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.15em] uppercase disabled:opacity-40">
+            <button onClick={submitOffer} disabled={offerBusy} className="px-4 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.15em] uppercase disabled:opacity-40">
               {offerBusy ? 'Adding…' : 'Add round'}
             </button>
           </div>
@@ -682,7 +682,7 @@ export default function Admin() {
         {(['leads', 'deals', 'insights', 'properties', 'partners', 'units', 'memberships', 'marketing', 'analytics', 'security'] as const).map((t) => (
           <button
             key={t} onClick={() => setTab(t)}
-            className={`min-h-11 px-6 py-3 ${tab === t ? 'bg-[var(--ink)] text-[var(--gold-bright)]' : 'bg-[var(--cream)]'}`}
+            className={`min-h-11 px-6 py-3 ${tab === t ? 'bg-white text-black font-bold' : 'bg-[var(--cream)]'}`}
           >
             {t === 'leads' ? `Leads · ${leads.length}` : t === 'deals' ? `JD/JV pipeline · ${deals.length}` : t === 'insights' ? 'Buyer insights' : t === 'properties' ? 'Properties' : t === 'partners' ? 'Partners' : t === 'units' ? 'Client Portal' : t === 'memberships' ? 'Memberships' : t === 'marketing' ? 'Marketing' : t === 'analytics' ? 'Analytics' : 'Security'}
           </button>
@@ -829,7 +829,7 @@ export default function Admin() {
                     </td>
                     <td className="px-4 py-3">{l.email}<div className="text-[var(--ink)]/50">{l.phone || ''}</div></td>
                     <td className="px-4 py-3">
-                      <span className={`px-2 py-1 text-[10px] tracking-[0.15em] uppercase ${l.client_type === 'nri' ? 'bg-[var(--ink)] text-[var(--gold-bright)]' : 'border border-[var(--ink)]/30'}`}>
+                      <span className={`px-2 py-1 text-[10px] tracking-[0.15em] uppercase ${l.client_type === 'nri' ? 'bg-white text-black font-bold' : 'border border-[var(--ink)]/30'}`}>
                         {l.client_type}
                       </span>
                     </td>
@@ -868,7 +868,7 @@ export default function Admin() {
                     <button onClick={() => setSelectedLeadId(l.id)} className="font-medium hover:text-[var(--terra)] hover:underline text-left">{l.full_name}</button>
                     <div className="text-[var(--ink)]/50 text-sm">{l.country || '—'}</div>
                   </div>
-                  <span className={`shrink-0 px-2 py-1 text-[10px] tracking-[0.15em] uppercase ${l.client_type === 'nri' ? 'bg-[var(--ink)] text-[var(--gold-bright)]' : 'border border-[var(--ink)]/30'}`}>
+                  <span className={`shrink-0 px-2 py-1 text-[10px] tracking-[0.15em] uppercase ${l.client_type === 'nri' ? 'bg-white text-black font-bold' : 'border border-[var(--ink)]/30'}`}>
                     {l.client_type}
                   </span>
                 </div>
@@ -923,7 +923,7 @@ export default function Admin() {
                         key={s}
                         onClick={async () => { await moveDealStage(d.id, s); load() }}
                         className={`min-h-11 flex-1 flex items-center justify-center text-center px-1 py-2.5 text-[10px] tracking-[0.1em] sm:tracking-[0.15em] uppercase transition-colors ${
-                          i <= idx ? 'bg-[var(--ink)] text-[var(--gold-bright)]' : 'bg-[var(--cream)] hover:bg-[var(--cream-2)]'
+                          i <= idx ? 'bg-white text-black font-bold' : 'bg-[var(--cream)] hover:bg-[var(--cream-2)]'
                         }`}
                       >
                         {STAGE_LABELS[s]}
@@ -1149,7 +1149,7 @@ function PropertyMediaEditor({ media, onAdd, onRemove }: {
         </Field>
         <button
           onClick={handleAdd} disabled={!url || busy}
-          className="min-h-11 px-6 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.2em] uppercase disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+          className="min-h-11 px-6 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
         >
           {busy ? 'Adding…' : 'Add'}
         </button>
@@ -1406,7 +1406,7 @@ function PropertyForm({ projectId, developers, onDeveloperCreated, onClose }: {
               <input value={newDevName} onChange={(e) => setNewDevName(e.target.value)} placeholder="Developer name" className={`${inputCls} flex-1 min-w-[160px]`} />
               <input value={newDevCredibility} onChange={(e) => setNewDevCredibility(e.target.value)} placeholder="Credibility (0–10)" className={`${inputCls} w-40 shrink-0`} />
               <input value={newDevOwnerEmail} onChange={(e) => setNewDevOwnerEmail(e.target.value)} placeholder="Portal login email (optional)" type="email" className={`${inputCls} flex-1 min-w-[200px]`} />
-              <button type="button" onClick={handleAddDeveloper} className="min-h-11 px-4 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.15em] uppercase shrink-0">
+              <button type="button" onClick={handleAddDeveloper} className="min-h-11 px-4 bg-white text-black font-bold text-[11px] tracking-[0.15em] uppercase shrink-0">
                 Add
               </button>
             </div>
@@ -1504,7 +1504,7 @@ function PropertyForm({ projectId, developers, onDeveloperCreated, onClose }: {
       <div className="flex gap-3 pb-8">
         <button
           onClick={handleSave} disabled={saving || !form.name.trim()}
-          className="min-h-11 px-8 py-3 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.2em] uppercase disabled:opacity-40 disabled:cursor-not-allowed"
+          className="min-h-11 px-8 py-3 bg-white text-black font-bold text-[12px] tracking-[0.2em] uppercase disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {saving ? 'Saving…' : currentId ? 'Save changes' : 'Create property'}
         </button>
@@ -1561,7 +1561,7 @@ function PropertiesTab() {
         <p className="text-sm text-[var(--ink)]/60">All properties — active, sold out, and archived.</p>
         <button
           onClick={() => setEditingId('new')}
-          className="min-h-11 px-6 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.2em] uppercase hover:bg-[var(--ink-3)] transition-colors"
+          className="min-h-11 px-6 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase hover:bg-[var(--ink-3)] transition-colors"
         >
           + Add property
         </button>
@@ -1714,7 +1714,7 @@ function PartnersTab() {
         {err && <p className="text-[var(--terra)] text-sm mb-4">{err}</p>}
         <button
           onClick={handleAdd} disabled={saving || !form.name.trim()}
-          className="min-h-11 px-6 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.2em] uppercase disabled:opacity-40 disabled:cursor-not-allowed"
+          className="min-h-11 px-6 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {saving ? 'Adding…' : 'Add partner'}
         </button>
@@ -1847,7 +1847,7 @@ function AllocationsSection() {
         {err && <p className="text-[var(--terra)] text-sm mb-4">{err}</p>}
         <button
           onClick={handleAdd} disabled={saving}
-          className="min-h-11 px-6 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.2em] uppercase disabled:opacity-40"
+          className="min-h-11 px-6 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase disabled:opacity-40"
         >
           {saving ? 'Saving…' : 'Reserve units'}
         </button>
@@ -1977,7 +1977,7 @@ function CommissionsSection() {
           </p>
         )}
         {err && <p className="text-[var(--terra)] text-sm mb-4">{err}</p>}
-        <button onClick={handleAdd} disabled={saving} className="min-h-11 px-6 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.2em] uppercase disabled:opacity-40">
+        <button onClick={handleAdd} disabled={saving} className="min-h-11 px-6 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase disabled:opacity-40">
           {saving ? 'Saving…' : 'Record commission'}
         </button>
       </section>
@@ -2113,7 +2113,7 @@ function UnitsTab() {
         {err && <p className="text-[var(--terra)] text-sm mb-4">{err}</p>}
         <button
           onClick={handleAssign} disabled={saving}
-          className="min-h-11 px-6 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.2em] uppercase disabled:opacity-40 disabled:cursor-not-allowed"
+          className="min-h-11 px-6 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {saving ? 'Assigning…' : 'Assign unit'}
         </button>
@@ -2374,7 +2374,7 @@ function UnitManagePanel({ unit, onClose }: { unit: AdminUnit; onClose: () => vo
               </button>
             </div>
 
-            <button onClick={submitProgress} className="w-full min-h-11 px-4 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.2em] uppercase">Post update</button>
+            <button onClick={submitProgress} className="w-full min-h-11 px-4 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase">Post update</button>
           </div>
         </div>
 
@@ -2389,7 +2389,7 @@ function UnitManagePanel({ unit, onClose }: { unit: AdminUnit; onClose: () => vo
               <input type="checkbox" checked={docForm.verified} onChange={(e) => setDocForm({ ...docForm, verified: e.target.checked })} />
               Mark as verified
             </label>
-            <button onClick={submitDocument} className="w-full min-h-11 px-4 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.2em] uppercase">Add document</button>
+            <button onClick={submitDocument} className="w-full min-h-11 px-4 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase">Add document</button>
           </div>
         </div>
 
@@ -2400,7 +2400,7 @@ function UnitManagePanel({ unit, onClose }: { unit: AdminUnit; onClose: () => vo
             <input value={tenancyForm.rent_inr} onChange={(e) => setTenancyForm({ ...tenancyForm, rent_inr: e.target.value })} placeholder="Monthly rent (₹)" type="number" className={inputCls} />
             <input value={tenancyForm.lease_start} onChange={(e) => setTenancyForm({ ...tenancyForm, lease_start: e.target.value })} type="date" className={inputCls} />
             <input value={tenancyForm.lease_end} onChange={(e) => setTenancyForm({ ...tenancyForm, lease_end: e.target.value })} type="date" className={inputCls} />
-            <button onClick={submitTenancy} className="w-full min-h-11 px-4 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.2em] uppercase">Save tenancy</button>
+            <button onClick={submitTenancy} className="w-full min-h-11 px-4 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase">Save tenancy</button>
           </div>
         </div>
       </div>
@@ -2442,7 +2442,7 @@ function UnitManagePanel({ unit, onClose }: { unit: AdminUnit; onClose: () => vo
           <h4 className="text-[11px] tracking-[0.2em] uppercase text-[var(--ink)]/50 mb-4">Health-check visits</h4>
           <div className="flex gap-2 mb-4">
             <input value={visitDate} onChange={(e) => setVisitDate(e.target.value)} type="date" className={`${inputCls} flex-1`} />
-            <button onClick={scheduleVisit} className="px-4 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.2em] uppercase shrink-0">Schedule</button>
+            <button onClick={scheduleVisit} className="px-4 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase shrink-0">Schedule</button>
           </div>
           {visits.length ? (
             <div className="divide-y divide-[var(--ink)]/10">
@@ -2533,7 +2533,7 @@ function UnitManagePanel({ unit, onClose }: { unit: AdminUnit; onClose: () => vo
           <h4 className="text-[11px] tracking-[0.2em] uppercase text-[var(--ink)]/50 mb-4">Contracts</h4>
           <button
             onClick={handleGenerateContract} disabled={generatingContract}
-            className="mb-4 px-4 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.2em] uppercase disabled:opacity-40"
+            className="mb-4 px-4 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase disabled:opacity-40"
           >
             {generatingContract ? 'Generating…' : 'Generate sale agreement draft'}
           </button>
@@ -2710,7 +2710,7 @@ function ChatInboxSection() {
                 </div>
                 <div className="flex gap-2">
                   <input value={reply} onChange={(e) => setReply(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submitReply()} placeholder="Reply…" className={inputCls} />
-                  <button onClick={submitReply} disabled={busy || !reply.trim()} className="px-4 py-2 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.15em] uppercase disabled:opacity-40 shrink-0">Send</button>
+                  <button onClick={submitReply} disabled={busy || !reply.trim()} className="px-4 py-2 bg-white text-black font-bold text-[11px] tracking-[0.15em] uppercase disabled:opacity-40 shrink-0">Send</button>
                 </div>
               </>
             ) : (
@@ -2799,7 +2799,7 @@ function LandingPagesSection() {
         </label>
         {err && <p className="text-[var(--terra)] text-sm">{err}</p>}
         <div className="flex gap-3">
-          <button onClick={submit} disabled={busy || !form.headline.trim()} className="px-5 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.15em] uppercase disabled:opacity-40">
+          <button onClick={submit} disabled={busy || !form.headline.trim()} className="px-5 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.15em] uppercase disabled:opacity-40">
             {editingId ? 'Save changes' : 'Create page'}
           </button>
           {editingId && <button onClick={resetForm} className="text-[11px] tracking-[0.15em] uppercase text-[var(--ink)]/50">Cancel</button>}
@@ -2854,13 +2854,13 @@ function SocialPostsSection() {
       <div className="border border-[var(--ink)]/20 p-6 max-w-2xl space-y-4 mb-8">
         <div className="flex gap-2 flex-wrap">
           {ALL_PLATFORMS.map((p) => (
-            <button key={p} onClick={() => togglePlatform(p)} className={`px-3 py-1.5 text-[11px] tracking-[0.1em] uppercase border ${platforms.includes(p) ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[var(--ink)]/30'}`}>
+            <button key={p} onClick={() => togglePlatform(p)} className={`px-3 py-1.5 text-[11px] tracking-[0.1em] uppercase border ${platforms.includes(p) ? 'bg-white text-black font-bold border-[var(--ink)]' : 'border-[var(--ink)]/30'}`}>
               {p}
             </button>
           ))}
         </div>
         <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={3} className={inputCls} placeholder="Post copy…" />
-        <button onClick={submit} disabled={busy || !body.trim() || !platforms.length} className="px-5 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.15em] uppercase disabled:opacity-40">
+        <button onClick={submit} disabled={busy || !body.trim() || !platforms.length} className="px-5 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.15em] uppercase disabled:opacity-40">
           Save draft
         </button>
       </div>
@@ -3128,7 +3128,7 @@ function ReportBuilderSection() {
         {(['leads', 'deals', 'projects'] as ReportEntity[]).map((e) => (
           <button
             key={e} onClick={() => switchEntity(e)}
-            className={`px-4 py-2 text-[11px] tracking-[0.15em] uppercase border capitalize ${entity === e ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[var(--ink)]/30'}`}
+            className={`px-4 py-2 text-[11px] tracking-[0.15em] uppercase border capitalize ${entity === e ? 'bg-white text-black font-bold border-[var(--ink)]' : 'border-[var(--ink)]/30'}`}
           >
             {e}
           </button>
@@ -3168,7 +3168,7 @@ function ReportBuilderSection() {
           {err && <p className="text-[var(--terra)] text-sm">{err}</p>}
 
           <div className="flex flex-wrap items-center gap-3">
-            <button onClick={run} disabled={running} className="px-5 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.15em] uppercase disabled:opacity-40">
+            <button onClick={run} disabled={running} className="px-5 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.15em] uppercase disabled:opacity-40">
               {running ? 'Running…' : 'Run report'}
             </button>
             <input value={reportName} onChange={(e) => setReportName(e.target.value)} placeholder="Name to save this report…" className={`${inputCls} max-w-[220px]`} />
@@ -3314,7 +3314,7 @@ function TwoFactorSection() {
           <div className="flex gap-3">
             <button
               onClick={confirm} disabled={busy || !code.trim()}
-              className="px-5 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.15em] uppercase disabled:opacity-40"
+              className="px-5 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.15em] uppercase disabled:opacity-40"
             >
               Confirm & enable
             </button>
@@ -3322,7 +3322,7 @@ function TwoFactorSection() {
           </div>
         </div>
       ) : (
-        <button onClick={startSetup} disabled={busy} className="px-5 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.15em] uppercase disabled:opacity-40">
+        <button onClick={startSetup} disabled={busy} className="px-5 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.15em] uppercase disabled:opacity-40">
           Enable two-factor authentication
         </button>
       )}

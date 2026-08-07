@@ -113,7 +113,7 @@ export default function ChatWidget() {
               placeholder="Ask a question…"
               className="flex-1 border border-[var(--ink)]/30 bg-transparent px-3 py-2 text-sm focus:outline-none focus:border-[var(--ink)]"
             />
-            <button onClick={send} disabled={sending || !input.trim()} className="px-4 py-2 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.15em] uppercase disabled:opacity-40">
+            <button onClick={send} disabled={sending || !input.trim()} className="px-4 py-2 bg-white text-black font-bold text-[11px] tracking-[0.15em] uppercase disabled:opacity-40">
               Send
             </button>
           </div>
@@ -121,7 +121,7 @@ export default function ChatWidget() {
       )}
       <button
         onClick={() => setOpen((v) => !v)}
-        className="w-14 h-14 rounded-full bg-[var(--ink)] text-[var(--gold-bright)] shadow-lg flex items-center justify-center text-xl hover:bg-[var(--ink-3)] transition-colors"
+        className="w-14 h-14 rounded-full bg-white text-black font-bold shadow-lg flex items-center justify-center text-xl hover:bg-[var(--ink-3)] transition-colors"
         aria-label="Open chat"
       >
         {open ? '✕' : '💬'}

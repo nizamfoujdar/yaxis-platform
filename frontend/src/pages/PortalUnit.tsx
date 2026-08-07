@@ -121,7 +121,7 @@ function KycPoaTracker({ unitId, initialDocuments }: { unitId: string; initialDo
         </select>
         <input value={form.file_url} onChange={(e) => setForm({ ...form, file_url: e.target.value })}
           placeholder="Link to your document" className="flex-1 border border-[var(--ink)]/30 bg-transparent px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]" />
-        <button onClick={submit} disabled={busy} className="px-6 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.2em] uppercase disabled:opacity-40 whitespace-nowrap">
+        <button onClick={submit} disabled={busy} className="px-6 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase disabled:opacity-40 whitespace-nowrap">
           {busy ? 'Submitting…' : 'Submit'}
         </button>
       </div>
@@ -205,7 +205,7 @@ function HealthCheckPanel({ unitId, initialSubscription, initialVisits }: { unit
           </button>
         </div>
       ) : (
-        <button onClick={subscribe} disabled={busy} className="px-6 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.2em] uppercase disabled:opacity-40 mb-5">
+        <button onClick={subscribe} disabled={busy} className="px-6 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase disabled:opacity-40 mb-5">
           {busy ? 'Subscribing…' : 'Subscribe'}
         </button>
       )}
@@ -283,7 +283,7 @@ function ExitRequestPanel({ unitId, initialRequests }: { unitId: string; initial
         placeholder="Anything specific we should know?" rows={3}
         className="w-full border border-[var(--ink)]/30 bg-transparent px-4 py-2.5 text-sm mb-3 focus:outline-none focus:border-[var(--ink)]" />
       {err && <p className="text-[var(--terra)] text-xs mb-3">{err}</p>}
-      <button onClick={submit} disabled={busy} className="px-6 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.2em] uppercase disabled:opacity-40 mb-5">
+      <button onClick={submit} disabled={busy} className="px-6 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase disabled:opacity-40 mb-5">
         {busy ? 'Submitting…' : 'Submit request'}
       </button>
 
@@ -344,7 +344,7 @@ function RiskCheckPanel({ unitId, initialReview }: { unitId: string; initialRevi
         placeholder="Paste agreement text here…" rows={6}
         className="w-full border border-[var(--ink)]/30 bg-transparent px-4 py-3 text-sm mb-3 focus:outline-none focus:border-[var(--ink)]" />
       {err && <p className="text-[var(--terra)] text-xs mb-3">{err}</p>}
-      <button onClick={submit} disabled={busy} className="px-6 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.2em] uppercase disabled:opacity-40 mb-6">
+      <button onClick={submit} disabled={busy} className="px-6 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase disabled:opacity-40 mb-6">
         {busy ? 'Scanning…' : 'Run risk check'}
       </button>
 
@@ -451,7 +451,7 @@ function SignaturePanel({ requests, esignConfigured, onSigned }: { requests: Por
               </div>
             </div>
             {r.status === 'sent' && (
-              <button onClick={() => sign(r.id)} disabled={busyId === r.id} className="px-4 py-2 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.15em] uppercase disabled:opacity-40 shrink-0">
+              <button onClick={() => sign(r.id)} disabled={busyId === r.id} className="px-4 py-2 bg-white text-black font-bold text-[11px] tracking-[0.15em] uppercase disabled:opacity-40 shrink-0">
                 {busyId === r.id ? 'Signing…' : 'Review & sign (demo)'}
               </button>
             )}
@@ -489,7 +489,7 @@ function MaintenancePanel({ unitId }: { unitId: string }) {
       <div className="flex flex-col sm:flex-row gap-3 mb-5">
         <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}
           placeholder="What needs attention?" className="flex-1 border border-[var(--ink)]/30 bg-transparent px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]" />
-        <button onClick={submit} disabled={busy} className="px-6 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.2em] uppercase disabled:opacity-40 whitespace-nowrap">
+        <button onClick={submit} disabled={busy} className="px-6 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase disabled:opacity-40 whitespace-nowrap">
           {busy ? 'Sending…' : 'Raise request'}
         </button>
       </div>

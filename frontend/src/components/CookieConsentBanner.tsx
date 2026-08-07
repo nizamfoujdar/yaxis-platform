@@ -35,7 +35,7 @@ export default function CookieConsentBanner() {
           </button>
           <button
             onClick={() => choose('accepted')}
-            className="min-h-11 px-5 py-2.5 bg-[var(--gold)] text-[var(--ink)] text-[11px] tracking-[0.15em] uppercase hover:bg-[var(--gold-bright)] transition-colors"
+            className="min-h-11 px-5 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.15em] uppercase hover:bg-[var(--gold-bright)] transition-colors"
           >
             Accept all
           </button>

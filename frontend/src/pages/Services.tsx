@@ -70,7 +70,7 @@ export default function Services() {
               <input className="w-full border border-[var(--ink)]/30 bg-transparent px-4 py-3 text-sm mb-4 focus:outline-none focus:border-[var(--ink)]" placeholder="Phone / WhatsApp" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
               <textarea className="w-full border border-[var(--ink)]/30 bg-transparent px-4 py-3 text-sm mb-6 min-h-[80px] focus:outline-none focus:border-[var(--ink)]" placeholder="Tell us about the property / requirement…" value={form.detail} onChange={(e) => setForm({ ...form, detail: e.target.value })} />
               {state === 'error' && <p className="text-[var(--terra)] text-xs mb-4">Name and email are required.</p>}
-              <button onClick={send} disabled={state === 'sending'} className="px-8 py-3.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.2em] uppercase disabled:opacity-50">
+              <button onClick={send} disabled={state === 'sending'} className="px-8 py-3.5 bg-white text-black font-bold text-[12px] tracking-[0.2em] uppercase disabled:opacity-50">
                 {state === 'sending' ? 'Sending…' : 'Submit request'}
               </button>
             </>

@@ -35,7 +35,7 @@ export default function ClosingCostEstimator({ liveRates, currency, setCurrency 
         <div className="flex flex-wrap gap-2 mb-10">
           {Object.keys(CURRENCY_META).map((c) => (
             <button key={c} onClick={() => setCurrency(c)}
-              className={`px-4 py-2 text-xs tracking-[0.15em] border transition-colors ${currency === c ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[var(--ink)]/30 text-[var(--ink)] hover:border-[var(--ink)]'}`}>
+              className={`px-4 py-2 text-xs tracking-[0.15em] border transition-colors ${currency === c ? 'bg-white text-black font-bold border-[var(--ink)]' : 'border-[var(--ink)]/30 text-[var(--ink)] hover:border-[var(--ink)]'}`}>
               {c}
             </button>
           ))}
@@ -54,7 +54,7 @@ export default function ClosingCostEstimator({ liveRates, currency, setCurrency 
           <div className="flex gap-2">
             {[{ v: 'ready' as const, l: 'Ready to move / resale' }, { v: 'under_construction' as const, l: 'Under construction' }].map((s) => (
               <button key={s.v} onClick={() => setStatus(s.v)}
-                className={`flex-1 px-3 py-2.5 text-xs tracking-[0.1em] border transition-colors ${status === s.v ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[var(--ink)]/30 hover:border-[var(--ink)]'}`}>
+                className={`flex-1 px-3 py-2.5 text-xs tracking-[0.1em] border transition-colors ${status === s.v ? 'bg-white text-black font-bold border-[var(--ink)]' : 'border-[var(--ink)]/30 hover:border-[var(--ink)]'}`}>
                 {s.l}
               </button>
             ))}

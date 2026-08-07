@@ -76,7 +76,7 @@ export default function EnquiryForm({ source = 'website', defaultInterest = 'con
       <button
         onClick={handleSubmit}
         disabled={state === 'sending'}
-        className="w-full py-4 bg-[var(--gold)] text-[var(--ink)] text-[12px] tracking-[0.25em] uppercase hover:bg-[var(--gold-bright)] transition-colors disabled:opacity-50"
+        className="w-full py-4 bg-white text-black font-bold text-[12px] tracking-[0.25em] uppercase hover:bg-[var(--gold-bright)] transition-colors disabled:opacity-50"
       >
         {state === 'sending' ? 'Sending…' : 'Request advisory call'}
       </button>

@@ -35,7 +35,7 @@ export default function Calculator({ liveRates }: { liveRates: Rates }) {
               onClick={() => setCurrency(c)}
               className={`px-4 py-2 text-xs tracking-[0.15em] border transition-colors ${
                 currency === c
-                  ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]'
+                  ? 'bg-white text-black font-bold border-white'
                   : 'border-[var(--ink)]/30 text-[var(--ink)] hover:border-[var(--ink)]'
               }`}
             >
@@ -72,33 +72,43 @@ export default function Calculator({ liveRates }: { liveRates: Rates }) {
         </p>
       </div>
 
-      <div className="p-8 md:p-12 bg-[var(--ink)] text-[var(--cream)]">
+      <div className="p-8 md:p-12 bg-[var(--ink)] text-[var(--cream)] overflow-visible">
         <div className="text-[11px] tracking-[0.25em] uppercase text-[var(--gold)] mb-8">
           Your position in {CURRENCY_META[currency].label}s
         </div>
         <div className="space-y-7">
           <div>
-            <div className="text-[11px] tracking-[0.2em] uppercase opacity-50 mb-1">Entry price today</div>
-            <div className="font-display text-4xl md:text-5xl">{r.symbol}{fmt(out.priceHome)}</div>
+            <div className="text-[11px] tracking-[0.2em] uppercase mb-1" style={{ color: 'rgba(245,240,230,0.5)' }}>
+              Entry price today
+            </div>
+            <div className="font-display text-4xl md:text-5xl leading-[1.2] pt-1">
+              {r.symbol}{fmt(out.priceHome)}
+            </div>
           </div>
           <div className="gold-rule opacity-40" />
           <div>
-            <div className="text-[11px] tracking-[0.2em] uppercase opacity-50 mb-1">
+            <div className="text-[11px] tracking-[0.2em] uppercase mb-1" style={{ color: 'rgba(245,240,230,0.5)' }}>
               Projected value · year {years}
             </div>
-            <div className="font-display text-4xl md:text-5xl text-[var(--gold-bright)]">
+            <div className="font-display text-4xl md:text-5xl text-[var(--terra)] leading-[1.2] pt-1">
               {r.symbol}{fmt(out.fvHome)}
             </div>
-            <div className="text-xs opacity-50 mt-1">₹ {fmt(out.fvInr / 10000000, 2)} crore</div>
+            <div className="text-xs mt-1" style={{ color: 'rgba(245,240,230,0.5)' }}>
+              ₹ {fmt(out.fvInr / 10000000, 2)} crore
+            </div>
           </div>
           <div className="grid grid-cols-2 gap-6 pt-2">
             <div>
-              <div className="text-[11px] tracking-[0.2em] uppercase opacity-50 mb-1">Cumulative rent</div>
-              <div className="font-display text-2xl">{r.symbol}{fmt(out.rentHome)}</div>
+              <div className="text-[11px] tracking-[0.2em] uppercase mb-1" style={{ color: 'rgba(245,240,230,0.5)' }}>
+                Cumulative rent
+              </div>
+              <div className="font-display text-2xl leading-snug">{r.symbol}{fmt(out.rentHome)}</div>
             </div>
             <div>
-              <div className="text-[11px] tracking-[0.2em] uppercase opacity-50 mb-1">Total return</div>
-              <div className="font-display text-2xl text-[var(--gold-bright)]">
+              <div className="text-[11px] tracking-[0.2em] uppercase mb-1" style={{ color: 'rgba(245,240,230,0.5)' }}>
+                Total return
+              </div>
+              <div className="font-display text-2xl text-[var(--terra)] leading-snug">
                 +{out.totalReturnPct.toFixed(0)}%
               </div>
             </div>

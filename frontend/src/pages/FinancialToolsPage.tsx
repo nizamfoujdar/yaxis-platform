@@ -39,7 +39,7 @@ export default function FinancialToolsPage() {
         {TABS.map((t) => (
           <button
             key={t.key} onClick={() => setTab(t.key)}
-            className={`px-5 py-3 text-[12px] tracking-[0.15em] uppercase border transition-colors ${tab === t.key ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[var(--ink)]/30 hover:border-[var(--ink)]'}`}
+            className={`px-5 py-3 text-[12px] tracking-[0.15em] uppercase border transition-colors ${tab === t.key ? 'bg-white text-black font-bold border-[var(--ink)]' : 'border-[var(--ink)]/30 hover:border-[var(--ink)]'}`}
           >
             {t.label}
           </button>

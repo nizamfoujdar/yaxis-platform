@@ -42,7 +42,7 @@ function AuthGate({ onDone }: { onDone: () => void }) {
           onKeyDown={(e) => e.key === 'Enter' && submit()} />
         {err && <p className="text-[var(--terra)] text-xs mb-4">{err}</p>}
         <button onClick={submit} disabled={busy}
-          className="w-full py-3.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.25em] uppercase disabled:opacity-50 mb-4">
+          className="w-full py-3.5 bg-white text-black font-bold text-[12px] tracking-[0.25em] uppercase disabled:opacity-50 mb-4">
           {busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Claim account'}
         </button>
         <p className="text-xs text-[var(--ink)]/60 text-center">

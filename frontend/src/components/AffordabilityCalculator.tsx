@@ -35,7 +35,7 @@ export default function AffordabilityCalculator({ liveRates, currency, setCurren
         <div className="flex flex-wrap gap-2 mb-10">
           {Object.keys(CURRENCY_META).map((c) => (
             <button key={c} onClick={() => setCurrency(c)}
-              className={`px-4 py-2 text-xs tracking-[0.15em] border transition-colors ${currency === c ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[var(--ink)]/30 text-[var(--ink)] hover:border-[var(--ink)]'}`}>
+              className={`px-4 py-2 text-xs tracking-[0.15em] border transition-colors ${currency === c ? 'bg-white text-black font-bold border-[var(--ink)]' : 'border-[var(--ink)]/30 text-[var(--ink)] hover:border-[var(--ink)]'}`}>
               {c}
             </button>
           ))}

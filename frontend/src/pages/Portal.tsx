@@ -52,7 +52,7 @@ function AuthGate({ onDone }: { onDone: () => void }) {
         )}
         {err && <p className="text-[var(--terra)] text-xs mb-4">{err}</p>}
         <button onClick={submit} disabled={busy}
-          className="w-full py-3.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.25em] uppercase disabled:opacity-50 mb-4">
+          className="w-full py-3.5 bg-white text-black font-bold text-[12px] tracking-[0.25em] uppercase disabled:opacity-50 mb-4">
           {busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}
         </button>
         {mode === 'login' && <SsoButtons />}
@@ -135,7 +135,7 @@ function MembershipSection() {
           <p className="text-sm text-[var(--ink)]/60 mb-4">
             You're on Explorer (free). Upgrade to Concierge for on-ground site visits, legal vault access, and post-purchase property management — ₹24,000/yr.
           </p>
-          <button onClick={subscribe} disabled={busy} className="px-6 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.2em] uppercase disabled:opacity-40">
+          <button onClick={subscribe} disabled={busy} className="px-6 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase disabled:opacity-40">
             {busy ? 'Processing…' : 'Upgrade to Concierge — ₹24,000/yr'}
           </button>
         </>

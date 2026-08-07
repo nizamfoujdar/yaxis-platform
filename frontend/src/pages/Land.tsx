@@ -89,7 +89,7 @@ export default function Land() {
               </div>
               <textarea className={`${input} mb-6 min-h-[80px]`} placeholder="Anything else — approach road, title notes, timeline…" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
               {state === 'error' && <p className="text-[var(--terra)] text-xs mb-4">Name, phone and locality are required.</p>}
-              <button onClick={send} disabled={state === 'sending'} className="w-full py-4 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.25em] uppercase disabled:opacity-50">
+              <button onClick={send} disabled={state === 'sending'} className="w-full py-4 bg-white text-black font-bold text-[12px] tracking-[0.25em] uppercase disabled:opacity-50">
                 {state === 'sending' ? 'Sending…' : 'Register privately'}
               </button>
             </>

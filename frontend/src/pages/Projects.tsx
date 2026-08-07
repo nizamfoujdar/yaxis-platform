@@ -85,7 +85,7 @@ function cardImages(p: Project): string[] {
 function AuthorRow({ p }: { p: Project }) {
   return (
     <div className="flex items-center gap-1.5 text-[10px] text-[var(--ink)]/40 mt-2">
-      <span className="w-5 h-5 rounded-full bg-[var(--ink)] text-[var(--gold-bright)] flex items-center justify-center text-[9px] font-semibold shrink-0">Y</span>
+      <span className="w-5 h-5 rounded-full bg-white text-black font-bold flex items-center justify-center text-[9px] font-semibold shrink-0">Y</span>
       <span>Listed by Y-AXIS</span>
       <span aria-hidden>·</span>
       <ClockIcon />
@@ -173,14 +173,14 @@ function ChipGroup({ label, value, onChange, options }: {
       <span className="text-[10px] tracking-[0.2em] uppercase text-[var(--ink)]/45 mr-1 w-full sm:w-auto">{label}</span>
       <button
         onClick={() => onChange('all')}
-        className={`min-h-9 px-3 py-1.5 text-[11px] tracking-[0.1em] uppercase border transition-colors ${value === 'all' ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[var(--ink)]/25 hover:border-[var(--ink)]/50'}`}
+        className={`min-h-9 px-3 py-1.5 text-[11px] tracking-[0.1em] uppercase border transition-colors ${value === 'all' ? 'bg-white text-black font-bold border-[var(--ink)]' : 'border-[var(--ink)]/25 hover:border-[var(--ink)]/50'}`}
       >
         All
       </button>
       {options.map((o) => (
         <button
           key={o.value} onClick={() => onChange(o.value)}
-          className={`min-h-9 px-3 py-1.5 text-[11px] tracking-[0.1em] uppercase border transition-colors ${value === o.value ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[var(--ink)]/25 hover:border-[var(--ink)]/50'}`}
+          className={`min-h-9 px-3 py-1.5 text-[11px] tracking-[0.1em] uppercase border transition-colors ${value === o.value ? 'bg-white text-black font-bold border-[var(--ink)]' : 'border-[var(--ink)]/25 hover:border-[var(--ink)]/50'}`}
         >
           {o.label}
         </button>
@@ -202,7 +202,7 @@ function MultiChipGroup({ label, values, onToggle, options }: {
         return (
           <button
             key={o} onClick={() => onToggle(o)} aria-pressed={active}
-            className={`min-h-9 px-3 py-1.5 text-[11px] tracking-[0.1em] uppercase border transition-colors ${active ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[var(--ink)]/25 hover:border-[var(--ink)]/50'}`}
+            className={`min-h-9 px-3 py-1.5 text-[11px] tracking-[0.1em] uppercase border transition-colors ${active ? 'bg-white text-black font-bold border-[var(--ink)]' : 'border-[var(--ink)]/25 hover:border-[var(--ink)]/50'}`}
           >
             {o}
           </button>
@@ -371,18 +371,25 @@ export default function Projects() {
   const featuredProjects = useMemo(() => projects.filter((p) => p.featured), [projects])
 
   return (
-    <main className={`max-w-7xl mx-auto px-6 py-20 ${compareIds.length >= 2 && !compareOpen ? 'pb-32' : ''}`}>
-      <p className="text-[11px] tracking-[0.35em] uppercase text-[var(--terra)] mb-4">
-        Channel partner · Curated inventory
-      </p>
-      <h1 className="font-display font-light text-4xl md:text-6xl mb-4">
-        Every project, <em className="font-medium">verified before showcased.</em>
-      </h1>
-      <p className="max-w-xl text-[15px] text-[var(--ink)]/70 mb-14">
-        {audience === 'nri'
-          ? 'Each listing below has been site-visited by our team, RERA-checked, and priced in your currency. Video walkthroughs available in your time zone.'
-          : 'Each listing below has been site-visited by our team and RERA-checked. Book a site visit at your convenience.'}
-      </p>
+    <main className={`relative max-w-7xl mx-auto px-6 py-20 ${compareIds.length >= 2 && !compareOpen ? 'pb-32' : ''}`}>
+      {/* Subtle grid background for the ultramodern feel */}
+      <div className="absolute inset-0 z-0 opacity-10 pointer-events-none" 
+           style={{ backgroundImage: 'linear-gradient(var(--ink) 1px, transparent 1px), linear-gradient(90deg, var(--ink) 1px, transparent 1px)', backgroundSize: '40px 40px', maskImage: 'linear-gradient(to bottom, black 0%, transparent 40%)' }} 
+      />
+      
+      <div className="relative z-10 sr">
+        <p className="text-[11px] tracking-[0.35em] uppercase text-[var(--terra)] mb-4">
+          Channel partner · Curated inventory
+        </p>
+        <h1 className="font-display font-light text-4xl md:text-6xl mb-6">
+          Every project, <br/><em className="font-medium text-[var(--gold-bright)]">verified before showcased.</em>
+        </h1>
+        <p className="max-w-xl text-[15px] text-[var(--ink)]/70 mb-14 border-l-2 border-[var(--gold)] pl-4">
+          {audience === 'nri'
+            ? 'Each listing below has been site-visited by our team, RERA-checked, and priced in your currency. Video walkthroughs available in your time zone.'
+            : 'Each listing below has been site-visited by our team and RERA-checked. Book a site visit at your convenience.'}
+        </p>
+      </div>
 
       <RecentStrip recent={recent} />
       <FeaturedStrip projects={featuredProjects} audience={audience} usd={rates.USD ?? 90} />
@@ -444,7 +451,7 @@ export default function Projects() {
           {activeChips.map((c) => (
             <button
               key={c.key} onClick={c.onRemove}
-              className="min-h-9 flex items-center gap-2 pl-3 pr-2 py-1.5 text-[11px] bg-[var(--ink)] text-[var(--gold-bright)]"
+              className="min-h-9 flex items-center gap-2 pl-3 pr-2 py-1.5 text-[11px] bg-white text-black font-bold"
             >
               {c.label}
               <span aria-hidden className="text-[14px] leading-none">×</span>
@@ -461,7 +468,7 @@ export default function Projects() {
           {(['grid', 'list', 'map'] as const).map((v) => (
             <button
               key={v} onClick={() => setView(v)} aria-pressed={view === v} aria-label={`${v} view`}
-              className={`min-h-9 px-4 ${view === v ? 'bg-[var(--ink)] text-[var(--gold-bright)]' : 'bg-[var(--cream)]'}`}
+              className={`min-h-9 px-4 ${view === v ? 'bg-white text-black font-bold' : 'bg-[var(--cream)]'}`}
             >
               {v}
             </button>
@@ -524,7 +531,7 @@ export default function Projects() {
               </button>
               <button
                 onClick={() => setCompareOpen(true)}
-                className="min-h-11 px-5 py-2.5 bg-[var(--gold)] text-[var(--ink)] text-[11px] tracking-[0.2em] uppercase hover:bg-[var(--gold-bright)] transition-colors"
+                className="min-h-11 px-5 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase hover:bg-[var(--gold-bright)] transition-colors"
               >
                 Compare now
               </button>
@@ -625,7 +632,7 @@ function GridCard({ p, audience, usd, isSaved, isComparing, compareFull, onSave,
             <span className="px-2 py-1 border border-[var(--ink)]/25 text-[var(--ink)]/60">{p.micro_market}</span>
             {p.property_type && <span className="px-2 py-1 border border-[var(--ink)]/25 text-[var(--ink)]/60">{PROPERTY_TYPE_META[p.property_type] || p.property_type}</span>}
             {p.developer_name && <span className="px-2 py-1 border border-[var(--ink)]/25 text-[var(--ink)]/60">{p.developer_name}</span>}
-            {p.rera_verified && <span className="px-2 py-1 bg-[var(--ink)] text-[var(--gold-bright)]">RERA ✓</span>}
+            {p.rera_verified && <span className="px-2 py-1 bg-white text-black font-bold">RERA ✓</span>}
           </div>
           <h2 className="font-display text-2xl mb-1 group-hover:text-[var(--ink-3)]">{p.name}</h2>
           <p className="font-display text-sm italic mb-4" style={{ color: accent }}>
@@ -655,7 +662,7 @@ function GridCard({ p, audience, usd, isSaved, isComparing, compareFull, onSave,
           onClick={onCompare}
           disabled={!isComparing && compareFull}
           className={`min-h-9 px-3 py-1.5 text-[11px] tracking-[0.1em] uppercase border transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${
-            isComparing ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[var(--ink)]/25 hover:border-[var(--ink)]/50'
+            isComparing ? 'bg-white text-black font-bold border-[var(--ink)]' : 'border-[var(--ink)]/25 hover:border-[var(--ink)]/50'
           }`}
         >
           {isComparing ? '✓ Comparing' : '+ Compare'}
@@ -699,7 +706,7 @@ function ListRow({ p, audience, usd, isSaved, isComparing, compareFull, onSave, 
             {p.featured && <FeaturedRibbon />}
             <span className="text-[var(--ink)]/55">{p.micro_market}</span>
             {p.property_type && <span className="text-[var(--ink)]/55">· {PROPERTY_TYPE_META[p.property_type] || p.property_type}</span>}
-            {p.rera_verified && <span className="px-1.5 py-0.5 bg-[var(--ink)] text-[var(--gold-bright)]">RERA ✓</span>}
+            {p.rera_verified && <span className="px-1.5 py-0.5 bg-white text-black font-bold">RERA ✓</span>}
           </div>
           <h2 className="font-display text-xl">{p.name}</h2>
           <p className="font-display text-sm italic" style={{ color: accent }}>{p.presentation?.tagline}</p>
@@ -769,7 +776,7 @@ function ListRow({ p, audience, usd, isSaved, isComparing, compareFull, onSave, 
           onClick={onCompare}
           disabled={!isComparing && compareFull}
           className={`min-h-9 px-3 py-1.5 text-[11px] tracking-[0.1em] uppercase border whitespace-nowrap transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${
-            isComparing ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[var(--ink)]/25 hover:border-[var(--ink)]/50'
+            isComparing ? 'bg-white text-black font-bold border-[var(--ink)]' : 'border-[var(--ink)]/25 hover:border-[var(--ink)]/50'
           }`}
         >
           {isComparing ? '✓ Comparing' : '+ Compare'}

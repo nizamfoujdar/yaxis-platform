@@ -52,7 +52,7 @@ function AudienceToggle() {
           key={o.v}
           onClick={() => setAudience(o.v)}
           className={`px-3 py-1.5 transition-colors ${
-            audience === o.v ? 'bg-[var(--ink)] text-[var(--gold-bright)]' : 'text-[var(--ink)]/60 hover:text-[var(--ink)]'
+            audience === o.v ? 'bg-white text-black font-bold' : 'text-[var(--ink)]/60 hover:text-white'
           }`}
         >
           {o.label}
@@ -74,7 +74,7 @@ function Shell() {
   const { pathname } = useLocation()
 
   return (
-    <div className="grain min-h-screen bg-[var(--cream)] text-[var(--ink)] overflow-x-hidden">
+    <div className="grain min-h-screen bg-[var(--cream)] text-[var(--ink)] overflow-x-clip">
       {/* ticker */}
       <div className="bg-[var(--ink)] text-[var(--cream)] text-[11px] tracking-[0.12em] overflow-hidden whitespace-nowrap py-2 border-b border-[var(--gold)]/30">
         <div className="marquee inline-block">
@@ -82,7 +82,10 @@ function Shell() {
             <span key={i} className="inline-block">
               {Object.entries(CURRENCY_META).map(([c]) => (
                 <span key={c} className="mx-6">
-                  <span className="text-[var(--gold-bright)]">{c}/INR</span> ₹{rates[c] ?? CURRENCY_META[c].rate}
+                  <span className="text-[var(--gold-bright)]">{c}/INR</span>{' '}
+                  <span className="tabular-nums" style={{ unicodeBidi: 'isolate' }}>
+                    ₹{rates[c] ?? CURRENCY_META[c].rate}
+                  </span>
                 </span>
               ))}
               <span className="mx-6 text-[var(--sage)]">● RERA-VERIFIED LISTINGS ONLY</span>
@@ -116,7 +119,7 @@ function Shell() {
             <NavLink to="/portal" className={({ isActive }) => `transition-colors ${isActive ? 'text-[var(--terra)]' : 'hover:text-[var(--terra)]'}`}>
               Client Portal
             </NavLink>
-            <Link to="/#pricing" className="px-5 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] hover:bg-[var(--ink-3)] transition-colors">
+            <Link to="/#pricing" className="px-5 py-2.5 bg-white text-black hover:bg-gray-200 transition-colors font-bold">
               Book a Call
             </Link>
           </div>

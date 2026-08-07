@@ -108,7 +108,7 @@ export default function AdvisorPage() {
 
         <button
           onClick={findMatches} disabled={!goal || loading}
-          className="px-8 py-3.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.25em] uppercase disabled:opacity-40 disabled:cursor-not-allowed"
+          className="px-8 py-3.5 bg-white text-black font-bold text-[12px] tracking-[0.25em] uppercase disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {loading ? 'Matching…' : 'Find matches'}
         </button>

@@ -50,9 +50,8 @@ body {
   background: var(--cream);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
-
-.font-display { font-family: 'Fraunces', serif; }
 
 /* ============ Hero v2 (homepage split hero) ============
    Editorial/architectural: one sans face, no dark luxury panel, no gold —
@@ -125,14 +124,37 @@ body {
   .hero-vibrant-bg::before, .hero-vibrant-bg::after { animation: none; }
 }
 
-/* grain overlay */
+/* grain — behind content only (never over text; causes hollow/sliced glyphs) */
+.grain {
+  position: relative;
+  isolation: isolate;
+}
 .grain::before {
   content: "";
-  position: fixed; inset: 0;
+  position: absolute;
+  inset: 0;
   pointer-events: none;
-  z-index: 60;
-  opacity: 0.05;
+  z-index: 0;
+  opacity: 0.035;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.grain > * {
+  position: relative;
+  z-index: 1;
+}
+
+.font-display {
+  font-family: 'Fraunces', serif;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Light type on dark panels — avoid hollow hairline strokes */
+.bg-ink-surface,
+[style*='background: var(--ink)'],
+[style*='background: var(--ink-2)'] {
+  -webkit-font-smoothing: antialiased;
 }
 
 /* reveal animations */
@@ -163,9 +185,38 @@ body {
   background: linear-gradient(90deg, transparent, var(--gold) 30%, var(--gold) 70%, transparent);
 }
 
+/* Bold italic emphasis → champagne gold (homepage + editorial headlines) */
+em.font-medium {
+  color: var(--gold-bright);
+  font-style: italic;
+}
+
+/* Keep pin spacers from painting opaque black over cream sections */
+.pin-spacer {
+  background-color: transparent !important;
+}
+
 /* scroll-reveal via JS observer */
-.sr { opacity: 0; transform: translateY(30px); transition: opacity 0.9s cubic-bezier(0.2,0.7,0.2,1), transform 0.9s cubic-bezier(0.2,0.7,0.2,1); }
+.sr {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.9s cubic-bezier(0.2,0.7,0.2,1), transform 0.9s cubic-bezier(0.2,0.7,0.2,1);
+  /* prevent serif ascenders / large display type from clipping mid-reveal */
+  overflow: visible;
+}
 .sr.in { opacity: 1; transform: translateY(0); }
+
+/* SVG/HTML floor builds need explicit origin for scaleY */
+.hero-floor,
+.tracker-floor {
+  transform-origin: center bottom;
+}
+
+/* Flip cards — Safari-safe */
+.pillar-flip-face {
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
 
 /* number input cleanup */
 input[type=range] { accent-color: var(--gold); }

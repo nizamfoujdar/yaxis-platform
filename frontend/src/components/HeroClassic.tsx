@@ -23,7 +23,7 @@ const HeroClassic = forwardRef<HTMLDivElement>((_props, ref) => {
         </p>
       </div>
       <div className="rise d4 mt-10 flex flex-wrap gap-4">
-        <a href="#calculator" className="px-8 py-4 bg-[var(--ink)] text-[var(--gold-bright)] text-sm tracking-[0.15em] uppercase hover:bg-[var(--ink-3)] transition-colors">
+        <a href="#calculator" className="px-8 py-4 bg-white text-black font-bold text-sm tracking-[0.15em] uppercase hover:bg-[var(--ink-3)] transition-colors">
           Model your investment →
         </a>
         <a href="#platform" className="px-8 py-4 border border-[var(--ink)] text-sm tracking-[0.15em] uppercase hover:bg-[var(--ink)] hover:text-[var(--cream)] transition-colors">
