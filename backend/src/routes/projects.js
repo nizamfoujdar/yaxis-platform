@@ -1,10 +1,13 @@
 import { Router } from 'express'
+import multer from 'multer'
 import { q } from '../db/pool.js'
 import { requireAuth } from '../middleware/auth.js'
 import { buildCMA } from '../lib/cma.js'
+import { uploadProjectImage } from '../lib/storage.js'
 
 const router = Router()
 const MEDIA_KINDS = ['hero', 'gallery', 'floor_plan', 'walkthrough', 'brochure']
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 12 * 1024 * 1024 } })
 export const PROPERTY_STATUSES = ['active', 'sold_out', 'archived', 'pending_review']
 
 export function slugify(name) {
@@ -217,6 +220,27 @@ router.post('/:id/media', requireAuth('admin', 'staff'), async (req, res, next) 
     if (!url || !MEDIA_KINDS.includes(kind)) {
       return res.status(400).json({ ok: false, error: `url is required and kind must be one of ${MEDIA_KINDS.join(', ')}` })
     }
+    const { rows } = await q(
+      `INSERT INTO project_media (project_id, kind, url, caption, sort_order)
+       VALUES ($1,$2,$3,$4,$5) RETURNING id, kind, url, caption, sort_order`,
+      [req.params.id, kind, url, caption || null, sort_order || 0])
+    res.status(201).json({ ok: true, media: rows[0] })
+  } catch (e) { next(e) }
+})
+
+// POST /api/projects/:id/media/upload  multipart/form-data: file, kind, caption?, sort_order?  (admin/staff only)
+// Same shape as POST /:id/media above, but takes the file itself instead of a
+// pre-hosted URL — see lib/storage.js for where it ends up.
+router.post('/:id/media/upload', requireAuth('admin', 'staff'), upload.single('file'), async (req, res, next) => {
+  try {
+    const { kind, caption, sort_order } = req.body || {}
+    if (!req.file) return res.status(400).json({ ok: false, error: 'No file was uploaded' })
+    if (!MEDIA_KINDS.includes(kind)) {
+      return res.status(400).json({ ok: false, error: `kind must be one of ${MEDIA_KINDS.join(', ')}` })
+    }
+    const { url } = await uploadProjectImage({
+      buffer: req.file.buffer, mimetype: req.file.mimetype, projectId: req.params.id, kind,
+    })
     const { rows } = await q(
       `INSERT INTO project_media (project_id, kind, url, caption, sort_order)
        VALUES ($1,$2,$3,$4,$5) RETURNING id, kind, url, caption, sort_order`,

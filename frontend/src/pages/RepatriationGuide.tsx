@@ -34,11 +34,11 @@ export default function RepatriationGuide() {
 
   return (
     <main className="max-w-7xl mx-auto px-6 py-20">
-      <p className="sr text-[11px] tracking-[0.35em] uppercase text-[var(--terra)] mb-4">Guide · Exit & repatriation</p>
+      <p className="sr text-[12px] tracking-[0.35em] uppercase text-[var(--terra)] mb-4">Guide · Exit & repatriation</p>
       <h1 className="sr font-display font-light text-4xl md:text-6xl max-w-3xl leading-[1.05]">
         Selling from abroad<em className="font-medium text-[var(--ink-3)]"> and getting your money home</em>
       </h1>
-      <p className="sr mt-6 max-w-xl text-[15px] text-[var(--ink)]/70 leading-relaxed">
+      <p className="sr mt-6 max-w-xl text-[15px] text-[color-mix(in_srgb,var(--ink)_70%,transparent)] leading-relaxed">
         FEMA and TDS rules for NRI property sales are genuinely more involved than for resident sellers — and they change with the budget cycle.
         This is a plain-English orientation to the moving parts, not tax or legal advice. Rules, rates and limits shown here can change; always confirm
         current figures with a chartered accountant before you act on them.
@@ -47,17 +47,17 @@ export default function RepatriationGuide() {
       <section className="mt-20">
         <div className="sr space-y-6 max-w-4xl">
           {SECTIONS.map((s) => (
-            <div key={s.q} className="border-b border-[var(--ink)]/10 pb-6">
+            <div key={s.q} className="border-b border-[color-mix(in_srgb,var(--ink)_10%,transparent)] pb-6">
               <div className="font-display text-xl mb-2">{s.q}</div>
-              <p className="text-sm text-[var(--ink)]/65 leading-relaxed">{s.a}</p>
+              <p className="text-sm text-[color-mix(in_srgb,var(--ink)_65%,transparent)] leading-relaxed">{s.a}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="sr mt-16 border border-[var(--terra)]/30 bg-[var(--terra)]/5 p-6 max-w-4xl">
-        <p className="text-[11px] tracking-[0.2em] uppercase text-[var(--terra)] mb-2">Not tax or legal advice</p>
-        <p className="text-sm text-[var(--ink)]/70 leading-relaxed">
+      <section className="sr mt-16 border border-[color-mix(in_srgb,var(--terra)_30%,transparent)] bg-[color-mix(in_srgb,var(--terra)_5%,transparent)] p-6 max-w-4xl">
+        <p className="text-[12px] tracking-[0.2em] uppercase text-[var(--terra)] mb-2">Not tax or legal advice</p>
+        <p className="text-sm text-[color-mix(in_srgb,var(--ink)_70%,transparent)] leading-relaxed">
           This page explains how the process generally works so you know what to expect and what to ask for — it is not a substitute for advice from
           a chartered accountant or lawyer familiar with your specific situation. FEMA limits and TDS rates in particular are revised periodically;
           treat every number above as a starting point for a conversation with a qualified professional, not a figure to plan a remittance around.
@@ -67,13 +67,13 @@ export default function RepatriationGuide() {
       <section className="mt-24 grid lg:grid-cols-2 gap-14">
         <div className="sr">
           <h2 className="font-display text-3xl mb-4">Already selling a Y-AXIS property?</h2>
-          <p className="text-sm text-[var(--ink)]/65 leading-relaxed">
+          <p className="text-sm text-[color-mix(in_srgb,var(--ink)_65%,transparent)] leading-relaxed">
             If you own a unit through Y-AXIS, file a repatriation assistance request from your client portal — an advisor picks it up and coordinates
             with your CA and bank directly, rather than leaving you to piece this together alone.
           </p>
         </div>
         <div className="sr">
-          <div className="text-[10px] tracking-[0.3em] uppercase text-[var(--ink)]/50 mb-2">Not there yet</div>
+          <div className="text-[12px] tracking-[0.3em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-2">Not there yet</div>
           <h2 className="font-display text-2xl mb-6">Talk to an advisor before you sign anything</h2>
           <EnquiryForm source="repatriation_guide" defaultInterest="concierge" />
         </div>

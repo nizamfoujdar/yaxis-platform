@@ -1,0 +1,102 @@
+{
+  "source": "http://localhost:5173/ (Y-AXIS Proptech - homepage, /projects, /guides)",
+  "tokens": {
+    "spacing": {
+      "scale": [6, 8, 10, 16, 24, 28, 40, 64, 80, 96, 128],
+      "base_unit": 8,
+      "note": "6px and 10px half-steps are the most frequent type gaps; section gaps jump to 64-96px with no mid-range"
+    },
+    "typography": {
+      "families": ["Fraunces", "Archivo", "-apple-system (homepage hero only)"],
+      "scale": [
+        { "role": "hero-homepage", "size": "64px", "weight": "600", "family": "-apple-system" },
+        { "role": "h1-inner", "size": "60px", "weight": "300", "family": "Fraunces" },
+        { "role": "h2", "size": "30px", "weight": "400", "family": "Fraunces" },
+        { "role": "h3", "size": "20px", "weight": "400", "family": "Fraunces" },
+        { "role": "body", "size": "11px", "weight": "400", "family": "Archivo", "line_height": "1.5" },
+        { "role": "kicker", "size": "10-11px", "weight": "400", "family": "Archivo", "tracking": "0.35em", "transform": "uppercase" }
+      ]
+    },
+    "colors": [
+      { "role": "background-inner", "value": "#f5f0e6" },
+      { "role": "text-primary", "value": "#0c1f1a" },
+      { "role": "dark-band-bg", "value": "#0c1f1a" },
+      { "role": "accent-editorial", "value": "#c9a24b" },
+      { "role": "accent-editorial-bright", "value": "#e3c477" },
+      { "role": "cta-active", "value": "#b3603f" },
+      { "role": "background-homepage", "value": "#1a2332" },
+      { "role": "accent-homepage", "value": "#4fb5b5" },
+      { "role": "accent-homepage-deep", "value": "#1e5e5e" },
+      { "role": "accent-homepage-soft", "value": "#a8dadc" }
+    ],
+    "radius": [
+      "0px (cards, inputs, buttons, images)",
+      "9999px (chips, tags, carousel arrow)",
+      "28px (homepage panels/nav only)"
+    ],
+    "shadows": [
+      "none - inner pages use a 1px solid --ink/20% border instead",
+      "0 8px 30px -12px rgba(26,35,50,0.45) - homepage nav, navy-tinted",
+      "0 24px 64px -20px rgba(0,0,0,0.55) - homepage panels (--hp-shadow-lg)"
+    ],
+    "image_ratios": [
+      { "usage": "project-card", "ratio": "2.5:1" },
+      { "usage": "hero", "ratio": "n/a - animated SVG skyline, no raster hero" }
+    ],
+    "grid": {
+      "max_width": "1280px (1430px homepage)",
+      "columns": "2-4, contextual",
+      "gutter": "24px projects / 40px guides",
+      "container_padding": "80px 24px"
+    }
+  },
+  "taste": [
+    {
+      "name": "Elevation by border, not shadow",
+      "trigger": "When inner pages needed to group project data, guides, and reviews into scannable units",
+      "decision": "Chose a 1px low-alpha ink border on a flat cream surface over the drop-shadowed floating card that most proptech listings use",
+      "reason": "A due-diligence tool is trusted when it looks like a printed record, not a storefront - floating cards imply 'offer', flat bordered rows imply 'document'",
+      "evidence": [
+        "/projects card border: 1px solid --ink/20%, box-shadow: none",
+        "one generic shadow instance per inner page",
+        "rounded+shadow card detector returned []",
+        "card ratio a flat 2.5:1, radius 0px"
+      ]
+    },
+    {
+      "name": "Letterform carries rank, size stays put",
+      "trigger": "When a data-dense buyer's tool needed clear hierarchy without pushing body copy off the screen",
+      "decision": "Chose a Fraunces-serif / Archivo-grotesque split with body locked at 11px/400 over a single-family type ramp that scales headings and body proportionally",
+      "reason": "Readers register 'this is a heading' from the shape of a serif before they measure its size, so the body text can stay small and dense and still feel navigable",
+      "evidence": [
+        "Archivo 106 nodes vs Fraunces 8 on /guides",
+        "H1 60px then body 11px with almost no intermediate sizes",
+        "weight 400 on 76 of 83 text nodes",
+        "H1 line-height 1.0 vs body 1.5"
+      ]
+    },
+    {
+      "name": "Radius is binary and it means something",
+      "trigger": "When chips, tags, buttons, cards and inputs all needed a corner treatment",
+      "decision": "Chose exactly two radii - 9999px or 0px - over a graduated soft-radius scale (4/8/12px)",
+      "reason": "When only pills are round, roundness becomes a reliable signal for 'this is interactive / toggleable', and square edges quietly mean 'this is content to read'",
+      "evidence": [
+        "/projects radii list = 9999px x13 and nothing else",
+        "cards, inputs, images all render 0px",
+        "28px soft radius exists only inside the walled-off .hp homepage theme"
+      ]
+    },
+    {
+      "name": "The homepage is a different product on purpose",
+      "trigger": "When the marketing homepage and the logged-in-adjacent tool pages had conflicting jobs - seduce vs. inform",
+      "decision": "Chose to run a full second theme on the homepage - navy ground, teal accents, system font, 28px radius, navy-tinted shadows - scoped behind .hp, and let every inner page reject all of it (cream, serif, 0px radius, no shadow)",
+      "reason": "A visitor deciding whether to trust you needs warmth and depth; a buyer comparing four projects needs a quiet document - forcing one look on both would compromise whichever page matters more that day",
+      "evidence": [
+        "homepage 51% navy #1a2332 area vs 0% navy on inner pages",
+        "homepage radius 28px + shadow rgba(26,35,50,0.45) vs inner radius 0/9999 + no shadow",
+        "homepage hero H1 in -apple-system 64px vs inner H1 in Fraunces 60px",
+        "theme isolated via .hp class on nav/ticker/footer wrappers"
+      ]
+    }
+  ]
+}

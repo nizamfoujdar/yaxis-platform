@@ -1,22 +1,24 @@
 import { Router } from 'express'
 import { q } from '../db/pool.js'
 import { requireAuth } from '../middleware/auth.js'
+import { onLeadCreated, markFirstContact } from '../lib/leadIntake.js'
 
 const router = Router()
 
-// POST /api/leads  { full_name, email, phone?, country?, interest?, message?, source?, referral_code?, session_id? }
+// POST /api/leads  { full_name, email, phone?, country?, interest?, message?, source?, referral_code?, session_id?, preferred_language? }
 router.post('/', async (req, res, next) => {
   try {
-    const { full_name, email, phone, country, interest, message, client_type, vertical, source, referral_code, session_id } = req.body || {}
+    const { full_name, email, phone, country, interest, message, client_type, vertical, source, referral_code, session_id, preferred_language } = req.body || {}
     if (!full_name || !email) {
       return res.status(400).json({ ok: false, error: 'full_name and email are required' })
     }
     const { rows } = await q(
-      `INSERT INTO leads (full_name, email, phone, country, interest, message, client_type, vertical, source, referral_code, session_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id, created_at`,
+      `INSERT INTO leads (full_name, email, phone, country, interest, message, client_type, vertical, source, referral_code, session_id, preferred_language)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id, created_at`,
       [full_name, email, phone || null, country || null, interest || null, message || null,
-       client_type || 'nri', vertical || 'channel_partner', source || 'website', referral_code || null, session_id || null]
+       client_type || 'nri', vertical || 'channel_partner', source || 'website', referral_code || null, session_id || null, preferred_language || null]
     )
+    await onLeadCreated(rows[0].id)
     res.status(201).json({ ok: true, lead: rows[0] })
   } catch (e) { next(e) }
 })
@@ -34,6 +36,7 @@ router.get('/', requireAuth('admin', 'staff'), async (req, res, next) => {
              COALESCE(ev.saves, 0)::int AS save_count,
              COALESCE(tr.tour_count, 0)::int AS tour_count,
              (COALESCE(dup.n, 1) - 1)::int AS duplicate_count,
+             (l.status = 'new' AND l.first_contacted_at IS NULL AND l.response_due_at < now()) AS overdue,
              (
                CASE WHEN l.client_type = 'nri' THEN 15 ELSE 0 END +
                CASE WHEN l.interest = 'concierge' THEN 25 WHEN l.interest = 'developer_portal' THEN 10 ELSE 0 END +
@@ -80,6 +83,7 @@ router.post('/:id/status', requireAuth('admin', 'staff'), async (req, res, next)
       `INSERT INTO lead_activities (lead_id, type, body, created_by) VALUES ($1,'status_change',$2,$3)`,
       [req.params.id, `Status changed to ${status}`, req.user.name || req.user.email]
     )
+    if (status !== 'new') await markFirstContact(req.params.id)
     res.json({ ok: true, status })
   } catch (e) { next(e) }
 })
@@ -147,6 +151,7 @@ router.post('/:id/activities', requireAuth('admin', 'staff'), async (req, res, n
       `INSERT INTO lead_activities (lead_id, type, body, created_by) VALUES ($1,$2,$3,$4)
        RETURNING id, type, body, created_by, created_at`,
       [req.params.id, finalType, body.trim(), req.user.name || req.user.email])
+    if (finalType === 'call' || finalType === 'email') await markFirstContact(req.params.id)
     res.status(201).json({ ok: true, activity: rows[0] })
   } catch (e) { next(e) }
 })

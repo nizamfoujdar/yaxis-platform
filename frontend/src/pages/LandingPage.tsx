@@ -24,7 +24,7 @@ export default function LandingPage() {
     return () => { document.title = 'Y-AXIS Proptech — NRI Real Estate Intelligence Platform' }
   }, [slug])
 
-  if (loading) return <main className="min-h-[60vh] flex items-center justify-center text-sm text-[var(--ink)]/50">Loading…</main>
+  if (loading) return <main className="min-h-[60vh] flex items-center justify-center text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">Loading…</main>
 
   if (!page) return (
     <main className="max-w-3xl mx-auto px-6 py-32 text-center">
@@ -42,11 +42,11 @@ export default function LandingPage() {
       )}
       <div className="max-w-7xl mx-auto px-6 py-20">
         <h1 className="sr font-display font-light text-4xl md:text-6xl max-w-3xl leading-[1.05]">{page.headline}</h1>
-        {page.subheadline && <p className="sr mt-6 max-w-xl text-[15px] text-[var(--ink)]/70 leading-relaxed">{page.subheadline}</p>}
-        {page.body && <p className="sr mt-4 max-w-xl text-[15px] text-[var(--ink)]/70 leading-relaxed">{page.body}</p>}
+        {page.subheadline && <p className="sr mt-6 max-w-xl text-[15px] text-[color-mix(in_srgb,var(--ink)_70%,transparent)] leading-relaxed">{page.subheadline}</p>}
+        {page.body && <p className="sr mt-4 max-w-xl text-[15px] text-[color-mix(in_srgb,var(--ink)_70%,transparent)] leading-relaxed">{page.body}</p>}
 
         <section className="sr mt-16 max-w-md">
-          <div className="text-[10px] tracking-[0.3em] uppercase text-[var(--ink)]/50 mb-2">{page.cta_label}</div>
+          <div className="text-[12px] tracking-[0.3em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-2">{page.cta_label}</div>
           <EnquiryForm source={`landing_${page.slug}`} defaultInterest={page.default_interest} />
         </section>
       </div>

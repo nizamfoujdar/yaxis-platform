@@ -30,6 +30,7 @@ export interface LeadPayload {
   interest?: string
   message?: string
   source?: string
+  preferred_language?: string
 }
 
 export async function submitLead(payload: LeadPayload): Promise<{ ok: boolean; error?: string }> {
@@ -153,6 +154,22 @@ export async function addProjectMedia(projectId: string, payload: { kind: MediaK
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
       body: JSON.stringify(payload),
+    })
+    return await res.json()
+  } catch { return { ok: false, error: 'Network error' } }
+}
+
+export async function uploadProjectMedia(projectId: string, kind: MediaKind, file: File, caption?: string): Promise<{ ok: boolean; media?: ProjectMedia; error?: string }> {
+  try {
+    const fd = new FormData()
+    fd.append('file', file)
+    fd.append('kind', kind)
+    if (caption) fd.append('caption', caption)
+    const res = await fetch(`/api/projects/${projectId}/media/upload`, {
+      method: 'POST',
+      // No Content-Type header — the browser sets multipart/form-data with the right boundary itself.
+      headers: { Authorization: `Bearer ${getToken()}` },
+      body: fd,
     })
     return await res.json()
   } catch { return { ok: false, error: 'Network error' } }
@@ -338,6 +355,9 @@ export interface Lead {
   status: string; client_type: string; vertical: string; created_at: string
   score: number; view_count: number; save_count: number; tour_count: number
   duplicate_count: number; assigned_to: string | null; assigned_to_name: string | null
+  preferred_language: string | null
+  response_due_at: string | null; first_contacted_at: string | null; acknowledged_at: string | null
+  overdue: boolean
 }
 
 export async function fetchLeads(): Promise<Lead[]> {
@@ -661,6 +681,7 @@ async function portalPost(path: string, body: unknown) {
 export interface PortalUnit {
   id: string; unit_label: string; purchase_price_inr: number | null; purchase_date: string | null
   project_name: string; project_slug: string; micro_market: string | null; hero_image: string | null
+  funding_account_type?: FundingAccountType | null
 }
 
 export async function fetchMyUnits(): Promise<PortalUnit[]> {
@@ -708,12 +729,84 @@ export interface PortalSignatureRequest {
 export interface PortalContract {
   id: string; template_key: string; created_at: string
 }
+export interface UnitNominee {
+  id: string; full_name: string; relationship: string; share_pct: string | number | null
+  contact_email: string | null; contact_phone: string | null; note: string | null; created_at: string
+}
+export interface UnitSuccession {
+  unit_id: string; will_registered: boolean; registration_note: string | null; updated_at: string | null
+}
+export type KycSessionStatus = 'requested' | 'scheduled' | 'completed' | 'verified' | 'rejected'
+export interface KycSession {
+  id: string; method: 'video' | 'biometric'; status: KycSessionStatus; preferred_note: string | null
+  scheduled_at: string | null; meeting_link: string | null; verifier_name: string | null; admin_note: string | null
+  created_at: string
+}
+export type EscrowStatus = 'held' | 'released' | 'refunded'
+export interface EscrowTransaction {
+  id: string; amount_inr: number | string; milestone: string; status: EscrowStatus
+  provider: string; charged: boolean; held_at: string; released_at: string | null; release_note: string | null; created_at: string
+}
+export type UtilityType = 'electricity' | 'water' | 'rwa_maintenance'
+export interface UtilityAccount {
+  id: string; utility_type: UtilityType; provider_name: string | null; account_number: string | null
+  autopay_enabled: boolean; created_at: string
+}
+export type UtilityBillStatus = 'due' | 'paid' | 'failed'
+export interface UtilityBill {
+  id: string; utility_account_id: string; amount_inr: number | string; due_date: string | null
+  status: UtilityBillStatus; provider: string; charged: boolean; paid_at: string | null; created_at: string
+}
+export interface SocietyLiaison {
+  unit_id: string; status: 'active' | 'cancelled'; started_at: string | null; cancelled_at: string | null
+}
+export type SocietyVoteInstruction = 'for' | 'against' | 'abstain'
+export type SocietyVoteStatus = 'submitted' | 'voted' | 'cancelled'
+export interface SocietyVote {
+  id: string; agenda_title: string; agenda_detail: string | null; meeting_date: string | null
+  buyer_instruction: SocietyVoteInstruction; buyer_note: string | null; status: SocietyVoteStatus
+  voted_by: string | null; outcome_note: string | null; created_at: string
+}
+export type InsurancePolicyType = 'title' | 'property' | 'bundled'
+export interface InsurancePolicy {
+  id: string; policy_type: InsurancePolicyType; coverage_inr: number | string; premium_inr: number | string
+  status: 'active' | 'cancelled' | 'expired'; provider: string; charged: boolean
+  start_date: string; end_date: string | null; created_at: string
+}
+export type ReviewStatus = 'pending' | 'published' | 'rejected'
+export interface BuyerReview {
+  id: string; reviewer_name: string; reviewer_city: string; reviewer_country: string | null
+  rating: number; review_text: string; status: ReviewStatus; admin_note: string | null; created_at: string
+}
+export interface PublishedReview {
+  id: string; reviewer_name: string; reviewer_city: string; reviewer_country: string | null
+  rating: number; review_text: string; created_at: string
+  project_name: string; project_slug: string; micro_market: string | null
+}
+export interface RepatriationTransfer {
+  id: string; amount_usd: number | string; transfer_date: string; financial_year: string
+  purpose: string | null; note: string | null; created_at: string
+}
+export type ResaleListingStatus = 'pending' | 'published' | 'sold' | 'withdrawn' | 'rejected'
+export interface ResaleListing {
+  id: string; asking_price_inr: number | string; reason: string | null; available_from: string | null
+  description: string; status: ResaleListingStatus; admin_note: string | null; created_at: string; updated_at: string
+}
 
 export async function fetchMyUnit(id: string): Promise<{
   unit: PortalUnit; progress: ProgressEntry[]; documents: PortalDocument[]; tenancy: Tenancy | null
   healthSubscription: HealthSubscription | null; healthVisits: HealthVisit[]; exitRequests: ExitRequest[]
   agreementReview: AgreementReview | null
   signatureRequests: PortalSignatureRequest[]; contracts: PortalContract[]; esignConfigured: boolean
+  nominees: UnitNominee[]; succession: UnitSuccession; poaPowerKeys: string[]
+  kycSessions: KycSession[]; escrowTransactions: EscrowTransaction[]
+  utilityAccounts: UtilityAccount[]; utilityBills: UtilityBill[]
+  societyLiaison: SocietyLiaison; societyVotes: SocietyVote[]
+  insurancePolicies: InsurancePolicy[]; insuranceRateBps: Record<InsurancePolicyType, number>
+  myReviews: BuyerReview[]
+  repatriationTransfers: RepatriationTransfer[]; repatriationCurrentFyTotalUsd: number
+  repatriationLimitUsd: number; repatriationCurrentFy: string
+  resaleListing: ResaleListing | null
 } | null> {
   try {
     const d = await portalGet(`/api/portal/units/${id}`)
@@ -730,6 +823,203 @@ export async function fetchMyContract(unitId: string, contractId: string): Promi
     const d = await portalGet(`/api/portal/units/${unitId}/contracts/${contractId}`)
     return d.ok ? d.contract : null
   } catch { return null }
+}
+
+// Buyer self-serve draft generation (currently just power_of_attorney — see
+// SELF_SERVE_TEMPLATE_KEYS in portal.js; the sale agreement stays admin-only).
+export async function generateMyContract(unitId: string, payload: {
+  template_key: 'power_of_attorney'; attorney_name: string; attorney_relationship: string
+  attorney_address: string; execution_country?: string; powers?: string[]
+}): Promise<{ ok: boolean; contract?: PortalContract; error?: string }> {
+  return portalPost(`/api/portal/units/${unitId}/contracts`, payload)
+}
+
+export async function fetchNominees(unitId: string): Promise<UnitNominee[]> {
+  const d = await portalGet(`/api/portal/units/${unitId}/nominees`)
+  return d.nominees || []
+}
+
+export async function addNominee(unitId: string, payload: {
+  full_name: string; relationship: string; share_pct?: number; contact_email?: string; contact_phone?: string; note?: string
+}): Promise<{ ok: boolean; nominee?: UnitNominee; error?: string }> {
+  return portalPost(`/api/portal/units/${unitId}/nominees`, payload)
+}
+
+export async function removeNominee(unitId: string, nomineeId: string): Promise<{ ok: boolean }> {
+  const res = await fetch(`/api/portal/units/${unitId}/nominees/${nomineeId}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${getClientToken()}` },
+  })
+  return res.json()
+}
+
+export async function updateSuccession(unitId: string, payload: { will_registered: boolean; registration_note?: string }): Promise<{ ok: boolean; succession?: UnitSuccession; error?: string }> {
+  const res = await fetch(`/api/portal/units/${unitId}/succession`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getClientToken()}` },
+    body: JSON.stringify(payload),
+  })
+  return res.json()
+}
+
+// Requests a video (or biometric) KYC session in place of a physical KYC visit.
+export async function requestKycSession(unitId: string, payload: { method?: 'video' | 'biometric'; preferred_note?: string }): Promise<{ ok: boolean; session?: KycSession; error?: string }> {
+  return portalPost(`/api/portal/units/${unitId}/kyc-sessions`, payload)
+}
+
+// Places token money into escrow — held until an admin confirms the named milestone.
+export async function placeEscrowTransaction(unitId: string, payload: { amount_inr: number; milestone: string }): Promise<{ ok: boolean; transaction?: EscrowTransaction; error?: string }> {
+  return portalPost(`/api/portal/units/${unitId}/escrow`, payload)
+}
+
+// Registers (or updates) a biller for this unit — one per utility type.
+export async function registerUtilityAccount(unitId: string, payload: { utility_type: UtilityType; provider_name?: string; account_number?: string; autopay_enabled?: boolean }): Promise<{ ok: boolean; account?: UtilityAccount; error?: string }> {
+  return portalPost(`/api/portal/units/${unitId}/utility-accounts`, payload)
+}
+
+export async function setUtilityAutopay(unitId: string, accountId: string, autopay_enabled: boolean): Promise<{ ok: boolean; account?: UtilityAccount; error?: string }> {
+  const res = await fetch(`/api/portal/units/${unitId}/utility-accounts/${accountId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getClientToken()}` },
+    body: JSON.stringify({ autopay_enabled }),
+  })
+  return res.json()
+}
+
+export async function subscribeSocietyLiaison(unitId: string): Promise<{ ok: boolean; liaison?: SocietyLiaison }> {
+  return portalPost(`/api/portal/units/${unitId}/society-liaison`, {})
+}
+
+export async function cancelSocietyLiaison(unitId: string): Promise<{ ok: boolean; liaison?: SocietyLiaison | null }> {
+  const res = await fetch(`/api/portal/units/${unitId}/society-liaison`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${getClientToken()}` },
+  })
+  return res.json()
+}
+
+export async function submitSocietyVote(unitId: string, payload: { agenda_title: string; agenda_detail?: string; meeting_date?: string; buyer_instruction: SocietyVoteInstruction; buyer_note?: string }): Promise<{ ok: boolean; vote?: SocietyVote; error?: string }> {
+  return portalPost(`/api/portal/units/${unitId}/society-votes`, payload)
+}
+
+// Binds an insurance policy at the disclosed rate-card premium — see insuranceRateBps on fetchMyUnit.
+export async function bindInsurancePolicy(unitId: string, payload: { policy_type: InsurancePolicyType; coverage_inr: number }): Promise<{ ok: boolean; policy?: InsurancePolicy; error?: string }> {
+  return portalPost(`/api/portal/units/${unitId}/insurance`, payload)
+}
+
+// Verified-buyer review — starts 'pending' until admin publishes it.
+export async function submitReview(unitId: string, payload: { rating: number; review_text: string; reviewer_city: string; reviewer_name?: string }): Promise<{ ok: boolean; review?: BuyerReview; error?: string }> {
+  return portalPost(`/api/portal/units/${unitId}/reviews`, payload)
+}
+
+export async function setFundingAccount(unitId: string, funding_account_type: FundingAccountType): Promise<{ ok: boolean; unit?: { id: string; funding_account_type: FundingAccountType }; error?: string }> {
+  const res = await fetch(`/api/portal/units/${unitId}/funding-account`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getClientToken()}` },
+    body: JSON.stringify({ funding_account_type }),
+  })
+  return res.json()
+}
+
+// Self-reported — tracks against the FEMA NRO repatriation limit (see repatriationLimitUsd on fetchMyUnit), not a bank record.
+export async function logRepatriationTransfer(unitId: string, payload: { amount_usd: number; transfer_date: string; purpose?: string; note?: string }): Promise<{ ok: boolean; transfer?: RepatriationTransfer; error?: string }> {
+  return portalPost(`/api/portal/units/${unitId}/repatriation-transfers`, payload)
+}
+
+export async function submitResaleListing(unitId: string, payload: { asking_price_inr: number; reason?: string; available_from?: string; description: string }): Promise<{ ok: boolean; listing?: ResaleListing; error?: string }> {
+  return portalPost(`/api/portal/units/${unitId}/resale-listing`, payload)
+}
+
+export async function withdrawResaleListing(unitId: string): Promise<{ ok: boolean; listing?: { id: string; status: ResaleListingStatus } | null }> {
+  const res = await fetch(`/api/portal/units/${unitId}/resale-listing`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${getClientToken()}` },
+  })
+  return res.json()
+}
+
+// ---------- public: home loan marketplace ----------
+
+export interface MatchedLender {
+  id: string; bank_name: string; max_ltv_pct: number | string; nre_emi_debit: boolean; nro_emi_debit: boolean; match_reasons: string[]
+}
+
+export async function matchLenders(payload: { property_value_inr: number; desired_loan_inr: number; country?: string }): Promise<MatchedLender[]> {
+  try {
+    const res = await fetch('/api/loan-marketplace/match', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+    })
+    const d = await res.json()
+    return d.lenders || []
+  } catch { return [] }
+}
+
+export async function submitLoanInquiry(payload: {
+  full_name: string; email: string; phone?: string; country?: string
+  property_value_inr: number; desired_loan_inr: number; matched_lenders?: string[]
+}): Promise<{ ok: boolean; inquiry?: { id: string; created_at: string }; error?: string }> {
+  try {
+    const res = await fetch('/api/loan-marketplace/inquiries', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+    })
+    return await res.json()
+  } catch { return { ok: false, error: 'Network error' } }
+}
+
+// ---------- public: resale marketplace ----------
+
+export interface PublicResaleListing {
+  id: string; asking_price_inr: number | string; available_from: string | null; description: string; created_at: string
+  project_name: string; project_slug: string; micro_market: string | null; city: string | null; hero_image: string | null; unit_label: string
+}
+
+export async function fetchResaleListings(params?: { micro_market?: string; max_price_inr?: number }): Promise<PublicResaleListing[]> {
+  try {
+    const qs = new URLSearchParams()
+    if (params?.micro_market) qs.set('micro_market', params.micro_market)
+    if (params?.max_price_inr) qs.set('max_price_inr', String(params.max_price_inr))
+    const res = await fetch(`/api/resale-listings${qs.toString() ? `?${qs}` : ''}`)
+    const d = await res.json()
+    return d.listings || []
+  } catch { return [] }
+}
+
+export async function fetchResaleListing(id: string): Promise<PublicResaleListing | null> {
+  try {
+    const res = await fetch(`/api/resale-listings/${id}`)
+    const d = await res.json()
+    return d.ok ? d.listing : null
+  } catch { return null }
+}
+
+export async function submitResaleEnquiry(listingId: string, payload: { full_name: string; email: string; phone?: string; message?: string }): Promise<{ ok: boolean; enquiry?: { id: string; created_at: string }; error?: string }> {
+  try {
+    const res = await fetch(`/api/resale-listings/${listingId}/enquiries`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+    })
+    return await res.json()
+  } catch { return { ok: false, error: 'Network error' } }
+}
+
+// ---------- public: peer reviews by city ----------
+
+export async function fetchPublishedReviews(params?: { city?: string; project_id?: string }): Promise<PublishedReview[]> {
+  try {
+    const qs = new URLSearchParams()
+    if (params?.city) qs.set('city', params.city)
+    if (params?.project_id) qs.set('project_id', params.project_id)
+    const res = await fetch(`/api/reviews/published${qs.toString() ? `?${qs}` : ''}`)
+    const d = await res.json()
+    return d.reviews || []
+  } catch { return [] }
+}
+
+export async function fetchReviewCities(): Promise<{ city: string; n: number }[]> {
+  try {
+    const res = await fetch('/api/reviews/published/cities')
+    const d = await res.json()
+    return d.cities || []
+  } catch { return [] }
 }
 
 export async function subscribeHealthCheck(unitId: string): Promise<{ ok: boolean; subscription?: HealthSubscription }> {
@@ -774,10 +1064,12 @@ export async function fetchMyTours(): Promise<PortalTour[]> {
 
 // ---------- admin: units, documents, tenancies ----------
 
+export type FundingAccountType = 'NRE' | 'NRO' | 'Both'
 export interface AdminUnit {
   id: string; unit_label: string; purchase_price_inr: number | null; purchase_date: string | null
   project_id: string; project_name: string
   owner_id: string | null; owner_name: string | null; owner_email: string | null
+  funding_account_type?: FundingAccountType | null
 }
 
 export async function fetchUnits(): Promise<AdminUnit[]> {
@@ -787,7 +1079,7 @@ export async function fetchUnits(): Promise<AdminUnit[]> {
 
 export async function createUnit(payload: {
   project_id: string; unit_label: string; owner_email: string; owner_name: string
-  purchase_price_inr?: number; purchase_date?: string
+  purchase_price_inr?: number; purchase_date?: string; funding_account_type?: FundingAccountType
 }): Promise<{ ok: boolean; unit?: AdminUnit; error?: string }> {
   try {
     const res = await fetch('/api/units', {
@@ -1063,6 +1355,293 @@ export async function updateExitRequestStatus(id: string, status: ExitRequestSta
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
       body: JSON.stringify({ status, admin_note }),
+    })
+    return await res.json()
+  } catch { return { ok: false, error: 'Network error' } }
+}
+
+// ---------- admin: video/biometric KYC sessions ----------
+
+export interface AdminKycSession extends KycSession {
+  unit_id: string; unit_label: string; project_name: string; owner_name: string | null; owner_email: string | null
+}
+
+export async function fetchKycSessions(unitId?: string): Promise<AdminKycSession[]> {
+  const d = await authedGet(`/api/kyc-sessions${unitId ? `?unit_id=${unitId}` : ''}`)
+  return d.sessions || []
+}
+
+export async function updateKycSession(id: string, payload: { status: KycSessionStatus; scheduled_at?: string; meeting_link?: string; verifier_name?: string; admin_note?: string }): Promise<{ ok: boolean; session?: AdminKycSession; error?: string }> {
+  try {
+    const res = await fetch(`/api/kyc-sessions/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify(payload),
+    })
+    return await res.json()
+  } catch { return { ok: false, error: 'Network error' } }
+}
+
+// ---------- admin: escrow / token money ----------
+
+export interface AdminEscrowTransaction extends EscrowTransaction {
+  unit_id: string; unit_label: string; project_name: string; owner_name: string | null; owner_email: string | null
+}
+
+export async function fetchEscrowTransactions(unitId?: string): Promise<AdminEscrowTransaction[]> {
+  const d = await authedGet(`/api/escrow${unitId ? `?unit_id=${unitId}` : ''}`)
+  return d.transactions || []
+}
+
+export async function updateEscrowTransaction(id: string, payload: { status: 'released' | 'refunded'; release_note?: string }): Promise<{ ok: boolean; transaction?: AdminEscrowTransaction; error?: string }> {
+  try {
+    const res = await fetch(`/api/escrow/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify(payload),
+    })
+    return await res.json()
+  } catch { return { ok: false, error: 'Network error' } }
+}
+
+// ---------- admin: utility & society maintenance auto-pay ----------
+
+export interface AdminUtilityAccount extends UtilityAccount {
+  unit_id: string; unit_label: string; project_name: string; owner_name: string | null; owner_email: string | null
+}
+export interface AdminUtilityBill extends UtilityBill {
+  unit_id: string; utility_type: UtilityType; unit_label: string; project_name: string
+}
+
+export async function fetchUtilityAccounts(unitId?: string): Promise<AdminUtilityAccount[]> {
+  const d = await authedGet(`/api/utility-accounts${unitId ? `?unit_id=${unitId}` : ''}`)
+  return d.accounts || []
+}
+
+export async function fetchUtilityBills(unitId?: string): Promise<AdminUtilityBill[]> {
+  const d = await authedGet(`/api/utility-accounts/bills${unitId ? `?unit_id=${unitId}` : ''}`)
+  return d.bills || []
+}
+
+export async function postUtilityBill(payload: { unit_id: string; utility_account_id: string; amount_inr: number; due_date?: string }): Promise<{ ok: boolean; bill?: AdminUtilityBill; error?: string }> {
+  try {
+    const res = await fetch('/api/utility-accounts/bills', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify(payload),
+    })
+    return await res.json()
+  } catch { return { ok: false, error: 'Network error' } }
+}
+
+export async function setUtilityBillStatus(id: string, status: 'paid' | 'failed'): Promise<{ ok: boolean; bill?: AdminUtilityBill; error?: string }> {
+  try {
+    const res = await fetch(`/api/utility-accounts/bills/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify({ status }),
+    })
+    return await res.json()
+  } catch { return { ok: false, error: 'Network error' } }
+}
+
+// ---------- admin: RWA/society liaison & voting proxy ----------
+
+export interface AdminSocietyLiaisonSubscription {
+  unit_id: string; status: 'active' | 'cancelled'; started_at: string
+  unit_label: string; project_name: string; owner_name: string | null; owner_email: string | null
+}
+export interface AdminSocietyVote extends SocietyVote {
+  unit_id: string; unit_label: string; project_name: string; owner_name: string | null; owner_email: string | null
+}
+
+export async function fetchSocietyLiaisonSubscriptions(): Promise<AdminSocietyLiaisonSubscription[]> {
+  const d = await authedGet('/api/society-votes/liaison-subscriptions')
+  return d.subscriptions || []
+}
+
+export async function fetchSocietyVotes(unitId?: string): Promise<AdminSocietyVote[]> {
+  const d = await authedGet(`/api/society-votes${unitId ? `?unit_id=${unitId}` : ''}`)
+  return d.votes || []
+}
+
+export async function updateSocietyVote(id: string, payload: { status: 'voted' | 'cancelled'; voted_by?: string; outcome_note?: string }): Promise<{ ok: boolean; vote?: AdminSocietyVote; error?: string }> {
+  try {
+    const res = await fetch(`/api/society-votes/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify(payload),
+    })
+    return await res.json()
+  } catch { return { ok: false, error: 'Network error' } }
+}
+
+// ---------- admin: bundled property/title insurance ----------
+
+export interface AdminInsurancePolicy extends InsurancePolicy {
+  unit_id: string; unit_label: string; project_name: string; owner_name: string | null; owner_email: string | null
+}
+
+export async function fetchInsurancePolicies(unitId?: string): Promise<AdminInsurancePolicy[]> {
+  const d = await authedGet(`/api/insurance-policies${unitId ? `?unit_id=${unitId}` : ''}`)
+  return d.policies || []
+}
+
+export async function cancelInsurancePolicy(id: string): Promise<{ ok: boolean; policy?: AdminInsurancePolicy; error?: string }> {
+  try {
+    const res = await fetch(`/api/insurance-policies/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify({ status: 'cancelled' }),
+    })
+    return await res.json()
+  } catch { return { ok: false, error: 'Network error' } }
+}
+
+// ---------- admin: peer review moderation ----------
+
+export interface AdminReview extends BuyerReview {
+  unit_id: string; project_id: string; project_name: string; unit_label: string
+}
+
+export async function fetchReviewsAdmin(params?: { status?: ReviewStatus; project_id?: string }): Promise<AdminReview[]> {
+  const qs = new URLSearchParams()
+  if (params?.status) qs.set('status', params.status)
+  if (params?.project_id) qs.set('project_id', params.project_id)
+  const d = await authedGet(`/api/reviews${qs.toString() ? `?${qs}` : ''}`)
+  return d.reviews || []
+}
+
+export async function moderateReview(id: string, payload: { status: 'published' | 'rejected'; admin_note?: string }): Promise<{ ok: boolean; review?: AdminReview; error?: string }> {
+  try {
+    const res = await fetch(`/api/reviews/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify(payload),
+    })
+    return await res.json()
+  } catch { return { ok: false, error: 'Network error' } }
+}
+
+// ---------- admin: repatriation tracker visibility ----------
+
+export interface AdminRepatriationTransfer extends RepatriationTransfer {
+  unit_id: string; unit_label: string; project_name: string; owner_name: string | null; owner_email: string | null
+}
+
+export async function fetchRepatriationTransfersAdmin(unitId?: string): Promise<{ transfers: AdminRepatriationTransfer[]; limitUsd: number }> {
+  const d = await authedGet(`/api/repatriation-transfers${unitId ? `?unit_id=${unitId}` : ''}`)
+  return { transfers: d.transfers || [], limitUsd: d.limitUsd || 1000000 }
+}
+
+// ---------- admin: lender partners & loan inquiries ----------
+
+export interface LenderPartner {
+  id: string; bank_name: string; countries_served: string[]; max_ltv_pct: number | string
+  nre_emi_debit: boolean; nro_emi_debit: boolean; min_loan_inr: number | string | null; max_loan_inr: number | string | null
+  notes: string | null; active: boolean; created_at: string
+}
+
+export async function fetchLenderPartners(): Promise<LenderPartner[]> {
+  const d = await authedGet('/api/lender-partners')
+  return d.lenders || []
+}
+
+export async function createLenderPartner(payload: {
+  bank_name: string; countries_served: string[]; max_ltv_pct: number
+  nre_emi_debit?: boolean; nro_emi_debit?: boolean; min_loan_inr?: number; max_loan_inr?: number; notes?: string
+}): Promise<{ ok: boolean; lender?: LenderPartner; error?: string }> {
+  try {
+    const res = await fetch('/api/lender-partners', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` }, body: JSON.stringify(payload),
+    })
+    return await res.json()
+  } catch { return { ok: false, error: 'Network error' } }
+}
+
+export async function updateLenderPartner(id: string, payload: Partial<{ active: boolean; bank_name: string; countries_served: string[]; max_ltv_pct: number; nre_emi_debit: boolean; nro_emi_debit: boolean; min_loan_inr: number; max_loan_inr: number; notes: string }>): Promise<{ ok: boolean; lender?: LenderPartner; error?: string }> {
+  try {
+    const res = await fetch(`/api/lender-partners/${id}`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` }, body: JSON.stringify(payload),
+    })
+    return await res.json()
+  } catch { return { ok: false, error: 'Network error' } }
+}
+
+export interface AdminLoanInquiry {
+  id: string; full_name: string; email: string; phone: string | null; country: string | null
+  property_value_inr: number | string; desired_loan_inr: number | string; matched_lenders: string[]
+  status: 'new' | 'contacted' | 'closed'; created_at: string
+}
+
+export async function fetchLoanInquiries(): Promise<AdminLoanInquiry[]> {
+  const d = await authedGet('/api/loan-marketplace/inquiries')
+  return d.inquiries || []
+}
+
+export async function updateLoanInquiryStatus(id: string, status: 'new' | 'contacted' | 'closed'): Promise<{ ok: boolean; inquiry?: AdminLoanInquiry; error?: string }> {
+  try {
+    const res = await fetch(`/api/loan-marketplace/inquiries/${id}`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` }, body: JSON.stringify({ status }),
+    })
+    return await res.json()
+  } catch { return { ok: false, error: 'Network error' } }
+}
+
+// ---------- admin: resale marketplace moderation ----------
+
+export interface AdminResaleListing extends ResaleListing {
+  unit_id: string; unit_label: string; project_name: string; owner_name: string | null; owner_email: string | null
+}
+
+export async function fetchResaleListingsAdmin(status?: ResaleListingStatus): Promise<AdminResaleListing[]> {
+  const d = await authedGet(`/api/resale-listings/admin/all${status ? `?status=${status}` : ''}`)
+  return d.listings || []
+}
+
+export async function moderateResaleListing(id: string, payload: { status: 'published' | 'sold' | 'withdrawn' | 'rejected'; admin_note?: string }): Promise<{ ok: boolean; listing?: AdminResaleListing; error?: string }> {
+  try {
+    const res = await fetch(`/api/resale-listings/admin/${id}`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` }, body: JSON.stringify(payload),
+    })
+    return await res.json()
+  } catch { return { ok: false, error: 'Network error' } }
+}
+
+// ---------- independent second-opinion verification ----------
+
+export type VerificationStatus = 'requested' | 'assigned' | 'in_progress' | 'completed' | 'cancelled'
+export interface VerificationRequest {
+  id: string; project_id: string; full_name: string; email: string; phone: string | null
+  what_to_verify: string[]; message: string | null; status: VerificationStatus
+  verifier_name: string | null; report_url: string | null; findings: string | null; admin_note: string | null
+  created_at: string; updated_at: string; project_name?: string; project_slug?: string
+}
+
+export async function submitVerificationRequest(payload: {
+  project_id: string; full_name: string; email: string; phone?: string; what_to_verify: string[]; message?: string
+}): Promise<{ ok: boolean; request?: { id: string; created_at: string }; error?: string }> {
+  try {
+    const res = await fetch('/api/verification-requests', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+    return await res.json()
+  } catch { return { ok: false, error: 'Network error' } }
+}
+
+export async function fetchVerificationRequests(): Promise<VerificationRequest[]> {
+  const d = await authedGet('/api/verification-requests')
+  return d.requests || []
+}
+
+export async function updateVerificationRequest(id: string, payload: { status?: VerificationStatus; verifier_name?: string; report_url?: string; findings?: string; admin_note?: string }): Promise<{ ok: boolean; request?: VerificationRequest; error?: string }> {
+  try {
+    const res = await fetch(`/api/verification-requests/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify(payload),
     })
     return await res.json()
   } catch { return { ok: false, error: 'Network error' } }
@@ -1362,12 +1941,22 @@ export async function fetchMyPartnerCommissions(): Promise<PartnerCommission[]> 
 
 // ---------- live chat ----------
 
-export type ChatSender = 'visitor' | 'staff' | 'bot'
+export type ChatSender = 'visitor' | 'staff' | 'bot' | 'ai'
+export type ChatMode = 'ai' | 'human'
 export interface ChatMessage {
   id: string; sender: ChatSender; body: string; staff_name: string | null; created_at: string
+  meta?: { model?: string; actions?: { tool: string; [k: string]: unknown }[]; error?: string } | null
 }
 
-export async function sendChatMessage(payload: { session_id: string; body: string; visitor_name?: string; visitor_email?: string }): Promise<{ ok: boolean; conversation_id?: string; message?: ChatMessage; error?: string }> {
+export async function fetchChatConfig(): Promise<{ ai: boolean }> {
+  try {
+    const res = await fetch('/api/chat/config')
+    const d = await res.json()
+    return { ai: !!d.ai }
+  } catch { return { ai: false } }
+}
+
+export async function sendChatMessage(payload: { session_id: string; body: string; visitor_name?: string; visitor_email?: string; page?: string }): Promise<{ ok: boolean; conversation_id?: string; message?: ChatMessage; replies?: ChatMessage[]; mode?: ChatMode; error?: string }> {
   try {
     const res = await fetch('/api/chat/messages', {
       method: 'POST',
@@ -1378,7 +1967,7 @@ export async function sendChatMessage(payload: { session_id: string; body: strin
   } catch { return { ok: false, error: 'Network error' } }
 }
 
-export async function fetchMyChatThread(sessionId: string): Promise<{ conversation: { id: string; status: string } | null; messages: ChatMessage[] }> {
+export async function fetchMyChatThread(sessionId: string): Promise<{ conversation: { id: string; status: string; mode: ChatMode } | null; messages: ChatMessage[] }> {
   try {
     const res = await fetch(`/api/chat/conversations/session/${sessionId}`)
     const d = await res.json()
@@ -1387,8 +1976,10 @@ export async function fetchMyChatThread(sessionId: string): Promise<{ conversati
 }
 
 export interface AdminChatConversation {
-  id: string; session_id: string; visitor_name: string | null; visitor_email: string | null
+  id: string; session_id: string; visitor_name: string | null; visitor_email: string | null; visitor_phone: string | null
   status: 'open' | 'closed'; created_at: string; last_message: string | null; last_activity: string | null
+  last_sender?: ChatSender | null
+  mode: ChatMode; lead_id: string | null; page_path: string | null; handoff_reason: string | null; handoff_at: string | null
 }
 
 export async function fetchChatConversations(): Promise<AdminChatConversation[]> {
@@ -1420,6 +2011,17 @@ export async function closeChatConversation(id: string): Promise<{ ok: boolean }
     })
     return await res.json()
   } catch { return { ok: false } }
+}
+
+export async function setChatMode(id: string, mode: ChatMode): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch(`/api/chat/conversations/${id}/mode`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify({ mode }),
+    })
+    return await res.json()
+  } catch { return { ok: false, error: 'Network error' } }
 }
 
 // ---------- landing page builder ----------
@@ -1655,4 +2257,26 @@ export async function fetchAuditLog(filters: { actor?: string; method?: string; 
   const qs = params.toString()
   const d = await authedGet(`/api/audit-log${qs ? `?${qs}` : ''}`)
   return d.entries || []
+}
+
+// ---------- Scheduled jobs (admin) ----------
+export interface JobRun {
+  job: string; trigger: 'schedule' | 'manual'; status: 'running' | 'ok' | 'error' | 'skipped'
+  detail: string | null; started_at: string; finished_at: string | null
+}
+export interface ScheduledJob {
+  name: string; label: string; description: string; schedule: string; timezone: string
+  enabled: boolean; last_run: JobRun | null
+}
+
+export async function fetchJobs(): Promise<ScheduledJob[]> {
+  const d = await authedGet('/api/jobs')
+  return d.jobs || []
+}
+
+export async function runJobNow(name: string): Promise<{ ok: boolean; run?: JobRun; error?: string }> {
+  try {
+    const res = await fetch(`/api/jobs/${name}/run`, { method: 'POST', headers: { Authorization: `Bearer ${getToken()}` } })
+    return await res.json()
+  } catch { return { ok: false, error: 'Network error' } }
 }

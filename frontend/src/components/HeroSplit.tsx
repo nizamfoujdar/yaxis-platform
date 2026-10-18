@@ -19,13 +19,13 @@ const HeroSplit = forwardRef<HTMLDivElement>((_props, ref) => {
       <div className="grid lg:grid-cols-[1fr_auto_1fr] gap-10 lg:gap-0">
         {/* left — the pitch */}
         <div className="lg:pr-14">
-          <p className="rise d1 text-[11px] tracking-[0.35em] uppercase text-[var(--terra)] mb-6">
+          <p className="rise d1 text-[12px] tracking-[0.35em] uppercase text-[var(--terra)] mb-6">
             Bengaluru · For Indians living abroad
           </p>
           <h1 className="rise d2 font-semibold text-5xl md:text-6xl lg:text-[3.6rem] leading-[1.08] text-[var(--ink)] text-balance">
             Own property in India <span className="font-extrabold">without flying home</span> to trust it.
           </h1>
-          <p className="rise d3 mt-7 max-w-md text-[17px] leading-relaxed text-[var(--ink)]/65">
+          <p className="rise d3 mt-7 max-w-md text-[17px] leading-relaxed text-[color-mix(in_srgb,var(--ink)_65%,transparent)]">
             We check every project in person, handle the paperwork remotely, and look after
             your property once you own it — all from one place, in your time zone.
           </p>
@@ -38,7 +38,7 @@ const HeroSplit = forwardRef<HTMLDivElement>((_props, ref) => {
             </a>
             <a
               href="#platform"
-              className="text-sm font-medium text-[var(--ink)]/70 hover:text-[var(--terra)] transition-colors underline underline-offset-4 decoration-[var(--ink)]/25 hover:decoration-[var(--terra)]"
+              className="text-sm font-medium text-[color-mix(in_srgb,var(--ink)_70%,transparent)] hover:text-[var(--terra)] transition-colors underline underline-offset-4 decoration-[color-mix(in_srgb,var(--ink)_25%,transparent)] hover:decoration-[var(--terra)]"
             >
               See how it works
             </a>
@@ -46,20 +46,20 @@ const HeroSplit = forwardRef<HTMLDivElement>((_props, ref) => {
         </div>
 
         {/* hairline spine — architectural gutter, desktop only */}
-        <div className="hidden lg:block w-px bg-[var(--ink)]/12" aria-hidden />
+        <div className="hidden lg:block w-px bg-[color-mix(in_srgb,var(--ink)_12%,transparent)]" aria-hidden />
 
         {/* right — proof, presented as a flowing list, not a card */}
         <div className="rise d5 lg:pl-14 flex flex-col justify-center">
-          <p className="text-[11px] tracking-[0.35em] uppercase text-[var(--ink)]/45 mb-1">In numbers</p>
+          <p className="text-[12px] tracking-[0.35em] uppercase text-[color-mix(in_srgb,var(--ink)_45%,transparent)] mb-1">In numbers</p>
           <dl className="mt-4">
             {PROOF.map(({ icon: Icon, value, label }, i) => (
               <div
                 key={label}
-                className={`flex items-center gap-5 py-4 ${i > 0 ? 'border-t border-[var(--ink)]/12' : ''}`}
+                className={`flex items-center gap-5 py-4 ${i > 0 ? 'border-t border-[color-mix(in_srgb,var(--ink)_12%,transparent)]' : ''}`}
               >
-                <span className="text-[var(--ink)]/55 shrink-0"><Icon /></span>
+                <span className="text-[color-mix(in_srgb,var(--ink)_55%,transparent)] shrink-0"><Icon /></span>
                 <dd className="font-semibold text-2xl tabular-nums text-[var(--ink)] m-0 shrink-0">{value}</dd>
-                <dt className="text-[13px] leading-snug text-[var(--ink)]/55">{label}</dt>
+                <dt className="text-[15px] leading-snug text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">{label}</dt>
               </div>
             ))}
           </dl>

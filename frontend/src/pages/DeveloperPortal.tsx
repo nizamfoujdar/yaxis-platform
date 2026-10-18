@@ -5,13 +5,13 @@ import {
   type Developer, type DeveloperProject, type DeveloperProjectInput, type DeveloperLead,
 } from '../lib/api'
 
-const inputCls = "w-full border border-[var(--ink)]/30 bg-transparent px-4 py-3 text-sm focus:outline-none focus:border-[var(--ink)]"
+const inputCls = "w-full border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-4 py-3 text-sm focus:outline-none focus:border-[var(--ink)]"
 
 const STATUS_META: Record<string, { label: string; cls: string }> = {
-  pending_review: { label: 'Pending review', cls: 'border-[var(--gold)]/60 text-[var(--gold)]' },
-  active: { label: 'Live', cls: 'border-[var(--sage)]/60 text-[var(--sage)]' },
-  sold_out: { label: 'Sold out', cls: 'border-[var(--ink)]/25 text-[var(--ink)]/60' },
-  archived: { label: 'Archived', cls: 'border-[var(--ink)]/15 text-[var(--ink)]/40' },
+  pending_review: { label: 'Pending review', cls: 'border-[color-mix(in_srgb,var(--gold)_60%,transparent)] text-[var(--gold-deep)]' },
+  active: { label: 'Live', cls: 'border-[color-mix(in_srgb,var(--sage)_60%,transparent)] text-[var(--sage)]' },
+  sold_out: { label: 'Sold out', cls: 'border-[color-mix(in_srgb,var(--ink)_25%,transparent)] text-[color-mix(in_srgb,var(--ink)_60%,transparent)]' },
+  archived: { label: 'Archived', cls: 'border-[color-mix(in_srgb,var(--ink)_15%,transparent)] text-[color-mix(in_srgb,var(--ink)_40%,transparent)]' },
 }
 
 function AuthGate({ onDone }: { onDone: () => void }) {
@@ -33,7 +33,7 @@ function AuthGate({ onDone }: { onDone: () => void }) {
   return (
     <main className="min-h-[70vh] flex items-center justify-center px-6 py-16">
       <div className="w-full max-w-sm border border-[var(--ink)] p-10 bg-[var(--cream)]">
-        <div className="text-[10px] tracking-[0.3em] uppercase text-[var(--terra)] mb-2">Developer Portal</div>
+        <div className="text-[12px] tracking-[0.3em] uppercase text-[var(--terra)] mb-2">Developer Portal</div>
         <h1 className="font-display text-3xl mb-8">{mode === 'login' ? 'Welcome back' : 'Claim your account'}</h1>
 
         {mode === 'signup' && (
@@ -47,10 +47,10 @@ function AuthGate({ onDone }: { onDone: () => void }) {
           onKeyDown={(e) => e.key === 'Enter' && submit()} />
         {err && <p className="text-[var(--terra)] text-xs mb-4">{err}</p>}
         <button onClick={submit} disabled={busy}
-          className="w-full py-3.5 bg-white text-black font-bold text-[12px] tracking-[0.25em] uppercase disabled:opacity-50 mb-4">
+          className="w-full py-3.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.25em] uppercase disabled:opacity-50 mb-4">
           {busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Claim account'}
         </button>
-        <p className="text-xs text-[var(--ink)]/60 text-center">
+        <p className="text-xs text-[color-mix(in_srgb,var(--ink)_60%,transparent)] text-center">
           {mode === 'login' ? (
             <>First time here? <button onClick={() => { setMode('signup'); setErr('') }} className="text-[var(--terra)] underline">Claim your account</button></>
           ) : (
@@ -58,7 +58,7 @@ function AuthGate({ onDone }: { onDone: () => void }) {
           )}
         </p>
         {mode === 'signup' && (
-          <p className="text-[11px] text-[var(--ink)]/45 text-center mt-3">
+          <p className="text-[14px] text-[color-mix(in_srgb,var(--ink)_45%,transparent)] text-center mt-3">
             Use the email your Y-AXIS contact has on file — that's what links this login to your developer profile.
           </p>
         )}
@@ -102,15 +102,15 @@ function NewListingForm({ onSubmitted }: { onSubmitted: (p: DeveloperProject) =>
   }
 
   if (!open) return (
-    <button onClick={() => setOpen(true)} className="min-h-11 px-6 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase">
+    <button onClick={() => setOpen(true)} className="min-h-11 px-6 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.2em] uppercase">
       + Submit a listing
     </button>
   )
 
   return (
-    <div className="border border-[var(--ink)]/20 p-6 mb-6">
+    <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-6 mb-6">
       <h3 className="font-display text-lg mb-4">Submit a listing for review</h3>
-      <p className="text-sm text-[var(--ink)]/55 mb-5">Goes live once a Y-AXIS admin reviews and approves it — usually within a business day.</p>
+      <p className="text-sm text-[color-mix(in_srgb,var(--ink)_55%,transparent)] mb-5">Goes live once a Y-AXIS admin reviews and approves it — usually within a business day.</p>
       <div className="grid sm:grid-cols-2 gap-3 mb-3">
         <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Project name *" className={inputCls} />
         <input value={form.micro_market} onChange={(e) => setForm({ ...form, micro_market: e.target.value })} placeholder="Micro-market (e.g. Whitefield)" className={inputCls} />
@@ -122,10 +122,10 @@ function NewListingForm({ onSubmitted }: { onSubmitted: (p: DeveloperProject) =>
       <textarea value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} placeholder="Short summary" rows={3} className={`${inputCls} mb-3`} />
       {err && <p className="text-[var(--terra)] text-xs mb-3">{err}</p>}
       <div className="flex gap-3">
-        <button onClick={submit} disabled={busy} className="min-h-11 px-6 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase disabled:opacity-40">
+        <button onClick={submit} disabled={busy} className="min-h-11 px-6 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.2em] uppercase disabled:opacity-40">
           {busy ? 'Submitting…' : 'Submit for review'}
         </button>
-        <button onClick={() => setOpen(false)} className="text-[11px] tracking-[0.15em] uppercase text-[var(--ink)]/50 hover:text-[var(--terra)]">Cancel</button>
+        <button onClick={() => setOpen(false)} className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] hover:text-[var(--terra)]">Cancel</button>
       </div>
     </div>
   )
@@ -146,7 +146,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
     })().catch(() => setLoading(false))
   }, [])
 
-  if (loading) return <main className="min-h-[50vh] flex items-center justify-center text-sm text-[var(--ink)]/50">Loading…</main>
+  if (loading) return <main className="min-h-[50vh] flex items-center justify-center text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">Loading…</main>
 
   if (!profile) return (
     <main className="min-h-[50vh] flex items-center justify-center text-sm text-center px-6 max-w-md mx-auto">
@@ -158,28 +158,28 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
     <main className="max-w-6xl mx-auto px-6 py-14">
       <div className="flex items-center justify-between mb-10">
         <div>
-          <div className="text-[10px] tracking-[0.3em] uppercase text-[var(--terra)] mb-2">Developer Portal</div>
+          <div className="text-[12px] tracking-[0.3em] uppercase text-[var(--terra)] mb-2">Developer Portal</div>
           <h1 className="font-display text-3xl">Welcome back, {name.split(' ')[0]}</h1>
         </div>
-        <button onClick={onLogout} className="text-[11px] tracking-[0.15em] uppercase text-[var(--ink)]/60 hover:text-[var(--terra)]">Log out</button>
+        <button onClick={onLogout} className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_60%,transparent)] hover:text-[var(--terra)]">Log out</button>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-[var(--ink)]/15 border border-[var(--ink)]/15 mb-12">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-[color-mix(in_srgb,var(--ink)_15%,transparent)] border border-[color-mix(in_srgb,var(--ink)_15%,transparent)] mb-12">
         <div className="bg-[var(--cream)] p-5">
-          <div className="font-display text-2xl">{profile.credibility ?? '—'}<span className="text-base text-[var(--ink)]/40">/10</span></div>
-          <div className="text-[10px] tracking-wide text-[var(--ink)]/50 mt-1">Credibility score</div>
+          <div className="font-display text-2xl">{profile.credibility ?? '—'}<span className="text-base text-[color-mix(in_srgb,var(--ink)_40%,transparent)]">/10</span></div>
+          <div className="text-[12px] tracking-wide text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mt-1">Credibility score</div>
         </div>
         <div className="bg-[var(--cream)] p-5">
           <div className="font-display text-2xl">{projects.filter((p) => p.status === 'active').length}</div>
-          <div className="text-[10px] tracking-wide text-[var(--ink)]/50 mt-1">Live listings</div>
+          <div className="text-[12px] tracking-wide text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mt-1">Live listings</div>
         </div>
         <div className="bg-[var(--cream)] p-5">
           <div className="font-display text-2xl">{projects.filter((p) => p.status === 'pending_review').length}</div>
-          <div className="text-[10px] tracking-wide text-[var(--ink)]/50 mt-1">Pending review</div>
+          <div className="text-[12px] tracking-wide text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mt-1">Pending review</div>
         </div>
         <div className="bg-[var(--cream)] p-5">
           <div className="font-display text-2xl">{leads.length}</div>
-          <div className="text-[10px] tracking-wide text-[var(--ink)]/50 mt-1">NRI-qualified leads</div>
+          <div className="text-[12px] tracking-wide text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mt-1">NRI-qualified leads</div>
         </div>
       </div>
 
@@ -189,23 +189,23 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
         </div>
         <NewListingForm onSubmitted={(p) => setProjects((ps) => [p, ...ps])} />
         {projects.length ? (
-          <div className="border border-[var(--ink)]/20 overflow-x-auto">
-            <table className="w-full text-[13px]">
+          <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] overflow-x-auto">
+            <table className="w-full text-[15px]">
               <thead>
-                <tr className="bg-[var(--ink)] text-[var(--cream)] text-left text-[10px] tracking-[0.2em] uppercase">
+                <tr className="bg-[var(--ink)] text-[var(--cream)] text-left text-[12px] tracking-[0.2em] uppercase">
                   {['Project', 'Market', 'Price', 'Status'].map((h) => <th key={h} className="px-4 py-3 font-normal">{h}</th>)}
                 </tr>
               </thead>
               <tbody>
                 {projects.map((p) => (
-                  <tr key={p.id} className="border-t border-[var(--ink)]/10">
+                  <tr key={p.id} className="border-t border-[color-mix(in_srgb,var(--ink)_10%,transparent)]">
                     <td className="px-4 py-3 font-medium">{p.name}</td>
-                    <td className="px-4 py-3 text-[var(--ink)]/70">{p.micro_market || '—'}</td>
+                    <td className="px-4 py-3 text-[color-mix(in_srgb,var(--ink)_70%,transparent)]">{p.micro_market || '—'}</td>
                     <td className="px-4 py-3 tabular-nums whitespace-nowrap">
                       {p.price_min_inr && p.price_max_inr ? `₹${(Number(p.price_min_inr) / 10000000).toFixed(2)}–${(Number(p.price_max_inr) / 10000000).toFixed(2)} Cr` : '—'}
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`px-2 py-1 text-[10px] tracking-[0.15em] uppercase border ${STATUS_META[p.status]?.cls || ''}`}>
+                      <span className={`px-2 py-1 text-[12px] tracking-[0.15em] uppercase border ${STATUS_META[p.status]?.cls || ''}`}>
                         {STATUS_META[p.status]?.label || p.status}
                       </span>
                     </td>
@@ -215,26 +215,26 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
             </table>
           </div>
         ) : (
-          <p className="text-sm text-[var(--ink)]/55">No listings yet — submit your first one above.</p>
+          <p className="text-sm text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">No listings yet — submit your first one above.</p>
         )}
       </section>
 
       <section>
         <h2 className="font-display text-xl mb-5">NRI-qualified lead pipeline</h2>
         {leads.length ? (
-          <div className="border border-[var(--ink)]/20 divide-y divide-[var(--ink)]/10">
+          <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] divide-y divide-[color-mix(in_srgb,var(--ink)_10%,transparent)]">
             {leads.map((l) => (
               <div key={l.id} className="px-5 py-4 flex items-center justify-between text-sm">
                 <div>
                   <span className="font-medium">{l.full_name}</span>
-                  <span className="text-[var(--ink)]/50"> · {l.interest || 'General enquiry'}{l.country ? ` · ${l.country}` : ''}</span>
+                  <span className="text-[color-mix(in_srgb,var(--ink)_50%,transparent)]"> · {l.interest || 'General enquiry'}{l.country ? ` · ${l.country}` : ''}</span>
                 </div>
-                <span className="text-[10px] tracking-[0.15em] uppercase text-[var(--ink)]/50">{l.status}</span>
+                <span className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">{l.status}</span>
               </div>
             ))}
           </div>
         ) : (
-          <p className="text-sm text-[var(--ink)]/55">No leads against your listings yet.</p>
+          <p className="text-sm text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">No leads against your listings yet.</p>
         )}
       </section>
     </main>

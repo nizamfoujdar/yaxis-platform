@@ -48,7 +48,7 @@ const HeroVibrant = forwardRef<HTMLDivElement>((_props, ref) => {
     <header ref={ref} className="hero-vibrant">
       <div className="hero-vibrant-bg" aria-hidden />
       <div className="relative z-10 max-w-7xl mx-auto px-6 pt-20 md:pt-28 pb-28 md:pb-36">
-        <p className="rise d1 text-[11px] tracking-[0.35em] uppercase text-white/60 mb-6">
+        <p className="rise d1 text-[12px] tracking-[0.35em] uppercase text-white/60 mb-6">
           Bengaluru · For Indians living abroad
         </p>
         <h1 className="rise d2 font-extrabold text-5xl md:text-6xl lg:text-[4.2rem] leading-[1.05] text-white max-w-3xl text-balance">
@@ -81,7 +81,7 @@ const HeroVibrant = forwardRef<HTMLDivElement>((_props, ref) => {
             <TiltCard key={label} className={`rise d5 bg-white p-5 shadow-[0_20px_50px_-15px_rgba(11,29,81,0.45)] ${offset}`}>
               <span className="text-[var(--v-red)]"><Icon /></span>
               <div className="font-extrabold text-2xl tabular-nums text-[var(--v-navy)] mt-3">{value}</div>
-              <p className="text-[12.5px] leading-snug text-[var(--v-navy)]/60 mt-1">{label}</p>
+              <p className="text-[12.5px] leading-snug text-[color-mix(in_srgb,var(--v-navy)_60%,transparent)] mt-1">{label}</p>
             </TiltCard>
           ))}
         </div>

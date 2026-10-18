@@ -7,14 +7,14 @@ import EnquiryForm from '../components/EnquiryForm'
 function Block({ block }: { block: GuideBlock }) {
   switch (block.type) {
     case 'p':
-      return <p className="text-[15px] text-[var(--ink)]/70 leading-relaxed">{block.text}</p>
+      return <p className="text-[15px] text-[color-mix(in_srgb,var(--ink)_70%,transparent)] leading-relaxed">{block.text}</p>
     case 'step':
       return (
         <div className="flex gap-4">
-          <span className="font-display text-2xl text-[var(--gold)] shrink-0">{block.number}</span>
+          <span className="font-display text-2xl text-[var(--gold-deep)] shrink-0">{block.number}</span>
           <div>
             <div className="font-display text-lg mb-1.5">{block.title}</div>
-            <p className="text-[15px] text-[var(--ink)]/70 leading-relaxed">{block.body}</p>
+            <p className="text-[15px] text-[color-mix(in_srgb,var(--ink)_70%,transparent)] leading-relaxed">{block.body}</p>
           </div>
         </div>
       )
@@ -24,8 +24,8 @@ function Block({ block }: { block: GuideBlock }) {
           <div className="font-display text-lg mb-3">{block.heading}</div>
           <ul className="space-y-2.5">
             {block.items.map((item) => (
-              <li key={item} className="flex gap-3 text-[15px] text-[var(--ink)]/70 leading-relaxed">
-                <span className="mt-1 w-3.5 h-3.5 border border-[var(--ink)]/30 shrink-0" />
+              <li key={item} className="flex gap-3 text-[15px] text-[color-mix(in_srgb,var(--ink)_70%,transparent)] leading-relaxed">
+                <span className="mt-1 w-3.5 h-3.5 border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] shrink-0" />
                 {item}
               </li>
             ))}
@@ -34,7 +34,7 @@ function Block({ block }: { block: GuideBlock }) {
       )
     case 'note':
       return (
-        <p className="text-[15px] text-[var(--ink)]/70 leading-relaxed italic border-l-2 border-[var(--gold)] pl-5">{block.text}</p>
+        <p className="text-[15px] text-[color-mix(in_srgb,var(--ink)_70%,transparent)] leading-relaxed italic border-l-2 border-[var(--gold)] pl-5">{block.text}</p>
       )
   }
 }
@@ -62,10 +62,10 @@ export default function GuideArticle() {
 
   return (
     <main className="max-w-7xl mx-auto px-6 py-20">
-      <Link to="/guides" className="sr text-[11px] tracking-[0.15em] uppercase text-[var(--ink)]/50 hover:text-[var(--terra)]">← All guides</Link>
-      <p className="sr text-[11px] tracking-[0.35em] uppercase text-[var(--terra)] mt-6 mb-4">Guide</p>
+      <Link to="/guides" className="sr text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] hover:text-[var(--terra)]">← All guides</Link>
+      <p className="sr text-[12px] tracking-[0.35em] uppercase text-[var(--terra)] mt-6 mb-4">Guide</p>
       <h1 className="sr font-display font-light text-4xl md:text-5xl max-w-3xl leading-[1.1]">{guide.title}</h1>
-      <p className="sr mt-6 max-w-2xl text-[15px] text-[var(--ink)]/70 leading-relaxed">{guide.dek}</p>
+      <p className="sr mt-6 max-w-2xl text-[15px] text-[color-mix(in_srgb,var(--ink)_70%,transparent)] leading-relaxed">{guide.dek}</p>
 
       <section className="mt-16 max-w-3xl">
         <div className="sr space-y-8">
@@ -75,7 +75,7 @@ export default function GuideArticle() {
 
       <section className="mt-24 grid lg:grid-cols-2 gap-14 max-w-4xl">
         <div className="sr">
-          <div className="text-[10px] tracking-[0.3em] uppercase text-[var(--ink)]/50 mb-2">Next step</div>
+          <div className="text-[12px] tracking-[0.3em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-2">Next step</div>
           <h2 className="font-display text-2xl mb-6">Match this to a real, verified property</h2>
           <EnquiryForm source={`guide_${guide.slug}`} defaultInterest="explorer" />
         </div>

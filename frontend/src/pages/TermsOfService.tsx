@@ -64,20 +64,20 @@ export default function TermsOfService() {
 
   return (
     <main className="max-w-4xl mx-auto px-6 py-20">
-      <p className="text-[11px] tracking-[0.35em] uppercase text-[var(--terra)] mb-4">Legal</p>
+      <p className="text-[12px] tracking-[0.35em] uppercase text-[var(--terra)] mb-4">Legal</p>
       <h1 className="font-display font-light text-4xl md:text-5xl mb-3">Terms of Service</h1>
-      <p className="text-sm text-[var(--ink)]/50 mb-14">Last revised 23 July 2026</p>
+      <p className="text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-14">Last revised 23 July 2026</p>
 
       <div className="space-y-10">
         {SECTIONS.map((s) => (
           <div key={s.h}>
             <h2 className="font-display text-xl mb-2.5">{s.h}</h2>
-            <p className="text-[15px] text-[var(--ink)]/70 leading-relaxed">{s.body}</p>
+            <p className="text-[15px] text-[color-mix(in_srgb,var(--ink)_70%,transparent)] leading-relaxed">{s.body}</p>
           </div>
         ))}
         <div>
           <h2 className="font-display text-xl mb-2.5">14. Contact</h2>
-          <p className="text-[15px] text-[var(--ink)]/70 leading-relaxed">
+          <p className="text-[15px] text-[color-mix(in_srgb,var(--ink)_70%,transparent)] leading-relaxed">
             Questions about these Terms? Reach us at <a href="mailto:legal@yaxisproptech.com" className="text-[var(--terra)] hover:underline">legal@yaxisproptech.com</a>, or
             see our <Link to="/legal/privacy" className="text-[var(--terra)] hover:underline">Privacy Policy</Link> for how we handle your data.
           </p>

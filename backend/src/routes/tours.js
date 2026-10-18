@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { q } from '../db/pool.js'
+import { onLeadCreated } from '../lib/leadIntake.js'
 import { requireAuth } from '../middleware/auth.js'
 
 const router = Router()
@@ -21,6 +22,7 @@ router.post('/', async (req, res, next) => {
        `Tour request (${tour_type === 'video_chat' ? 'video call' : 'in person'})${preferred_date ? ` — ${preferred_date} ${preferred_time || ''}`.trim() : ''}${message ? `. ${message}` : ''}`,
        role === 'nri' ? 'nri' : 'domestic', 'channel_partner', source || 'website', referral_code || null]
     )
+    await onLeadCreated(lead.rows[0].id)
 
     const { rows } = await q(
       `INSERT INTO tour_requests (project_id, lead_id, tour_type, preferred_date, preferred_time, full_name, email, phone, role)

@@ -10,7 +10,7 @@ router.use(requireAuth('admin', 'staff'))
 router.get('/', async (_req, res, next) => {
   try {
     const { rows } = await q(
-      `SELECT un.id, un.unit_label, un.purchase_price_inr, un.purchase_date,
+      `SELECT un.id, un.unit_label, un.purchase_price_inr, un.purchase_date, un.funding_account_type,
               p.id AS project_id, p.name AS project_name,
               u.id AS owner_id, u.full_name AS owner_name, u.email AS owner_email
          FROM units un
@@ -27,9 +27,12 @@ router.get('/', async (_req, res, next) => {
 // they claim it (set a password) the first time they sign up with that email.
 router.post('/', async (req, res, next) => {
   try {
-    const { project_id, unit_label, owner_email, owner_name, purchase_price_inr, purchase_date } = req.body || {}
+    const { project_id, unit_label, owner_email, owner_name, purchase_price_inr, purchase_date, funding_account_type } = req.body || {}
     if (!project_id || !unit_label || !owner_email || !owner_name) {
       return res.status(400).json({ ok: false, error: 'project_id, unit_label, owner_email and owner_name are required' })
+    }
+    if (funding_account_type && !['NRE', 'NRO', 'Both'].includes(funding_account_type)) {
+      return res.status(400).json({ ok: false, error: 'funding_account_type must be NRE, NRO or Both' })
     }
     const normalizedEmail = owner_email.toLowerCase().trim()
 
@@ -44,10 +47,10 @@ router.post('/', async (req, res, next) => {
     }
 
     const { rows } = await q(
-      `INSERT INTO units (project_id, owner_id, unit_label, purchase_price_inr, purchase_date)
-       VALUES ($1,$2,$3,$4,$5)
-       RETURNING id, unit_label, purchase_price_inr, purchase_date`,
-      [project_id, ownerId, unit_label, purchase_price_inr || null, purchase_date || null]
+      `INSERT INTO units (project_id, owner_id, unit_label, purchase_price_inr, purchase_date, funding_account_type)
+       VALUES ($1,$2,$3,$4,$5,$6)
+       RETURNING id, unit_label, purchase_price_inr, purchase_date, funding_account_type`,
+      [project_id, ownerId, unit_label, purchase_price_inr || null, purchase_date || null, funding_account_type || null]
     )
     res.status(201).json({ ok: true, unit: { ...rows[0], owner_id: ownerId, owner_email: normalizedEmail, owner_name } })
   } catch (e) { next(e) }

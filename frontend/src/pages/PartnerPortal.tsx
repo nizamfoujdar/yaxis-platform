@@ -7,7 +7,7 @@ import {
 
 const COMMISSION_STATUS_LABELS: Record<string, string> = { pending: 'Pending', approved: 'Approved', paid: 'Paid' }
 
-const inputCls = "w-full border border-[var(--ink)]/30 bg-transparent px-4 py-3 text-sm focus:outline-none focus:border-[var(--ink)]"
+const inputCls = "w-full border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-4 py-3 text-sm focus:outline-none focus:border-[var(--ink)]"
 
 function AuthGate({ onDone }: { onDone: () => void }) {
   const [mode, setMode] = useState<'login' | 'signup'>('login')
@@ -28,7 +28,7 @@ function AuthGate({ onDone }: { onDone: () => void }) {
   return (
     <main className="min-h-[70vh] flex items-center justify-center px-6 py-16">
       <div className="w-full max-w-sm border border-[var(--ink)] p-10 bg-[var(--cream)]">
-        <div className="text-[10px] tracking-[0.3em] uppercase text-[var(--terra)] mb-2">Partner Portal</div>
+        <div className="text-[12px] tracking-[0.3em] uppercase text-[var(--terra)] mb-2">Partner Portal</div>
         <h1 className="font-display text-3xl mb-8">{mode === 'login' ? 'Welcome back' : 'Claim your account'}</h1>
 
         {mode === 'signup' && (
@@ -42,10 +42,10 @@ function AuthGate({ onDone }: { onDone: () => void }) {
           onKeyDown={(e) => e.key === 'Enter' && submit()} />
         {err && <p className="text-[var(--terra)] text-xs mb-4">{err}</p>}
         <button onClick={submit} disabled={busy}
-          className="w-full py-3.5 bg-white text-black font-bold text-[12px] tracking-[0.25em] uppercase disabled:opacity-50 mb-4">
+          className="w-full py-3.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.25em] uppercase disabled:opacity-50 mb-4">
           {busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Claim account'}
         </button>
-        <p className="text-xs text-[var(--ink)]/60 text-center">
+        <p className="text-xs text-[color-mix(in_srgb,var(--ink)_60%,transparent)] text-center">
           {mode === 'login' ? (
             <>First time here? <button onClick={() => { setMode('signup'); setErr('') }} className="text-[var(--terra)] underline">Claim your account</button></>
           ) : (
@@ -53,7 +53,7 @@ function AuthGate({ onDone }: { onDone: () => void }) {
           )}
         </p>
         {mode === 'signup' && (
-          <p className="text-[11px] text-[var(--ink)]/45 text-center mt-3">
+          <p className="text-[14px] text-[color-mix(in_srgb,var(--ink)_45%,transparent)] text-center mt-3">
             Use the email your Y-AXIS contact has on file — that's what links this login to your partner profile.
           </p>
         )}
@@ -89,7 +89,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
     setTimeout(() => setCopied(false), 1500)
   }
 
-  if (loading) return <main className="min-h-[50vh] flex items-center justify-center text-sm text-[var(--ink)]/50">Loading…</main>
+  if (loading) return <main className="min-h-[50vh] flex items-center justify-center text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">Loading…</main>
 
   if (!profile) return (
     <main className="min-h-[50vh] flex items-center justify-center text-sm text-center px-6 max-w-md mx-auto">
@@ -101,61 +101,61 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
     <main className="max-w-6xl mx-auto px-6 py-14">
       <div className="flex items-center justify-between mb-10">
         <div>
-          <div className="text-[10px] tracking-[0.3em] uppercase text-[var(--terra)] mb-2">Partner Portal</div>
+          <div className="text-[12px] tracking-[0.3em] uppercase text-[var(--terra)] mb-2">Partner Portal</div>
           <h1 className="font-display text-3xl">Welcome back, {name.split(' ')[0]}</h1>
         </div>
-        <button onClick={onLogout} className="text-[11px] tracking-[0.15em] uppercase text-[var(--ink)]/60 hover:text-[var(--terra)]">Log out</button>
+        <button onClick={onLogout} className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_60%,transparent)] hover:text-[var(--terra)]">Log out</button>
       </div>
 
-      <section className="border border-[var(--ink)]/20 p-6 mb-12">
-        <h2 className="text-[11px] tracking-[0.2em] uppercase text-[var(--ink)]/50 mb-3">Your referral link</h2>
+      <section className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-6 mb-12">
+        <h2 className="text-[12px] tracking-[0.2em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-3">Your referral link</h2>
         <div className="flex flex-wrap items-center gap-3">
           <code className="text-[var(--terra)] text-sm">{window.location.origin}/?ref={profile.code}</code>
-          <button onClick={copyLink} className="text-[11px] tracking-[0.15em] uppercase text-[var(--ink)]/60 hover:text-[var(--terra)]">
+          <button onClick={copyLink} className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_60%,transparent)] hover:text-[var(--terra)]">
             {copied ? 'Copied ✓' : 'Copy link'}
           </button>
         </div>
-        <p className="text-[13px] text-[var(--ink)]/55 mt-2">
+        <p className="text-[15px] text-[color-mix(in_srgb,var(--ink)_55%,transparent)] mt-2">
           Anyone who visits through this link is tracked for as long as they're on the site, even if they convert on a different page later.
         </p>
       </section>
 
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-px bg-[var(--ink)]/15 border border-[var(--ink)]/15 mb-12">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-px bg-[color-mix(in_srgb,var(--ink)_15%,transparent)] border border-[color-mix(in_srgb,var(--ink)_15%,transparent)] mb-12">
         <div className="bg-[var(--cream)] p-5">
           <div className="font-display text-2xl">{leads.length}</div>
-          <div className="text-[10px] tracking-wide text-[var(--ink)]/50 mt-1">Attributed leads</div>
+          <div className="text-[12px] tracking-wide text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mt-1">Attributed leads</div>
         </div>
         <div className="bg-[var(--cream)] p-5">
           <div className="font-display text-2xl">{leads.filter((l) => l.status === 'qualified' || l.status === 'closed').length}</div>
-          <div className="text-[10px] tracking-wide text-[var(--ink)]/50 mt-1">Qualified / closed</div>
+          <div className="text-[12px] tracking-wide text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mt-1">Qualified / closed</div>
         </div>
         <div className="bg-[var(--cream)] p-5">
           <div className="font-display text-2xl">{allocations.reduce((sum, a) => sum + a.units_allocated, 0)}</div>
-          <div className="text-[10px] tracking-wide text-[var(--ink)]/50 mt-1">Units reserved for you</div>
+          <div className="text-[12px] tracking-wide text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mt-1">Units reserved for you</div>
         </div>
         <div className="bg-[var(--cream)] p-5">
           <div className="font-display text-2xl">₹{totalPaid.toLocaleString('en-IN')}</div>
-          <div className="text-[10px] tracking-wide text-[var(--ink)]/50 mt-1">Commission paid</div>
+          <div className="text-[12px] tracking-wide text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mt-1">Commission paid</div>
         </div>
         <div className="bg-[var(--cream)] p-5">
           <div className="font-display text-2xl">₹{totalPending.toLocaleString('en-IN')}</div>
-          <div className="text-[10px] tracking-wide text-[var(--ink)]/50 mt-1">Commission pending</div>
+          <div className="text-[12px] tracking-wide text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mt-1">Commission pending</div>
         </div>
       </div>
 
       {commissions.length > 0 && (
         <section className="mb-12">
           <h2 className="font-display text-xl mb-5">Commissions</h2>
-          <div className="border border-[var(--ink)]/20 divide-y divide-[var(--ink)]/10">
+          <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] divide-y divide-[color-mix(in_srgb,var(--ink)_10%,transparent)]">
             {commissions.map((c) => (
               <div key={c.id} className="px-5 py-4 flex items-center justify-between text-sm">
                 <div>
                   <span className="font-medium">{c.unit_label} · {c.project_name}</span>
-                  <span className="text-[var(--ink)]/50"> — {c.commission_rate_pct}% of ₹{(Number(c.sale_price_inr) / 10000000).toFixed(2)} Cr</span>
+                  <span className="text-[color-mix(in_srgb,var(--ink)_50%,transparent)]"> — {c.commission_rate_pct}% of ₹{(Number(c.sale_price_inr) / 10000000).toFixed(2)} Cr</span>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <span className="tabular-nums">₹{Number(c.commission_amount_inr).toLocaleString('en-IN')}</span>
-                  <span className="text-[10px] tracking-[0.15em] uppercase text-[var(--ink)]/50">{COMMISSION_STATUS_LABELS[c.status]}</span>
+                  <span className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">{COMMISSION_STATUS_LABELS[c.status]}</span>
                 </div>
               </div>
             ))}
@@ -166,14 +166,14 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
       {allocations.length > 0 && (
         <section className="mb-12">
           <h2 className="font-display text-xl mb-5">Pre-launch allocations</h2>
-          <div className="border border-[var(--ink)]/20 divide-y divide-[var(--ink)]/10">
+          <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] divide-y divide-[color-mix(in_srgb,var(--ink)_10%,transparent)]">
             {allocations.map((a) => (
               <div key={a.id} className="px-5 py-4 flex items-center justify-between text-sm">
                 <div>
                   <span className="font-medium">{a.project_name}</span>
-                  {a.note && <span className="text-[var(--ink)]/50"> — {a.note}</span>}
+                  {a.note && <span className="text-[color-mix(in_srgb,var(--ink)_50%,transparent)]"> — {a.note}</span>}
                 </div>
-                <span className="tabular-nums text-[var(--ink)]/60">{a.units_claimed} / {a.units_allocated} claimed</span>
+                <span className="tabular-nums text-[color-mix(in_srgb,var(--ink)_60%,transparent)]">{a.units_claimed} / {a.units_allocated} claimed</span>
               </div>
             ))}
           </div>
@@ -183,19 +183,19 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
       <section>
         <h2 className="font-display text-xl mb-5">Attributed leads</h2>
         {leads.length ? (
-          <div className="border border-[var(--ink)]/20 divide-y divide-[var(--ink)]/10">
+          <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] divide-y divide-[color-mix(in_srgb,var(--ink)_10%,transparent)]">
             {leads.map((l) => (
               <div key={l.id} className="px-5 py-4 flex items-center justify-between text-sm">
                 <div>
                   <span className="font-medium">{l.full_name}</span>
-                  <span className="text-[var(--ink)]/50"> · {l.email}{l.interest ? ` · ${l.interest}` : ''}</span>
+                  <span className="text-[color-mix(in_srgb,var(--ink)_50%,transparent)]"> · {l.email}{l.interest ? ` · ${l.interest}` : ''}</span>
                 </div>
-                <span className="text-[10px] tracking-[0.15em] uppercase text-[var(--ink)]/50">{l.status}</span>
+                <span className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">{l.status}</span>
               </div>
             ))}
           </div>
         ) : (
-          <p className="text-sm text-[var(--ink)]/55">No leads attributed to your link yet — share it to start tracking.</p>
+          <p className="text-sm text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">No leads attributed to your link yet — share it to start tracking.</p>
         )}
       </section>
     </main>

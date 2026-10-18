@@ -33,7 +33,7 @@ export default function EmiCalculator({ liveRates, currency, setCurrency }: { li
         <div className="flex flex-wrap gap-2 mb-10">
           {Object.keys(CURRENCY_META).map((c) => (
             <button key={c} onClick={() => setCurrency(c)}
-              className={`px-4 py-2 text-xs tracking-[0.15em] border transition-colors ${currency === c ? 'bg-white text-black font-bold border-[var(--ink)]' : 'border-[var(--ink)]/30 text-[var(--ink)] hover:border-[var(--ink)]'}`}>
+              className={`px-4 py-2 text-xs tracking-[0.15em] border transition-colors ${currency === c ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[color-mix(in_srgb,var(--ink)_30%,transparent)] text-[var(--ink)] hover:border-[var(--ink)]'}`}>
               {c}
             </button>
           ))}
@@ -47,38 +47,38 @@ export default function EmiCalculator({ liveRates, currency, setCurrency }: { li
         ].map((f) => (
           <div key={f.label} className="mb-8">
             <div className="flex justify-between items-baseline mb-2">
-              <span className="text-[11px] tracking-[0.2em] uppercase text-[var(--ink)]/60">{f.label}</span>
+              <span className="text-[12px] tracking-[0.2em] uppercase text-[color-mix(in_srgb,var(--ink)_60%,transparent)]">{f.label}</span>
               <span className="font-display text-xl">{f.val}</span>
             </div>
             <input type="range" min={f.min} max={f.max} step={f.step} value={f.get} onChange={(e) => f.set(Number(e.target.value))} className="w-full" />
           </div>
         ))}
-        <p className="text-[11px] text-[var(--ink)]/45 leading-relaxed">
+        <p className="text-[14px] text-[color-mix(in_srgb,var(--ink)_45%,transparent)] leading-relaxed">
           Indicative EMI on a standard reducing-balance home loan. Actual rate, tenure and eligibility (including NRI-specific LTV limits) depend on the lender — confirm with your bank before budgeting around this.
         </p>
       </div>
 
       <div className="p-8 md:p-12 bg-[var(--ink)] text-[var(--cream)]">
-        <div className="text-[11px] tracking-[0.25em] uppercase text-[var(--gold)] mb-8">Your EMI in {CURRENCY_META[currency].label}s</div>
+        <div className="text-[12px] tracking-[0.25em] uppercase text-[var(--gold)] mb-8">Your EMI in {CURRENCY_META[currency].label}s</div>
         <div className="space-y-7">
           <div>
-            <div className="text-[11px] tracking-[0.2em] uppercase opacity-50 mb-1">Monthly EMI</div>
+            <div className="text-[12px] tracking-[0.2em] uppercase opacity-50 mb-1">Monthly EMI</div>
             <div className="font-display text-4xl md:text-5xl text-[var(--gold-bright)]">{r.symbol}{fmt(out.emiHome, 0)}</div>
             <div className="text-xs opacity-50 mt-1">₹{fmt(out.emiInr, 0)}/mo</div>
           </div>
           <div className="gold-rule opacity-40" />
           <div>
-            <div className="text-[11px] tracking-[0.2em] uppercase opacity-50 mb-1">Loan amount</div>
+            <div className="text-[12px] tracking-[0.2em] uppercase opacity-50 mb-1">Loan amount</div>
             <div className="font-display text-3xl">{r.symbol}{fmt(out.loanHome, 0)}</div>
             <div className="text-xs opacity-50 mt-1">₹ {fmt(out.loanInr / 10000000, 2)} crore</div>
           </div>
           <div className="grid grid-cols-2 gap-6 pt-2">
             <div>
-              <div className="text-[11px] tracking-[0.2em] uppercase opacity-50 mb-1">Total interest</div>
+              <div className="text-[12px] tracking-[0.2em] uppercase opacity-50 mb-1">Total interest</div>
               <div className="font-display text-2xl">{r.symbol}{fmt(out.totalInterestHome, 0)}</div>
             </div>
             <div>
-              <div className="text-[11px] tracking-[0.2em] uppercase opacity-50 mb-1">Total payment</div>
+              <div className="text-[12px] tracking-[0.2em] uppercase opacity-50 mb-1">Total payment</div>
               <div className="font-display text-2xl">{r.symbol}{fmt(out.totalPaymentHome, 0)}</div>
             </div>
           </div>

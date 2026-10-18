@@ -120,3 +120,15 @@ export const PROPERTY_TYPE_META: Record<string, string> = {
   row_house: 'Row house',
   penthouse: 'Penthouse',
 }
+
+// Communication-language options — the trust signal is "we'll call your
+// family in the language they're actually comfortable in," not a translated
+// UI. Native-script labels are the point: they read as fluency, not a
+// generic dropdown.
+export const LANGUAGE_OPTIONS = [
+  { value: 'English', label: 'English' },
+  { value: 'Hindi', label: 'हिन्दी · Hindi' },
+  { value: 'Gujarati', label: 'ગુજરાતી · Gujarati' },
+  { value: 'Tamil', label: 'தமிழ் · Tamil' },
+  { value: 'Telugu', label: 'తెలుగు · Telugu' },
+]

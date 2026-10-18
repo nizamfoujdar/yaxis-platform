@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import SsoButtons from '../components/SsoButtons'
 import {
   adminLogin, adminLogin2fa, adminLogout, getToken,
   fetchLeads, fetchDeals, moveDealStage, updateLeadStatus, fetchInsights,
-  fetchProjects, fetchProject, addProjectMedia, deleteProjectMedia,
+  fetchProjects, fetchProject, addProjectMedia, uploadProjectMedia, deleteProjectMedia,
   createProject, updateProject, fetchDevelopers, createDeveloper,
   fetchPartners, createPartner, setPartnerActive,
   fetchUnits, createUnit, postProgressUpdate, createDocument, createTenancy,
@@ -21,7 +21,7 @@ import {
   type AdminHealthVisit, type AdminExitRequest, type ExitRequestStatus, type AdminSubscription,
   type StaffMember, type LeadActivity, type LeadTask, type UpcomingTask,
   type AdminContract, type Offer, type OfferParty, type AdminCommission, type CommissionStatus,
-  fetchChatConversations, fetchChatThread, replyToChat, closeChatConversation,
+  fetchChatConversations, fetchChatThread, replyToChat, closeChatConversation, setChatMode,
   fetchLandingPages, createLandingPage, updateLandingPage,
   fetchSocialPosts, createSocialPost, publishSocialPost,
   type AdminChatConversation, type ChatMessage, type AdminLandingPage, type LandingPageInput, type SocialPost, type SocialPlatform,
@@ -29,6 +29,21 @@ import {
   type FunnelStage, type CMAResult, type ReportEntity, type ReportFieldDef, type ReportDefinition,
   fetchTwoFaStatus, setupTwoFa, confirmTwoFa, disableTwoFa, fetchAuditLog,
   type TwoFaSetup, type AuditLogEntry,
+  fetchJobs, runJobNow, type ScheduledJob,
+  fetchKycSessions, updateKycSession, fetchEscrowTransactions, updateEscrowTransaction,
+  fetchVerificationRequests, updateVerificationRequest,
+  type AdminKycSession, type KycSessionStatus, type AdminEscrowTransaction,
+  type VerificationRequest, type VerificationStatus,
+  fetchUtilityAccounts, fetchUtilityBills, postUtilityBill, setUtilityBillStatus,
+  fetchSocietyVotes, updateSocietyVote, fetchInsurancePolicies, cancelInsurancePolicy,
+  type AdminUtilityAccount, type AdminUtilityBill, type AdminSocietyVote, type AdminInsurancePolicy,
+  fetchReviewsAdmin, moderateReview,
+  type AdminReview, type ReviewStatus,
+  fetchRepatriationTransfersAdmin, type AdminRepatriationTransfer,
+  fetchLenderPartners, createLenderPartner, updateLenderPartner, type LenderPartner,
+  fetchLoanInquiries, updateLoanInquiryStatus, type AdminLoanInquiry,
+  fetchResaleListingsAdmin, moderateResaleListing, type AdminResaleListing, type ResaleListingStatus,
+  type FundingAccountType,
 } from '../lib/api'
 import { GOAL_META, PROPERTY_TYPE_META } from '../lib/constants'
 
@@ -86,11 +101,11 @@ function Login({ onDone }: { onDone: () => void }) {
     return (
       <main className="min-h-[70vh] flex items-center justify-center px-6">
         <div className="w-full max-w-sm border border-[var(--ink)] p-10 bg-[var(--cream)]">
-          <div className="text-[10px] tracking-[0.3em] uppercase text-[var(--terra)] mb-2">Y-AXIS Team</div>
+          <div className="text-[12px] tracking-[0.3em] uppercase text-[var(--terra)] mb-2">Y-AXIS Team</div>
           <h1 className="font-display text-3xl mb-3">Verification code</h1>
-          <p className="text-sm text-[var(--ink)]/60 mb-6">Enter the 6-digit code from your authenticator app, or a backup code.</p>
+          <p className="text-sm text-[color-mix(in_srgb,var(--ink)_60%,transparent)] mb-6">Enter the 6-digit code from your authenticator app, or a backup code.</p>
           <input
-            className="w-full border border-[var(--ink)]/30 bg-transparent px-4 py-3 text-sm mb-6 tracking-[0.3em] text-center focus:outline-none focus:border-[var(--ink)]"
+            className="w-full border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-4 py-3 text-sm mb-6 tracking-[0.3em] text-center focus:outline-none focus:border-[var(--ink)]"
             placeholder="000000" value={code}
             onChange={(e) => setCode(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && submitCode()}
@@ -98,13 +113,13 @@ function Login({ onDone }: { onDone: () => void }) {
           {err && <p className="text-[var(--terra)] text-xs mb-4">{err}</p>}
           <button
             onClick={submitCode} disabled={busy || !code.trim()}
-            className="w-full py-3.5 bg-white text-black font-bold text-[12px] tracking-[0.25em] uppercase disabled:opacity-50"
+            className="w-full py-3.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.25em] uppercase disabled:opacity-50"
           >
             {busy ? 'Verifying…' : 'Verify'}
           </button>
           <button
             onClick={() => { setPendingToken(''); setCode(''); setErr('') }}
-            className="w-full mt-3 text-[11px] tracking-[0.15em] uppercase text-[var(--ink)]/50"
+            className="w-full mt-3 text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)]"
           >
             ← Back
           </button>
@@ -116,15 +131,15 @@ function Login({ onDone }: { onDone: () => void }) {
   return (
     <main className="min-h-[70vh] flex items-center justify-center px-6">
       <div className="w-full max-w-sm border border-[var(--ink)] p-10 bg-[var(--cream)]">
-        <div className="text-[10px] tracking-[0.3em] uppercase text-[var(--terra)] mb-2">Y-AXIS Team</div>
+        <div className="text-[12px] tracking-[0.3em] uppercase text-[var(--terra)] mb-2">Y-AXIS Team</div>
         <h1 className="font-display text-3xl mb-8">Admin sign in</h1>
         <input
-          className="w-full border border-[var(--ink)]/30 bg-transparent px-4 py-3 text-sm mb-4 focus:outline-none focus:border-[var(--ink)]"
+          className="w-full border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-4 py-3 text-sm mb-4 focus:outline-none focus:border-[var(--ink)]"
           placeholder="Email" type="email" value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
         <input
-          className="w-full border border-[var(--ink)]/30 bg-transparent px-4 py-3 text-sm mb-6 focus:outline-none focus:border-[var(--ink)]"
+          className="w-full border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-4 py-3 text-sm mb-6 focus:outline-none focus:border-[var(--ink)]"
           placeholder="Password" type="password" value={password}
           onChange={(e) => setPassword(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && submit()}
@@ -132,7 +147,7 @@ function Login({ onDone }: { onDone: () => void }) {
         {err && <p className="text-[var(--terra)] text-xs mb-4">{err}</p>}
         <button
           onClick={submit} disabled={busy}
-          className="w-full py-3.5 bg-white text-black font-bold text-[12px] tracking-[0.25em] uppercase disabled:opacity-50"
+          className="w-full py-3.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.25em] uppercase disabled:opacity-50"
         >
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
@@ -186,13 +201,29 @@ function countBy(leads: Lead[], key: 'status' | 'vertical', labels?: Record<stri
 
 // ---------- small chart primitives ----------
 
-function StatTile({ value, label }: { value: string; label: string }) {
-  return (
-    <div className="bg-[var(--cream)] p-5">
-      <div className="font-display text-3xl">{value}</div>
-      <div className="text-[11px] tracking-wide text-[var(--ink)]/60 mt-1">{label}</div>
-    </div>
+function StatTile({ value, label, tone, onClick }: { value: string; label: string; tone?: 'alert'; onClick?: () => void }) {
+  const body = (
+    <>
+      <div className={`font-display text-3xl ${tone === 'alert' ? 'text-[var(--terra)]' : ''}`}>{value}</div>
+      <div className={`text-[14px] tracking-wide mt-1 ${tone === 'alert' ? 'text-[var(--terra)]' : 'text-[color-mix(in_srgb,var(--ink)_60%,transparent)]'}`}>{label}</div>
+    </>
   )
+  return onClick
+    ? <button onClick={onClick} className="bg-[var(--cream)] p-5 text-left hover:bg-[var(--cream-2)] transition-colors">{body}</button>
+    : <div className="bg-[var(--cream)] p-5">{body}</div>
+}
+
+// "Overdue" = still 'new', nobody has logged a call/email, and the response
+// deadline set at intake has passed. Shown on every lead row so it can't be
+// missed the way the pipeline backlog was before.
+function ResponseBadge({ lead }: { lead: Lead }) {
+  if (lead.overdue && lead.response_due_at) {
+    return <div className="text-[12px] text-[var(--terra)] mt-0.5">● Overdue · was due {new Date(lead.response_due_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
+  }
+  if (lead.status === 'new' && !lead.first_contacted_at && lead.response_due_at) {
+    return <div className="text-[12px] text-[var(--gold-deep)] mt-0.5">Reply by {new Date(lead.response_due_at).toLocaleString('en-IN', { hour: '2-digit', minute: '2-digit' })}</div>
+  }
+  return null
 }
 
 function WeeklyTrendChart({ leads }: { leads: Lead[] }) {
@@ -240,7 +271,7 @@ function BreakdownBars({
   emptyLabel: string
 }) {
   if (!items.length) {
-    return <p className="text-[var(--ink)]/40 text-sm py-6 text-center">{emptyLabel}</p>
+    return <p className="text-[color-mix(in_srgb,var(--ink)_40%,transparent)] text-sm py-6 text-center">{emptyLabel}</p>
   }
   const total = items.reduce((s, i) => s + i.count, 0) || 1
   const max = Math.max(1, ...items.map((i) => i.count))
@@ -248,13 +279,13 @@ function BreakdownBars({
     <div className="space-y-3.5">
       {items.map((i) => (
         <div key={i.key}>
-          <div className="flex justify-between items-baseline gap-3 text-[11px] mb-1.5">
-            <span className="capitalize tracking-[0.06em] text-[var(--ink)]/75 truncate">{i.label}</span>
-            <span className="text-[var(--ink)]/45 whitespace-nowrap tabular-nums">
+          <div className="flex justify-between items-baseline gap-3 text-[14px] mb-1.5">
+            <span className="capitalize tracking-[0.06em] text-[color-mix(in_srgb,var(--ink)_75%,transparent)] truncate">{i.label}</span>
+            <span className="text-[color-mix(in_srgb,var(--ink)_45%,transparent)] whitespace-nowrap tabular-nums">
               {i.count} · {Math.round((i.count / total) * 100)}%
             </span>
           </div>
-          <div className="h-1.5 bg-[var(--ink)]/10">
+          <div className="h-1.5 bg-[color-mix(in_srgb,var(--ink)_10%,transparent)]">
             <div
               className="h-full transition-[width] duration-300"
               style={{ width: `${(i.count / max) * 100}%`, background: colorFor ? colorFor(i.key) : 'var(--ink)' }}
@@ -268,9 +299,9 @@ function BreakdownBars({
 
 function Panel({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   return (
-    <div className="border border-[var(--ink)]/20 p-6">
+    <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-6">
       <h3 className="font-display text-lg mb-0.5">{title}</h3>
-      <p className="text-[11px] text-[var(--ink)]/50 mb-5">{subtitle}</p>
+      <p className="text-[14px] text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-5">{subtitle}</p>
       {children}
     </div>
   )
@@ -279,14 +310,14 @@ function Panel({ title, subtitle, children }: { title: string; subtitle: string;
 function StatusSelect({ lead, onChange, busy }: { lead: Lead; onChange: (id: string, status: string) => void; busy: boolean }) {
   const meta = STATUS_META[lead.status] || STATUS_META.new
   return (
-    <label className="inline-flex items-center gap-1.5 border border-[var(--ink)]/25 pl-2.5 pr-1.5 py-1.5 cursor-pointer hover:border-[var(--ink)]/50 transition-colors">
+    <label className="inline-flex items-center gap-1.5 border border-[color-mix(in_srgb,var(--ink)_25%,transparent)] pl-2.5 pr-1.5 py-1.5 cursor-pointer hover:border-[color-mix(in_srgb,var(--ink)_50%,transparent)] transition-colors">
       <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: meta.dot }} aria-hidden />
       <select
         value={lead.status}
         disabled={busy}
         onChange={(e) => onChange(lead.id, e.target.value)}
         aria-label={`Status for ${lead.full_name}`}
-        className="bg-transparent text-[10px] tracking-[0.14em] uppercase text-[var(--ink)] focus:outline-none cursor-pointer disabled:opacity-40 disabled:cursor-wait"
+        className="bg-transparent text-[12px] tracking-[0.14em] uppercase text-[var(--ink)] focus:outline-none cursor-pointer disabled:opacity-40 disabled:cursor-wait"
       >
         {STATUS_ORDER.map((s) => (
           <option key={s} value={s}>{STATUS_META[s].label}</option>
@@ -297,11 +328,11 @@ function StatusSelect({ lead, onChange, busy }: { lead: Lead; onChange: (id: str
 }
 
 function ScoreBadge({ score }: { score: number }) {
-  const tier = score >= 60 ? { label: 'Hot', cls: 'border-[var(--terra)]/50 text-[var(--terra)]' }
-    : score >= 30 ? { label: 'Warm', cls: 'border-[var(--gold)]/60 text-[var(--gold)]' }
-    : { label: 'Cold', cls: 'border-[var(--ink)]/20 text-[var(--ink)]/45' }
+  const tier = score >= 60 ? { label: 'Hot', cls: 'border-[color-mix(in_srgb,var(--terra)_50%,transparent)] text-[var(--terra)]' }
+    : score >= 30 ? { label: 'Warm', cls: 'border-[color-mix(in_srgb,var(--gold)_60%,transparent)] text-[var(--gold-deep)]' }
+    : { label: 'Cold', cls: 'border-[color-mix(in_srgb,var(--ink)_20%,transparent)] text-[color-mix(in_srgb,var(--ink)_45%,transparent)]' }
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2 py-1 text-[10px] tracking-[0.1em] uppercase border ${tier.cls}`}>
+    <span className={`inline-flex items-center gap-1.5 px-2 py-1 text-[12px] tracking-[0.1em] uppercase border ${tier.cls}`}>
       {tier.label} · {score}
     </span>
   )
@@ -328,24 +359,24 @@ function StaffPanel({ staff, onStaffAdded }: { staff: StaffMember[]; onStaffAdde
   return (
     <div>
       <div className="flex flex-wrap gap-2 mb-3">
-        <input value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} placeholder="Full name" className="flex-1 min-w-[140px] border border-[var(--ink)]/30 bg-transparent px-3 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]" />
-        <input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="Email" type="email" className="flex-1 min-w-[160px] border border-[var(--ink)]/30 bg-transparent px-3 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]" />
-        <button onClick={handleAdd} disabled={busy} className="px-4 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.15em] uppercase disabled:opacity-40 shrink-0">
+        <input value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} placeholder="Full name" className="flex-1 min-w-[140px] border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-3 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]" />
+        <input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="Email" type="email" className="flex-1 min-w-[160px] border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-3 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]" />
+        <button onClick={handleAdd} disabled={busy} className="px-4 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.15em] uppercase disabled:opacity-40 shrink-0">
           + Add
         </button>
       </div>
       {err && <p className="text-[var(--terra)] text-xs mb-3">{err}</p>}
       {staff.length ? (
-        <ul className="text-sm text-[var(--ink)]/70 space-y-1">
+        <ul className="text-sm text-[color-mix(in_srgb,var(--ink)_70%,transparent)] space-y-1">
           {staff.map((s) => (
             <li key={s.id} className="flex justify-between">
               <span>{s.full_name}</span>
-              <span className="text-[var(--ink)]/45">{s.role}</span>
+              <span className="text-[color-mix(in_srgb,var(--ink)_45%,transparent)]">{s.role}</span>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-[var(--ink)]/55">No team members yet — add one above to start assigning leads.</p>
+        <p className="text-sm text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">No team members yet — add one above to start assigning leads.</p>
       )}
     </div>
   )
@@ -424,103 +455,106 @@ function LeadDetailPanel({ lead, onClose }: { lead: Lead; onClose: () => void })
       <div className="flex items-center justify-between mb-6">
         <div>
           <h3 className="font-display text-lg">{lead.full_name}</h3>
-          <p className="text-[12px] text-[var(--ink)]/55">{lead.email}{lead.phone ? ` · ${lead.phone}` : ''} · Interest: {lead.interest || '—'}</p>
-          {lead.message && <p className="text-[13px] text-[var(--ink)]/65 mt-2 max-w-2xl">{lead.message}</p>}
+          <p className="text-[14px] text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">{lead.email}{lead.phone ? ` · ${lead.phone}` : ''} · Interest: {lead.interest || '—'}</p>
+          {lead.preferred_language && lead.preferred_language !== 'English' && (
+            <p className="text-[12px] tracking-[0.1em] uppercase text-[var(--terra)] mt-1">Call in {lead.preferred_language}</p>
+          )}
+          {lead.message && <p className="text-[15px] text-[color-mix(in_srgb,var(--ink)_65%,transparent)] mt-2 max-w-2xl">{lead.message}</p>}
         </div>
-        <button onClick={onClose} className="text-[11px] tracking-[0.15em] uppercase text-[var(--ink)]/50 hover:text-[var(--terra)]">Close</button>
+        <button onClick={onClose} className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] hover:text-[var(--terra)]">Close</button>
       </div>
 
-      {loading ? <p className="text-sm text-[var(--ink)]/50">Loading…</p> : (
+      {loading ? <p className="text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">Loading…</p> : (
         <div className="grid md:grid-cols-2 gap-8">
           <div>
-            <h4 className="text-[11px] tracking-[0.2em] uppercase text-[var(--ink)]/50 mb-4">Activity timeline</h4>
+            <h4 className="text-[12px] tracking-[0.2em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-4">Activity timeline</h4>
             <div className="flex gap-2 mb-3">
               <select value={noteForm.type} onChange={(e) => setNoteForm({ ...noteForm, type: e.target.value as typeof noteForm.type })}
-                className="border border-[var(--ink)]/30 bg-transparent px-2 py-2.5 text-xs focus:outline-none focus:border-[var(--ink)]">
+                className="border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-2 py-2.5 text-xs focus:outline-none focus:border-[var(--ink)]">
                 <option value="note">Note</option>
                 <option value="call">Call</option>
                 <option value="email">Email</option>
               </select>
               <input value={noteForm.body} onChange={(e) => setNoteForm({ ...noteForm, body: e.target.value })}
-                placeholder="Log a note or call…" className="flex-1 border border-[var(--ink)]/30 bg-transparent px-3 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]" />
-              <button onClick={submitNote} disabled={busy} className="px-4 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.15em] uppercase disabled:opacity-40 shrink-0">Add</button>
+                placeholder="Log a note or call…" className="flex-1 border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-3 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]" />
+              <button onClick={submitNote} disabled={busy} className="px-4 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.15em] uppercase disabled:opacity-40 shrink-0">Add</button>
             </div>
             {activities.length ? (
               <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
                 {activities.map((a) => (
-                  <div key={a.id} className="text-sm border-l-2 border-[var(--ink)]/15 pl-3">
-                    <div className="flex items-center gap-2 text-[11px] text-[var(--ink)]/45 mb-0.5">
+                  <div key={a.id} className="text-sm border-l-2 border-[color-mix(in_srgb,var(--ink)_15%,transparent)] pl-3">
+                    <div className="flex items-center gap-2 text-[14px] text-[color-mix(in_srgb,var(--ink)_45%,transparent)] mb-0.5">
                       <span>{ACTIVITY_TYPE_LABELS[a.type] || a.type}</span>
                       <span>·</span>
                       <span>{new Date(a.created_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
                       {a.created_by && <><span>·</span><span>{a.created_by}</span></>}
                     </div>
-                    {a.body && <p className="text-[var(--ink)]/75">{a.body}</p>}
+                    {a.body && <p className="text-[color-mix(in_srgb,var(--ink)_75%,transparent)]">{a.body}</p>}
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-[var(--ink)]/55">No activity logged yet.</p>
+              <p className="text-sm text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">No activity logged yet.</p>
             )}
           </div>
 
           <div>
-            <h4 className="text-[11px] tracking-[0.2em] uppercase text-[var(--ink)]/50 mb-4">Follow-up tasks</h4>
+            <h4 className="text-[12px] tracking-[0.2em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-4">Follow-up tasks</h4>
             <div className="flex gap-2 mb-3">
               <input value={taskForm.title} onChange={(e) => setTaskForm({ ...taskForm, title: e.target.value })}
-                placeholder="Task title" className="flex-1 border border-[var(--ink)]/30 bg-transparent px-3 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]" />
+                placeholder="Task title" className="flex-1 border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-3 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]" />
               <input value={taskForm.due_date} onChange={(e) => setTaskForm({ ...taskForm, due_date: e.target.value })}
-                type="date" className="border border-[var(--ink)]/30 bg-transparent px-3 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]" />
-              <button onClick={submitTask} disabled={busy} className="px-4 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.15em] uppercase disabled:opacity-40 shrink-0">Add</button>
+                type="date" className="border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-3 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]" />
+              <button onClick={submitTask} disabled={busy} className="px-4 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.15em] uppercase disabled:opacity-40 shrink-0">Add</button>
             </div>
             {tasks.length ? (
               <div className="space-y-2">
                 {tasks.map((t) => (
-                  <label key={t.id} className={`flex items-center gap-3 text-sm py-1.5 cursor-pointer ${t.status === 'done' ? 'text-[var(--ink)]/40 line-through' : ''}`}>
+                  <label key={t.id} className={`flex items-center gap-3 text-sm py-1.5 cursor-pointer ${t.status === 'done' ? 'text-[color-mix(in_srgb,var(--ink)_40%,transparent)] line-through' : ''}`}>
                     <input type="checkbox" checked={t.status === 'done'} onChange={() => toggleTask(t)} />
                     <span className="flex-1">{t.title}</span>
-                    {t.due_date && <span className="text-[11px] text-[var(--ink)]/45">{new Date(t.due_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>}
+                    {t.due_date && <span className="text-[14px] text-[color-mix(in_srgb,var(--ink)_45%,transparent)]">{new Date(t.due_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>}
                   </label>
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-[var(--ink)]/55">No follow-up tasks yet.</p>
+              <p className="text-sm text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">No follow-up tasks yet.</p>
             )}
           </div>
         </div>
       )}
 
       {!loading && (
-        <div className="mt-8 pt-6 border-t border-[var(--ink)]/15">
-          <h4 className="text-[11px] tracking-[0.2em] uppercase text-[var(--ink)]/50 mb-4">Offers & negotiation</h4>
+        <div className="mt-8 pt-6 border-t border-[color-mix(in_srgb,var(--ink)_15%,transparent)]">
+          <h4 className="text-[12px] tracking-[0.2em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-4">Offers & negotiation</h4>
           <div className="flex flex-wrap gap-2 mb-4">
             <select value={offerForm.party} onChange={(e) => setOfferForm({ ...offerForm, party: e.target.value as OfferParty })}
-              className="border border-[var(--ink)]/30 bg-transparent px-2 py-2.5 text-xs focus:outline-none focus:border-[var(--ink)]">
+              className="border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-2 py-2.5 text-xs focus:outline-none focus:border-[var(--ink)]">
               <option value="buyer">Buyer offer</option>
               <option value="seller">Seller counter</option>
             </select>
             <input value={offerForm.price_cr} onChange={(e) => setOfferForm({ ...offerForm, price_cr: e.target.value })}
-              placeholder="Price (₹ Cr)" type="number" step="0.01" className="w-32 border border-[var(--ink)]/30 bg-transparent px-3 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]" />
+              placeholder="Price (₹ Cr)" type="number" step="0.01" className="w-32 border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-3 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]" />
             <input value={offerForm.note} onChange={(e) => setOfferForm({ ...offerForm, note: e.target.value })}
-              placeholder="Note (optional)" className="flex-1 min-w-[160px] border border-[var(--ink)]/30 bg-transparent px-3 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]" />
-            <button onClick={submitOffer} disabled={offerBusy} className="px-4 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.15em] uppercase disabled:opacity-40">
+              placeholder="Note (optional)" className="flex-1 min-w-[160px] border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-3 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]" />
+            <button onClick={submitOffer} disabled={offerBusy} className="px-4 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.15em] uppercase disabled:opacity-40">
               {offerBusy ? 'Adding…' : 'Add round'}
             </button>
           </div>
           {offers.length ? (
-            <div className="divide-y divide-[var(--ink)]/10">
+            <div className="divide-y divide-[color-mix(in_srgb,var(--ink)_10%,transparent)]">
               {offers.map((o) => (
                 <div key={o.id} className="py-2.5 flex items-center justify-between gap-4 text-sm">
                   <div>
-                    <span className="text-[var(--ink)]/45">Round {o.round} · {o.party} ·</span> ₹{(Number(o.price_inr) / 10000000).toFixed(2)} Cr
-                    {o.note && <span className="text-[var(--ink)]/50"> — {o.note}</span>}
+                    <span className="text-[color-mix(in_srgb,var(--ink)_45%,transparent)]">Round {o.round} · {o.party} ·</span> ₹{(Number(o.price_inr) / 10000000).toFixed(2)} Cr
+                    {o.note && <span className="text-[color-mix(in_srgb,var(--ink)_50%,transparent)]"> — {o.note}</span>}
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
-                    <span className="text-[10px] tracking-[0.15em] uppercase text-[var(--ink)]/50">{o.status}</span>
+                    <span className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">{o.status}</span>
                     {o.status === 'proposed' && (
                       <>
-                        <button onClick={() => advanceOffer(o, 'accepted')} className="text-[11px] tracking-[0.15em] uppercase text-[var(--sage)] hover:underline">Accept</button>
-                        <button onClick={() => advanceOffer(o, 'rejected')} className="text-[11px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline">Reject</button>
+                        <button onClick={() => advanceOffer(o, 'accepted')} className="text-[12px] tracking-[0.15em] uppercase text-[var(--sage)] hover:underline">Accept</button>
+                        <button onClick={() => advanceOffer(o, 'rejected')} className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline">Reject</button>
                       </>
                     )}
                   </div>
@@ -528,7 +562,7 @@ function LeadDetailPanel({ lead, onClose }: { lead: Lead; onClose: () => void })
               ))}
             </div>
           ) : (
-            <p className="text-sm text-[var(--ink)]/55">No offers logged yet.</p>
+            <p className="text-sm text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">No offers logged yet.</p>
           )}
         </div>
       )}
@@ -539,19 +573,19 @@ function LeadDetailPanel({ lead, onClose }: { lead: Lead; onClose: () => void })
 function LeadsSkeleton() {
   return (
     <div className="space-y-8 animate-pulse">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-[var(--ink)]/15 border border-[var(--ink)]/15">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-[color-mix(in_srgb,var(--ink)_15%,transparent)] border border-[color-mix(in_srgb,var(--ink)_15%,transparent)]">
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="bg-[var(--cream)] p-5">
-            <div className="h-7 w-14 bg-[var(--ink)]/10 mb-2" />
-            <div className="h-2.5 w-20 bg-[var(--ink)]/10" />
+            <div className="h-7 w-14 bg-[color-mix(in_srgb,var(--ink)_10%,transparent)] mb-2" />
+            <div className="h-2.5 w-20 bg-[color-mix(in_srgb,var(--ink)_10%,transparent)]" />
           </div>
         ))}
       </div>
       <div className="grid md:grid-cols-2 gap-6">
         {[0, 1].map((i) => (
-          <div key={i} className="border border-[var(--ink)]/20 p-6 h-48">
-            <div className="h-4 w-32 bg-[var(--ink)]/10 mb-6" />
-            <div className="h-24 bg-[var(--ink)]/5" />
+          <div key={i} className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-6 h-48">
+            <div className="h-4 w-32 bg-[color-mix(in_srgb,var(--ink)_10%,transparent)] mb-6" />
+            <div className="h-24 bg-[color-mix(in_srgb,var(--ink)_5%,transparent)]" />
           </div>
         ))}
       </div>
@@ -561,7 +595,7 @@ function LeadsSkeleton() {
 
 export default function Admin() {
   const [authed, setAuthed] = useState(!!getToken())
-  const [tab, setTab] = useState<'leads' | 'deals' | 'insights' | 'properties' | 'partners' | 'units' | 'memberships' | 'marketing' | 'analytics' | 'security'>('leads')
+  const [tab, setTab] = useState<'leads' | 'deals' | 'insights' | 'properties' | 'partners' | 'units' | 'memberships' | 'verification' | 'reviews' | 'lending' | 'resale' | 'marketing' | 'analytics' | 'security'>('leads')
   const [leads, setLeads] = useState<Lead[]>([])
   const [deals, setDeals] = useState<JvDeal[]>([])
   const [insights, setInsights] = useState<ProjectInsight[]>([])
@@ -578,6 +612,7 @@ export default function Admin() {
   const [clientTypeFilter, setClientTypeFilter] = useState<'all' | 'nri' | 'domestic'>('all')
   const [verticalFilter, setVerticalFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
+  const [overdueOnly, setOverdueOnly] = useState(false)
 
   async function load() {
     try {
@@ -628,10 +663,11 @@ export default function Admin() {
       if (clientTypeFilter !== 'all' && l.client_type !== clientTypeFilter) return false
       if (verticalFilter !== 'all' && l.vertical !== verticalFilter) return false
       if (statusFilter !== 'all' && l.status !== statusFilter) return false
+      if (overdueOnly && !l.overdue) return false
       if (q && !`${l.full_name} ${l.email} ${l.country || ''}`.toLowerCase().includes(q)) return false
       return true
     })
-  }, [leads, search, clientTypeFilter, verticalFilter, statusFilter])
+  }, [leads, search, clientTypeFilter, verticalFilter, statusFilter, overdueOnly])
 
   const selectedLead = useMemo(() => leads.find((l) => l.id === selectedLeadId) || null, [leads, selectedLeadId])
 
@@ -642,7 +678,15 @@ export default function Admin() {
     const nriShare = total ? Math.round((leads.filter((l) => l.client_type === 'nri').length / total) * 100) : 0
     const converted = leads.filter((l) => l.status === 'qualified' || l.status === 'closed').length
     const conversionRate = total ? Math.round((converted / total) * 100) : 0
-    return { total, newThisWeek, nriShare, conversionRate }
+    const overdue = leads.filter((l) => l.overdue).length
+    // Median, not mean — one lead answered a week late shouldn't hide that
+    // most were answered in an hour (or vice versa).
+    const responseHours = leads
+      .filter((l) => l.first_contacted_at)
+      .map((l) => (new Date(l.first_contacted_at!).getTime() - new Date(l.created_at).getTime()) / 3600000)
+      .sort((a, b) => a - b)
+    const medianResponse = responseHours.length ? responseHours[Math.floor(responseHours.length / 2)] : null
+    return { total, newThisWeek, nriShare, conversionRate, overdue, medianResponse }
   }, [leads])
 
   const statusBreakdown = useMemo(
@@ -665,28 +709,34 @@ export default function Admin() {
     <main className="max-w-7xl mx-auto px-6 py-14">
       <div className="flex flex-wrap items-center justify-between gap-4 mb-10">
         <div>
-          <p className="text-[11px] tracking-[0.35em] uppercase text-[var(--terra)] mb-2">Y-AXIS Command</p>
+          <p className="text-[12px] tracking-[0.35em] uppercase text-[var(--terra)] mb-2">Y-AXIS Command</p>
           <h1 className="font-display font-light text-4xl">
             Welcome, <em className="font-medium">{localStorage.getItem('yaxis_admin_name') || 'Admin'}</em>
           </h1>
         </div>
         <button
           onClick={() => { adminLogout(); setAuthed(false) }}
-          className="min-h-11 px-5 py-2.5 border border-[var(--ink)] text-[11px] tracking-[0.2em] uppercase hover:bg-[var(--ink)] hover:text-[var(--cream)] transition-colors"
+          className="min-h-11 px-5 py-2.5 border border-[var(--ink)] text-[12px] tracking-[0.2em] uppercase hover:bg-[var(--ink)] hover:text-[var(--cream)] transition-colors"
         >
           Sign out
         </button>
       </div>
 
-      <div className="flex gap-px bg-[var(--ink)]/20 border border-[var(--ink)]/20 w-fit mb-10 text-[12px] tracking-[0.2em] uppercase">
-        {(['leads', 'deals', 'insights', 'properties', 'partners', 'units', 'memberships', 'marketing', 'analytics', 'security'] as const).map((t) => (
-          <button
-            key={t} onClick={() => setTab(t)}
-            className={`min-h-11 px-6 py-3 ${tab === t ? 'bg-white text-black font-bold' : 'bg-[var(--cream)]'}`}
-          >
-            {t === 'leads' ? `Leads · ${leads.length}` : t === 'deals' ? `JD/JV pipeline · ${deals.length}` : t === 'insights' ? 'Buyer insights' : t === 'properties' ? 'Properties' : t === 'partners' ? 'Partners' : t === 'units' ? 'Client Portal' : t === 'memberships' ? 'Memberships' : t === 'marketing' ? 'Marketing' : t === 'analytics' ? 'Analytics' : 'Security'}
-          </button>
-        ))}
+      {/* 14 tabs at full width run to ~1560px — wider than almost any phone or
+          tablet and even some desktop windows. -mx-6 bleeds the scroll area to
+          the page edges (so a cut-off next tab peeks as a scroll affordance)
+          while px-6 keeps the first tab aligned with the rest of the page. */}
+      <div className="overflow-x-auto -mx-6 px-6 mb-10">
+        <div className="flex gap-px bg-[color-mix(in_srgb,var(--ink)_20%,transparent)] border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] w-fit text-[12px] tracking-[0.2em] uppercase">
+          {(['leads', 'deals', 'insights', 'properties', 'partners', 'units', 'memberships', 'verification', 'reviews', 'lending', 'resale', 'marketing', 'analytics', 'security'] as const).map((t) => (
+            <button
+              key={t} onClick={() => setTab(t)}
+              className={`shrink-0 min-h-11 px-4 sm:px-6 py-3 whitespace-nowrap ${tab === t ? 'bg-[var(--ink)] text-[var(--gold-bright)]' : 'bg-[var(--cream)]'}`}
+            >
+              {t === 'leads' ? `Leads · ${leads.length}` : t === 'deals' ? `JD/JV pipeline · ${deals.length}` : t === 'insights' ? 'Buyer insights' : t === 'properties' ? 'Properties' : t === 'partners' ? 'Partners' : t === 'units' ? 'Client Portal' : t === 'memberships' ? 'Memberships' : t === 'verification' ? 'Verification' : t === 'reviews' ? 'Reviews' : t === 'lending' ? 'Lending' : t === 'resale' ? 'Resale' : t === 'marketing' ? 'Marketing' : t === 'analytics' ? 'Analytics' : 'Security'}
+            </button>
+          ))}
+        </div>
       </div>
 
       {err && <p className="text-[var(--terra)] text-sm mb-6">{err}</p>}
@@ -696,9 +746,19 @@ export default function Admin() {
         <div className="space-y-10">
           {/* overview */}
           <section>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-[var(--ink)]/15 border border-[var(--ink)]/15">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-px bg-[color-mix(in_srgb,var(--ink)_15%,transparent)] border border-[color-mix(in_srgb,var(--ink)_15%,transparent)]">
               <StatTile value={String(stats.total)} label="Total leads" />
               <StatTile value={String(stats.newThisWeek)} label="New this week" />
+              <StatTile
+                value={String(stats.overdue)}
+                label={overdueOnly ? 'Overdue · showing only these' : 'Overdue for first reply'}
+                tone={stats.overdue > 0 ? 'alert' : undefined}
+                onClick={stats.overdue > 0 || overdueOnly ? () => setOverdueOnly((v) => !v) : undefined}
+              />
+              <StatTile
+                value={stats.medianResponse === null ? '—' : stats.medianResponse < 1 ? `${Math.max(1, Math.round(stats.medianResponse * 60))}m` : `${stats.medianResponse.toFixed(1)}h`}
+                label="Median first response"
+              />
               <StatTile value={`${stats.nriShare}%`} label="NRI share" />
               <StatTile value={`${stats.conversionRate}%`} label="Qualified + closed" />
             </div>
@@ -710,28 +770,28 @@ export default function Admin() {
               <StaffPanel staff={staff} onStaffAdded={(s) => setStaff((prev) => [...prev, s].sort((a, b) => a.full_name.localeCompare(b.full_name)))} />
               <button
                 onClick={handleAutoAssign} disabled={autoAssigning || !staff.length}
-                className="mt-4 min-h-11 px-5 py-2.5 border border-[var(--ink)]/25 text-[11px] tracking-[0.15em] uppercase hover:border-[var(--ink)] disabled:opacity-40"
+                className="mt-4 min-h-11 px-5 py-2.5 border border-[color-mix(in_srgb,var(--ink)_25%,transparent)] text-[12px] tracking-[0.15em] uppercase hover:border-[var(--ink)] disabled:opacity-40"
               >
                 {autoAssigning ? 'Assigning…' : 'Auto-assign unassigned leads'}
               </button>
             </Panel>
             <Panel title="Upcoming follow-ups" subtitle="Open tasks due within 7 days, across every lead">
               {upcomingTasks.length ? (
-                <div className="divide-y divide-[var(--ink)]/10">
+                <div className="divide-y divide-[color-mix(in_srgb,var(--ink)_10%,transparent)]">
                   {upcomingTasks.map((t) => (
                     <button
                       key={t.id} onClick={() => setSelectedLeadId(t.lead_id)}
                       className="w-full py-2.5 flex items-center justify-between text-sm text-left hover:text-[var(--terra)]"
                     >
-                      <span>{t.title} <span className="text-[var(--ink)]/45">— {t.lead_name}</span></span>
-                      <span className="text-[11px] text-[var(--ink)]/50 shrink-0 ml-3">
+                      <span>{t.title} <span className="text-[color-mix(in_srgb,var(--ink)_45%,transparent)]">— {t.lead_name}</span></span>
+                      <span className="text-[14px] text-[color-mix(in_srgb,var(--ink)_50%,transparent)] shrink-0 ml-3">
                         {t.due_date ? new Date(t.due_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : 'No date'}
                       </span>
                     </button>
                   ))}
                 </div>
               ) : (
-                <p className="text-sm text-[var(--ink)]/55">Nothing due in the next 7 days.</p>
+                <p className="text-sm text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">Nothing due in the next 7 days.</p>
               )}
             </Panel>
           </section>
@@ -769,12 +829,12 @@ export default function Admin() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search name, email, country…"
-              className="min-h-11 flex-1 min-w-[200px] border border-[var(--ink)]/30 bg-transparent px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]"
+              className="min-h-11 flex-1 min-w-[200px] border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]"
             />
             <select
               value={clientTypeFilter}
               onChange={(e) => setClientTypeFilter(e.target.value as typeof clientTypeFilter)}
-              className="min-h-11 border border-[var(--ink)]/30 bg-transparent px-3 py-2.5 text-[11px] tracking-[0.1em] uppercase focus:outline-none focus:border-[var(--ink)]"
+              className="min-h-11 border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-3 py-2.5 text-[12px] tracking-[0.1em] uppercase focus:outline-none focus:border-[var(--ink)]"
             >
               <option value="all">All client types</option>
               <option value="nri">NRI</option>
@@ -783,7 +843,7 @@ export default function Admin() {
             <select
               value={verticalFilter}
               onChange={(e) => setVerticalFilter(e.target.value)}
-              className="min-h-11 border border-[var(--ink)]/30 bg-transparent px-3 py-2.5 text-[11px] tracking-[0.1em] uppercase focus:outline-none focus:border-[var(--ink)]"
+              className="min-h-11 border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-3 py-2.5 text-[12px] tracking-[0.1em] uppercase focus:outline-none focus:border-[var(--ink)]"
             >
               <option value="all">All verticals</option>
               {verticals.map((v) => <option key={v} value={v}>{v.replace(/_/g, ' ')}</option>)}
@@ -791,24 +851,24 @@ export default function Admin() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="min-h-11 border border-[var(--ink)]/30 bg-transparent px-3 py-2.5 text-[11px] tracking-[0.1em] uppercase focus:outline-none focus:border-[var(--ink)]"
+              className="min-h-11 border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-3 py-2.5 text-[12px] tracking-[0.1em] uppercase focus:outline-none focus:border-[var(--ink)]"
             >
               <option value="all">All statuses</option>
               {STATUS_ORDER.map((s) => <option key={s} value={s}>{STATUS_META[s].label}</option>)}
             </select>
           </section>
 
-          <p className="text-[11px] text-[var(--ink)]/45 -mt-6">
+          <p className="text-[14px] text-[color-mix(in_srgb,var(--ink)_45%,transparent)] -mt-6">
             Showing {filteredLeads.length} of {leads.length} leads
           </p>
 
           {selectedLead && <LeadDetailPanel lead={selectedLead} onClose={() => setSelectedLeadId(null)} />}
 
           {/* desktop table */}
-          <div className="hidden md:block overflow-x-auto border border-[var(--ink)]/20">
-            <table className="w-full text-[13px]">
+          <div className="hidden md:block overflow-x-auto border border-[color-mix(in_srgb,var(--ink)_20%,transparent)]">
+            <table className="w-full text-[15px]">
               <thead>
-                <tr className="bg-[var(--ink)] text-[var(--cream)] text-left text-[10px] tracking-[0.2em] uppercase">
+                <tr className="bg-[var(--ink)] text-[var(--cream)] text-left text-[12px] tracking-[0.2em] uppercase">
                   {['When', 'Name', 'Contact', 'Type', 'Score', 'Owner', 'Interest', 'Status'].map((h) => (
                     <th key={h} className="px-4 py-3 font-normal">{h}</th>
                   ))}
@@ -816,20 +876,21 @@ export default function Admin() {
               </thead>
               <tbody>
                 {filteredLeads.map((l) => (
-                  <tr key={l.id} className="border-t border-[var(--ink)]/10 align-top hover:bg-[var(--cream-2)]">
-                    <td className="px-4 py-3 whitespace-nowrap text-[var(--ink)]/60">
+                  <tr key={l.id} className="border-t border-[color-mix(in_srgb,var(--ink)_10%,transparent)] align-top hover:bg-[var(--cream-2)]">
+                    <td className="px-4 py-3 whitespace-nowrap text-[color-mix(in_srgb,var(--ink)_60%,transparent)]">
                       {new Date(l.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                      <ResponseBadge lead={l} />
                     </td>
                     <td className="px-4 py-3 font-medium">
                       <button onClick={() => setSelectedLeadId(l.id)} className="hover:text-[var(--terra)] hover:underline text-left">{l.full_name}</button>
-                      <div className="text-[var(--ink)]/50">{l.country || ''}</div>
+                      <div className="text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">{l.country || ''}</div>
                       {l.duplicate_count > 0 && (
-                        <div className="text-[10px] text-[var(--gold)] mt-0.5">⚠ {l.duplicate_count + 1} enquiries from this email</div>
+                        <div className="text-[12px] text-[var(--gold-deep)] mt-0.5">⚠ {l.duplicate_count + 1} enquiries from this email</div>
                       )}
                     </td>
-                    <td className="px-4 py-3">{l.email}<div className="text-[var(--ink)]/50">{l.phone || ''}</div></td>
+                    <td className="px-4 py-3">{l.email}<div className="text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">{l.phone || ''}</div></td>
                     <td className="px-4 py-3">
-                      <span className={`px-2 py-1 text-[10px] tracking-[0.15em] uppercase ${l.client_type === 'nri' ? 'bg-white text-black font-bold' : 'border border-[var(--ink)]/30'}`}>
+                      <span className={`px-2 py-1 text-[12px] tracking-[0.15em] uppercase ${l.client_type === 'nri' ? 'bg-[var(--ink)] text-[var(--gold-bright)]' : 'border border-[color-mix(in_srgb,var(--ink)_30%,transparent)]'}`}>
                         {l.client_type}
                       </span>
                     </td>
@@ -838,20 +899,20 @@ export default function Admin() {
                       <select
                         value={l.assigned_to || ''}
                         onChange={(e) => handleAssign(l.id, e.target.value)}
-                        className="bg-transparent text-[12px] text-[var(--ink)]/75 focus:outline-none border border-[var(--ink)]/20 px-2 py-1.5"
+                        className="bg-transparent text-[14px] text-[color-mix(in_srgb,var(--ink)_75%,transparent)] focus:outline-none border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] px-2 py-1.5"
                       >
                         <option value="">Unassigned</option>
                         {staff.map((s) => <option key={s.id} value={s.id}>{s.full_name}</option>)}
                       </select>
                     </td>
-                    <td className="px-4 py-3 text-[var(--ink)]/70">{l.interest || '—'}</td>
+                    <td className="px-4 py-3 text-[color-mix(in_srgb,var(--ink)_70%,transparent)]">{l.interest || '—'}</td>
                     <td className="px-4 py-3">
                       <StatusSelect lead={l} onChange={handleStatusChange} busy={pendingStatus === l.id} />
                     </td>
                   </tr>
                 ))}
                 {!filteredLeads.length && (
-                  <tr><td colSpan={8} className="px-4 py-10 text-center text-[var(--ink)]/50">
+                  <tr><td colSpan={8} className="px-4 py-10 text-center text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">
                     {leads.length ? 'No leads match these filters.' : 'No leads yet.'}
                   </td></tr>
                 )}
@@ -862,31 +923,32 @@ export default function Admin() {
           {/* mobile card list */}
           <div className="md:hidden space-y-4">
             {filteredLeads.map((l) => (
-              <div key={l.id} className="border border-[var(--ink)]/20 p-5">
+              <div key={l.id} className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-5">
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div>
                     <button onClick={() => setSelectedLeadId(l.id)} className="font-medium hover:text-[var(--terra)] hover:underline text-left">{l.full_name}</button>
-                    <div className="text-[var(--ink)]/50 text-sm">{l.country || '—'}</div>
+                    <div className="text-[color-mix(in_srgb,var(--ink)_50%,transparent)] text-sm">{l.country || '—'}</div>
+                    <ResponseBadge lead={l} />
                   </div>
-                  <span className={`shrink-0 px-2 py-1 text-[10px] tracking-[0.15em] uppercase ${l.client_type === 'nri' ? 'bg-white text-black font-bold' : 'border border-[var(--ink)]/30'}`}>
+                  <span className={`shrink-0 px-2 py-1 text-[12px] tracking-[0.15em] uppercase ${l.client_type === 'nri' ? 'bg-[var(--ink)] text-[var(--gold-bright)]' : 'border border-[color-mix(in_srgb,var(--ink)_30%,transparent)]'}`}>
                     {l.client_type}
                   </span>
                 </div>
-                <div className="text-sm text-[var(--ink)]/70 mb-1">{l.email}</div>
-                {l.phone && <div className="text-sm text-[var(--ink)]/50 mb-3">{l.phone}</div>}
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[var(--ink)]/55 mb-3">
+                <div className="text-sm text-[color-mix(in_srgb,var(--ink)_70%,transparent)] mb-1">{l.email}</div>
+                {l.phone && <div className="text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-3">{l.phone}</div>}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-[color-mix(in_srgb,var(--ink)_55%,transparent)] mb-3">
                   <span>{l.vertical?.replace('_', ' ')}</span>
                   <span>{l.interest || '—'}</span>
                   <span>{new Date(l.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>
                   <ScoreBadge score={l.score} />
                   {l.assigned_to_name && <span>Owner: {l.assigned_to_name}</span>}
                 </div>
-                {l.message && <p className="text-sm text-[var(--ink)]/60 mb-4">{l.message}</p>}
+                {l.message && <p className="text-sm text-[color-mix(in_srgb,var(--ink)_60%,transparent)] mb-4">{l.message}</p>}
                 <StatusSelect lead={l} onChange={handleStatusChange} busy={pendingStatus === l.id} />
               </div>
             ))}
             {!filteredLeads.length && (
-              <div className="border border-[var(--ink)]/20 p-10 text-center text-[var(--ink)]/50">
+              <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-10 text-center text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">
                 {leads.length ? 'No leads match these filters.' : 'No leads yet.'}
               </div>
             )}
@@ -898,7 +960,7 @@ export default function Admin() {
       {tab === 'deals' && (
         loading ? <LeadsSkeleton /> : (
         <div className="space-y-8">
-          <div className="grid grid-cols-3 md:grid-cols-5 gap-px bg-[var(--ink)]/15 border border-[var(--ink)]/15">
+          <div className="grid grid-cols-3 md:grid-cols-5 gap-px bg-[color-mix(in_srgb,var(--ink)_15%,transparent)] border border-[color-mix(in_srgb,var(--ink)_15%,transparent)]">
             {dealsByStage.map((s) => (
               <StatTile key={s.stage} value={String(s.count)} label={STAGE_LABELS[s.stage]} />
             ))}
@@ -908,22 +970,22 @@ export default function Admin() {
             {deals.map((d) => {
               const idx = STAGES.indexOf(d.stage)
               return (
-                <div key={d.id} className="border border-[var(--ink)]/20 p-6">
+                <div key={d.id} className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-6">
                   <div className="flex flex-wrap justify-between gap-3 mb-5">
                     <div>
                       <span className="font-display text-xl">{d.locality}</span>
-                      <span className="text-[var(--ink)]/60 text-sm"> · {d.extent_acres} acres · {d.deal_type?.toUpperCase()}</span>
-                      {d.developer_name && <span className="text-[var(--ink)]/60 text-sm"> · {d.developer_name}</span>}
+                      <span className="text-[color-mix(in_srgb,var(--ink)_60%,transparent)] text-sm"> · {d.extent_acres} acres · {d.deal_type?.toUpperCase()}</span>
+                      {d.developer_name && <span className="text-[color-mix(in_srgb,var(--ink)_60%,transparent)] text-sm"> · {d.developer_name}</span>}
                     </div>
                     {d.sharing_ratio && <span className="text-sm font-display text-[var(--terra)]">{d.sharing_ratio}</span>}
                   </div>
-                  <div className="grid grid-cols-3 sm:flex gap-px bg-[var(--ink)]/15 border border-[var(--ink)]/15">
+                  <div className="grid grid-cols-3 sm:flex gap-px bg-[color-mix(in_srgb,var(--ink)_15%,transparent)] border border-[color-mix(in_srgb,var(--ink)_15%,transparent)]">
                     {STAGES.map((s, i) => (
                       <button
                         key={s}
                         onClick={async () => { await moveDealStage(d.id, s); load() }}
-                        className={`min-h-11 flex-1 flex items-center justify-center text-center px-1 py-2.5 text-[10px] tracking-[0.1em] sm:tracking-[0.15em] uppercase transition-colors ${
-                          i <= idx ? 'bg-white text-black font-bold' : 'bg-[var(--cream)] hover:bg-[var(--cream-2)]'
+                        className={`min-h-11 flex-1 flex items-center justify-center text-center px-1 py-2.5 text-[12px] tracking-[0.1em] sm:tracking-[0.15em] uppercase transition-colors ${
+                          i <= idx ? 'bg-[var(--ink)] text-[var(--gold-bright)]' : 'bg-[var(--cream)] hover:bg-[var(--cream-2)]'
                         }`}
                       >
                         {STAGE_LABELS[s]}
@@ -934,7 +996,7 @@ export default function Admin() {
               )
             })}
             {!deals.length && (
-              <div className="border border-[var(--ink)]/20 p-10 text-center text-[var(--ink)]/50">
+              <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-10 text-center text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">
                 No JD/JV deals in the pipeline yet. Deals appear here once created from land-bank matches.
               </div>
             )}
@@ -960,6 +1022,10 @@ export default function Admin() {
       )}
       {tab === 'units' && <UnitsTab />}
       {tab === 'memberships' && <MembershipsTab />}
+      {tab === 'verification' && <VerificationRequestsTab />}
+      {tab === 'reviews' && <ReviewsTab />}
+      {tab === 'lending' && <LendingTab />}
+      {tab === 'resale' && <ResaleAdminTab />}
       {tab === 'marketing' && <MarketingTab />}
       {tab === 'analytics' && <AnalyticsTab />}
       {tab === 'security' && <SecurityTab />}
@@ -991,7 +1057,7 @@ function InsightsTab({ insights, totals }: { insights: ProjectInsight[]; totals:
   return (
     <div className="space-y-10">
       <section>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-[var(--ink)]/15 border border-[var(--ink)]/15">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-[color-mix(in_srgb,var(--ink)_15%,transparent)] border border-[color-mix(in_srgb,var(--ink)_15%,transparent)]">
           <StatTile value={String(views)} label="Project views (30d)" />
           <StatTile value={String(saves)} label="Saves (30d)" />
           <StatTile value={String(clicks)} label="Contact clicks (30d)" />
@@ -1008,10 +1074,10 @@ function InsightsTab({ insights, totals }: { insights: ProjectInsight[]; totals:
         </Panel>
       </section>
 
-      <section className="border border-[var(--ink)]/20 overflow-x-auto">
-        <table className="w-full text-[13px]">
+      <section className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] overflow-x-auto">
+        <table className="w-full text-[15px]">
           <thead>
-            <tr className="bg-[var(--ink)] text-[var(--cream)] text-left text-[10px] tracking-[0.2em] uppercase">
+            <tr className="bg-[var(--ink)] text-[var(--cream)] text-left text-[12px] tracking-[0.2em] uppercase">
               {['Project', 'Micro-market', 'Views', 'Saves', 'Contact clicks'].map((h) => (
                 <th key={h} className="px-4 py-3 font-normal">{h}</th>
               ))}
@@ -1019,16 +1085,16 @@ function InsightsTab({ insights, totals }: { insights: ProjectInsight[]; totals:
           </thead>
           <tbody>
             {insights.map((p) => (
-              <tr key={p.id} className="border-t border-[var(--ink)]/10 hover:bg-[var(--cream-2)]">
+              <tr key={p.id} className="border-t border-[color-mix(in_srgb,var(--ink)_10%,transparent)] hover:bg-[var(--cream-2)]">
                 <td className="px-4 py-3 font-medium">{p.name}</td>
-                <td className="px-4 py-3 text-[var(--ink)]/70">{p.micro_market}</td>
+                <td className="px-4 py-3 text-[color-mix(in_srgb,var(--ink)_70%,transparent)]">{p.micro_market}</td>
                 <td className="px-4 py-3 tabular-nums">{p.views}</td>
                 <td className="px-4 py-3 tabular-nums">{p.saves}</td>
                 <td className="px-4 py-3 tabular-nums">{p.contact_clicks}</td>
               </tr>
             ))}
             {!insights.length && (
-              <tr><td colSpan={5} className="px-4 py-10 text-center text-[var(--ink)]/50">No project activity yet.</td></tr>
+              <tr><td colSpan={5} className="px-4 py-10 text-center text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">No project activity yet.</td></tr>
             )}
           </tbody>
         </table>
@@ -1037,14 +1103,14 @@ function InsightsTab({ insights, totals }: { insights: ProjectInsight[]; totals:
   )
 }
 
-const inputCls = "w-full min-h-11 border border-[var(--ink)]/30 bg-transparent px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]"
+const inputCls = "w-full min-h-11 border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]"
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <div>
-      <label className="block text-[10px] tracking-[0.2em] uppercase text-[var(--ink)]/50 mb-1.5">{label}</label>
+      <label className="block text-[12px] tracking-[0.2em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-1.5">{label}</label>
       {children}
-      {hint && <p className="text-[10px] text-[var(--ink)]/35 mt-1">{hint}</p>}
+      {hint && <p className="text-[12px] text-[color-mix(in_srgb,var(--ink)_35%,transparent)] mt-1">{hint}</p>}
     </div>
   )
 }
@@ -1062,7 +1128,7 @@ function TagInput({ label, values, onChange, placeholder }: {
     <Field label={label}>
       <div className="flex flex-wrap gap-2 mb-2">
         {values.map((v) => (
-          <span key={v} className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-[var(--ink)]/25 text-[12px]">
+          <span key={v} className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-[color-mix(in_srgb,var(--ink)_25%,transparent)] text-[14px]">
             {v}
             <button type="button" onClick={() => onChange(values.filter((x) => x !== v))} aria-label={`Remove ${v}`} className="text-[var(--terra)] leading-none">×</button>
           </span>
@@ -1074,7 +1140,7 @@ function TagInput({ label, values, onChange, placeholder }: {
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add() } }}
           placeholder={placeholder} className={inputCls}
         />
-        <button type="button" onClick={add} className="min-h-11 px-4 border border-[var(--ink)]/30 text-[11px] tracking-[0.15em] uppercase hover:border-[var(--ink)] shrink-0">
+        <button type="button" onClick={add} className="min-h-11 px-4 border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] text-[12px] tracking-[0.15em] uppercase hover:border-[var(--ink)] shrink-0">
           Add
         </button>
       </div>
@@ -1094,9 +1160,9 @@ function NearbyListInput({ label, items, onChange }: { label: string; items: Nea
     <Field label={label}>
       <div className="space-y-1.5 mb-2">
         {items.map((it, i) => (
-          <div key={`${it.label}-${i}`} className="flex items-center justify-between gap-2 border border-[var(--ink)]/15 px-3 py-1.5 text-[13px]">
+          <div key={`${it.label}-${i}`} className="flex items-center justify-between gap-2 border border-[color-mix(in_srgb,var(--ink)_15%,transparent)] px-3 py-1.5 text-[15px]">
             <span>{it.label} — {it.time}</span>
-            <button type="button" onClick={() => onChange(items.filter((_, idx) => idx !== i))} className="text-[var(--terra)] text-[10px] tracking-[0.15em] uppercase shrink-0">
+            <button type="button" onClick={() => onChange(items.filter((_, idx) => idx !== i))} className="text-[var(--terra)] text-[12px] tracking-[0.15em] uppercase shrink-0">
               Remove
             </button>
           </div>
@@ -1105,7 +1171,7 @@ function NearbyListInput({ label, items, onChange }: { label: string; items: Nea
       <div className="flex gap-2">
         <input value={labelDraft} onChange={(e) => setLabelDraft(e.target.value)} placeholder="e.g. Kempegowda Airport" className={inputCls} />
         <input value={timeDraft} onChange={(e) => setTimeDraft(e.target.value)} placeholder="e.g. 25 min" className={`${inputCls} w-32 shrink-0`} />
-        <button type="button" onClick={add} className="min-h-11 px-4 border border-[var(--ink)]/30 text-[11px] tracking-[0.15em] uppercase hover:border-[var(--ink)] shrink-0">
+        <button type="button" onClick={add} className="min-h-11 px-4 border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] text-[12px] tracking-[0.15em] uppercase hover:border-[var(--ink)] shrink-0">
           Add
         </button>
       </div>
@@ -1113,9 +1179,10 @@ function NearbyListInput({ label, items, onChange }: { label: string; items: Nea
   )
 }
 
-function PropertyMediaEditor({ media, onAdd, onRemove }: {
+function PropertyMediaEditor({ media, onAdd, onUpload, onRemove }: {
   media: ProjectMedia[]
   onAdd: (kind: MediaKind, url: string, caption: string) => Promise<{ ok: boolean; error?: string } | undefined>
+  onUpload: (kind: MediaKind, file: File, caption: string) => Promise<{ ok: boolean; error?: string } | undefined>
   onRemove: (mediaId: string) => void
 }) {
   const [kind, setKind] = useState<MediaKind>('hero')
@@ -1123,8 +1190,18 @@ function PropertyMediaEditor({ media, onAdd, onRemove }: {
   const [caption, setCaption] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
-  async function handleAdd() {
+  async function handleUploadFile(file: File) {
+    setBusy(true); setErr('')
+    const res = await onUpload(kind, file, caption)
+    setBusy(false)
+    if (fileInputRef.current) fileInputRef.current.value = ''
+    if (res?.ok) setCaption('')
+    else setErr(res?.error || 'Could not upload that file — try again.')
+  }
+
+  async function handleAddUrl() {
     if (!url) return
     setBusy(true); setErr('')
     const res = await onAdd(kind, url, caption)
@@ -1135,38 +1212,57 @@ function PropertyMediaEditor({ media, onAdd, onRemove }: {
 
   return (
     <div className="space-y-5">
-      <div className="grid sm:grid-cols-[140px_1fr_1fr_auto] gap-3 items-end">
+      <div className="grid sm:grid-cols-[140px_1fr] gap-3 items-end">
         <Field label="Kind">
           <select value={kind} onChange={(e) => setKind(e.target.value as MediaKind)} className={inputCls}>
             {MEDIA_KIND_OPTIONS.map((k) => <option key={k} value={k}>{k.replace('_', ' ')}</option>)}
           </select>
         </Field>
-        <Field label="Image URL">
-          <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" className={inputCls} />
-        </Field>
         <Field label="Caption (optional)">
           <input value={caption} onChange={(e) => setCaption(e.target.value)} className={inputCls} />
         </Field>
+      </div>
+
+      <div className="grid sm:grid-cols-[1fr_auto] gap-3 items-end">
+        <div>
+          <input
+            ref={fileInputRef} type="file" accept="image/*,.pdf"
+            onChange={(e) => e.target.files?.[0] && handleUploadFile(e.target.files[0])}
+            className="hidden" id="media-file-input"
+          />
+          <label
+            htmlFor="media-file-input"
+            className={`flex min-h-11 items-center justify-center border border-dashed border-[color-mix(in_srgb,var(--ink)_35%,transparent)] px-6 py-2.5 text-[12px] tracking-[0.2em] uppercase cursor-pointer hover:border-[var(--ink)] transition-colors ${busy ? 'opacity-40 pointer-events-none' : ''}`}
+          >
+            {busy ? 'Uploading…' : 'Upload a photo'}
+          </label>
+        </div>
+      </div>
+
+      <div className="grid sm:grid-cols-[1fr_auto] gap-3 items-end">
+        <Field label="— or paste an image already hosted elsewhere —">
+          <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" className={inputCls} />
+        </Field>
         <button
-          onClick={handleAdd} disabled={!url || busy}
-          className="min-h-11 px-6 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+          onClick={handleAddUrl} disabled={!url || busy}
+          className="min-h-11 px-6 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.2em] uppercase disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
         >
-          {busy ? 'Adding…' : 'Add'}
+          {busy ? 'Adding…' : 'Add URL'}
         </button>
       </div>
       {err && <p className="text-[var(--terra)] text-sm">{err}</p>}
       {!media.length ? (
-        <div className="border border-[var(--ink)]/20 p-8 text-center text-[var(--ink)]/50 text-sm">
+        <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-8 text-center text-[color-mix(in_srgb,var(--ink)_50%,transparent)] text-sm">
           No images yet. Add a hero image above — it appears on cards and the gallery automatically.
         </div>
       ) : (
         <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
           {media.map((m) => (
-            <div key={m.id} className="border border-[var(--ink)]/20">
+            <div key={m.id} className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)]">
               <img src={m.url} alt={m.caption || ''} className="w-full h-40 object-cover bg-[var(--cream-2)]" />
               <div className="p-3 flex items-center justify-between gap-2">
-                <span className="text-[10px] tracking-[0.15em] uppercase text-[var(--ink)]/50">{m.kind.replace('_', ' ')}</span>
-                <button onClick={() => onRemove(m.id)} className="text-[10px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline">
+                <span className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">{m.kind.replace('_', ' ')}</span>
+                <button onClick={() => onRemove(m.id)} className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline">
                   Remove
                 </button>
               </div>
@@ -1197,7 +1293,7 @@ const EMPTY_PROPERTY_FORM: PropertyFormState = {
   summary: '', status: 'active', featured: false,
   property_type: 'apartment', configs: [], area_sqft_min: '', area_sqft_max: '',
   amenities: [], lat: '', lng: '',
-  accent: '#c9a24b', angle: 'investment', tagline: '', narrative: '', highlights: [],
+  accent: '#a9803f', angle: 'investment', tagline: '', narrative: '', highlights: [],
   cta_soft: '', cta_medium: '', cta_hard: '',
   nearby_transit: [], nearby_corporate: [], nearby_social: [],
 }
@@ -1216,7 +1312,7 @@ function projectToFormState(p: Project): PropertyFormState {
     area_sqft_min: p.area_sqft_min != null ? String(p.area_sqft_min) : '',
     area_sqft_max: p.area_sqft_max != null ? String(p.area_sqft_max) : '',
     amenities: p.amenities || [], lat: p.lat != null ? String(p.lat) : '', lng: p.lng != null ? String(p.lng) : '',
-    accent: p.presentation?.accent || '#c9a24b', angle: p.presentation?.angle || 'investment',
+    accent: p.presentation?.accent || '#a9803f', angle: p.presentation?.angle || 'investment',
     tagline: p.presentation?.tagline || '', narrative: p.presentation?.narrative || '',
     highlights: p.presentation?.highlights || [],
     cta_soft: p.presentation?.cta?.soft || '', cta_medium: p.presentation?.cta?.medium || '', cta_hard: p.presentation?.cta?.hard || '',
@@ -1339,6 +1435,13 @@ function PropertyForm({ projectId, developers, onDeveloperCreated, onClose }: {
     return res
   }
 
+  async function uploadImage(kind: MediaKind, file: File, caption: string) {
+    if (!currentId) return
+    const res = await uploadProjectMedia(currentId, kind, file, caption || undefined)
+    if (res.ok && res.media) setMediaList((m) => [...m, res.media!])
+    return res
+  }
+
   async function removeImage(mediaId: string) {
     if (!currentId) return
     const prev = mediaList
@@ -1347,16 +1450,16 @@ function PropertyForm({ projectId, developers, onDeveloperCreated, onClose }: {
     if (!res.ok) setMediaList(prev)
   }
 
-  if (loading) return <p className="text-sm text-[var(--ink)]/50">Loading…</p>
+  if (loading) return <p className="text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">Loading…</p>
 
   return (
     <div className="space-y-8 max-w-4xl">
       <div className="flex items-center justify-between gap-4">
-        <button onClick={onClose} className="text-[11px] tracking-[0.15em] uppercase text-[var(--ink)]/60 hover:text-[var(--ink)]">
+        <button onClick={onClose} className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_60%,transparent)] hover:text-[var(--ink)]">
           ← All properties
         </button>
         {currentId && (
-          <a href={`/projects/${form.slug}`} target="_blank" rel="noreferrer" className="text-[11px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline">
+          <a href={`/projects/${form.slug}`} target="_blank" rel="noreferrer" className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline">
             View live ↗
           </a>
         )}
@@ -1364,7 +1467,7 @@ function PropertyForm({ projectId, developers, onDeveloperCreated, onClose }: {
 
       <h2 className="font-display text-3xl">{currentId ? `Edit ${form.name || 'property'}` : 'Add a property'}</h2>
 
-      <section className="border border-[var(--ink)]/20 p-6 space-y-4">
+      <section className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-6 space-y-4">
         <h3 className="font-display text-lg mb-1">Basics</h3>
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="Name *">
@@ -1397,7 +1500,7 @@ function PropertyForm({ projectId, developers, onDeveloperCreated, onClose }: {
               <option value="">— None —</option>
               {developers.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
             </select>
-            <button type="button" onClick={() => setShowNewDeveloper((v) => !v)} className="min-h-11 px-4 border border-[var(--ink)]/25 text-[11px] tracking-[0.15em] uppercase hover:border-[var(--ink)] shrink-0">
+            <button type="button" onClick={() => setShowNewDeveloper((v) => !v)} className="min-h-11 px-4 border border-[color-mix(in_srgb,var(--ink)_25%,transparent)] text-[12px] tracking-[0.15em] uppercase hover:border-[var(--ink)] shrink-0">
               + New
             </button>
           </div>
@@ -1406,14 +1509,14 @@ function PropertyForm({ projectId, developers, onDeveloperCreated, onClose }: {
               <input value={newDevName} onChange={(e) => setNewDevName(e.target.value)} placeholder="Developer name" className={`${inputCls} flex-1 min-w-[160px]`} />
               <input value={newDevCredibility} onChange={(e) => setNewDevCredibility(e.target.value)} placeholder="Credibility (0–10)" className={`${inputCls} w-40 shrink-0`} />
               <input value={newDevOwnerEmail} onChange={(e) => setNewDevOwnerEmail(e.target.value)} placeholder="Portal login email (optional)" type="email" className={`${inputCls} flex-1 min-w-[200px]`} />
-              <button type="button" onClick={handleAddDeveloper} className="min-h-11 px-4 bg-white text-black font-bold text-[11px] tracking-[0.15em] uppercase shrink-0">
+              <button type="button" onClick={handleAddDeveloper} className="min-h-11 px-4 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.15em] uppercase shrink-0">
                 Add
               </button>
             </div>
           )}
         </Field>
 
-        <label className="flex items-center gap-2 text-[13px]">
+        <label className="flex items-center gap-2 text-[15px]">
           <input type="checkbox" checked={form.featured} onChange={(e) => set('featured', e.target.checked)} className="accent-[var(--ink)]" />
           Featured listing
         </label>
@@ -1423,7 +1526,7 @@ function PropertyForm({ projectId, developers, onDeveloperCreated, onClose }: {
         </Field>
       </section>
 
-      <section className="border border-[var(--ink)]/20 p-6 space-y-4">
+      <section className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-6 space-y-4">
         <h3 className="font-display text-lg mb-1">Pricing &amp; specs</h3>
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="Price min (₹ Cr)"><input value={form.price_min_cr} onChange={(e) => set('price_min_cr', e.target.value)} className={inputCls} placeholder="e.g. 1.15" /></Field>
@@ -1437,14 +1540,14 @@ function PropertyForm({ projectId, developers, onDeveloperCreated, onClose }: {
         <TagInput label="Amenities" values={form.amenities} onChange={(v) => set('amenities', v)} placeholder="e.g. Clubhouse" />
       </section>
 
-      <section className="border border-[var(--ink)]/20 p-6 space-y-4">
+      <section className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-6 space-y-4">
         <h3 className="font-display text-lg mb-1">Presentation</h3>
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="Accent color">
             <div className="flex items-center gap-2">
               <input
-                type="color" value={/^#[0-9a-f]{6}$/i.test(form.accent) ? form.accent : '#c9a24b'}
-                onChange={(e) => set('accent', e.target.value)} className="w-11 h-11 border border-[var(--ink)]/30 shrink-0"
+                type="color" value={/^#[0-9a-f]{6}$/i.test(form.accent) ? form.accent : '#a9803f'}
+                onChange={(e) => set('accent', e.target.value)} className="w-11 h-11 border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] shrink-0"
               />
               <input value={form.accent} onChange={(e) => set('accent', e.target.value)} className={inputCls} />
             </div>
@@ -1465,12 +1568,12 @@ function PropertyForm({ projectId, developers, onDeveloperCreated, onClose }: {
         </div>
       </section>
 
-      <section className="border border-[var(--ink)]/20 p-6 space-y-4">
+      <section className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-6 space-y-4">
         <h3 className="font-display text-lg mb-1">Trust &amp; location</h3>
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="RERA number"><input value={form.rera_number} onChange={(e) => set('rera_number', e.target.value)} className={inputCls} /></Field>
           <div className="flex items-end pb-2.5">
-            <label className="flex items-center gap-2 text-[13px]">
+            <label className="flex items-center gap-2 text-[15px]">
               <input type="checkbox" checked={form.rera_verified} onChange={(e) => set('rera_verified', e.target.checked)} className="accent-[var(--ink)]" />
               RERA verified
             </label>
@@ -1480,7 +1583,7 @@ function PropertyForm({ projectId, developers, onDeveloperCreated, onClose }: {
         </div>
       </section>
 
-      <details className="border border-[var(--ink)]/20 p-6">
+      <details className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-6">
         <summary className="font-display text-lg cursor-pointer">Location intelligence (optional)</summary>
         <div className="space-y-5 mt-5">
           <NearbyListInput label="Transit & travel" items={form.nearby_transit} onChange={(v) => set('nearby_transit', v)} />
@@ -1490,12 +1593,12 @@ function PropertyForm({ projectId, developers, onDeveloperCreated, onClose }: {
       </details>
 
       {currentId ? (
-        <section className="border border-[var(--ink)]/20 p-6">
+        <section className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-6">
           <h3 className="font-display text-lg mb-5">Photos</h3>
-          <PropertyMediaEditor media={mediaList} onAdd={addImage} onRemove={removeImage} />
+          <PropertyMediaEditor media={mediaList} onAdd={addImage} onUpload={uploadImage} onRemove={removeImage} />
         </section>
       ) : (
-        <p className="text-sm text-[var(--ink)]/45">Save the property to start adding photos.</p>
+        <p className="text-sm text-[color-mix(in_srgb,var(--ink)_45%,transparent)]">Save the property to start adding photos.</p>
       )}
 
       {err && <p className="text-[var(--terra)] text-sm">{err}</p>}
@@ -1504,11 +1607,11 @@ function PropertyForm({ projectId, developers, onDeveloperCreated, onClose }: {
       <div className="flex gap-3 pb-8">
         <button
           onClick={handleSave} disabled={saving || !form.name.trim()}
-          className="min-h-11 px-8 py-3 bg-white text-black font-bold text-[12px] tracking-[0.2em] uppercase disabled:opacity-40 disabled:cursor-not-allowed"
+          className="min-h-11 px-8 py-3 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.2em] uppercase disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {saving ? 'Saving…' : currentId ? 'Save changes' : 'Create property'}
         </button>
-        <button onClick={onClose} className="min-h-11 px-6 py-3 border border-[var(--ink)]/30 text-[12px] tracking-[0.2em] uppercase hover:border-[var(--ink)]">
+        <button onClick={onClose} className="min-h-11 px-6 py-3 border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] text-[12px] tracking-[0.2em] uppercase hover:border-[var(--ink)]">
           {currentId ? 'Done' : 'Cancel'}
         </button>
       </div>
@@ -1558,22 +1661,22 @@ function PropertiesTab() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4 flex-wrap">
-        <p className="text-sm text-[var(--ink)]/60">All properties — active, sold out, and archived.</p>
+        <p className="text-sm text-[color-mix(in_srgb,var(--ink)_60%,transparent)]">All properties — active, sold out, and archived.</p>
         <button
           onClick={() => setEditingId('new')}
-          className="min-h-11 px-6 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase hover:bg-[var(--ink-3)] transition-colors"
+          className="min-h-11 px-6 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.2em] uppercase hover:bg-[var(--ink-3)] transition-colors"
         >
           + Add property
         </button>
       </div>
 
       {loading ? (
-        <p className="text-sm text-[var(--ink)]/50">Loading…</p>
+        <p className="text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">Loading…</p>
       ) : (
-        <div className="border border-[var(--ink)]/20 overflow-x-auto">
-          <table className="w-full text-[13px]">
+        <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] overflow-x-auto">
+          <table className="w-full text-[15px]">
             <thead>
-              <tr className="bg-[var(--ink)] text-[var(--cream)] text-left text-[10px] tracking-[0.2em] uppercase">
+              <tr className="bg-[var(--ink)] text-[var(--cream)] text-left text-[12px] tracking-[0.2em] uppercase">
                 {['Name', 'Market', 'Type', 'Price', 'Status', 'Featured', ''].map((h) => (
                   <th key={h} className="px-4 py-3 font-normal">{h}</th>
                 ))}
@@ -1581,19 +1684,19 @@ function PropertiesTab() {
             </thead>
             <tbody>
               {projects.map((p) => (
-                <tr key={p.id} className="border-t border-[var(--ink)]/10 hover:bg-[var(--cream-2)]">
+                <tr key={p.id} className="border-t border-[color-mix(in_srgb,var(--ink)_10%,transparent)] hover:bg-[var(--cream-2)]">
                   <td className="px-4 py-3 font-medium">{p.name}</td>
-                  <td className="px-4 py-3 text-[var(--ink)]/70">{p.micro_market || '—'}</td>
-                  <td className="px-4 py-3 text-[var(--ink)]/70">{p.property_type ? (PROPERTY_TYPE_META[p.property_type] || p.property_type) : '—'}</td>
+                  <td className="px-4 py-3 text-[color-mix(in_srgb,var(--ink)_70%,transparent)]">{p.micro_market || '—'}</td>
+                  <td className="px-4 py-3 text-[color-mix(in_srgb,var(--ink)_70%,transparent)]">{p.property_type ? (PROPERTY_TYPE_META[p.property_type] || p.property_type) : '—'}</td>
                   <td className="px-4 py-3 tabular-nums whitespace-nowrap">
                     {p.price_min_inr && p.price_max_inr
                       ? `₹${(Number(p.price_min_inr) / 10000000).toFixed(2)}–${(Number(p.price_max_inr) / 10000000).toFixed(2)} Cr`
                       : '—'}
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`px-2 py-1 text-[10px] tracking-[0.15em] uppercase border ${
-                      p.status === 'archived' ? 'border-[var(--ink)]/15 text-[var(--ink)]/40'
-                        : p.status === 'pending_review' ? 'border-[var(--gold)]/60 text-[var(--gold)]' : 'border-[var(--ink)]/25'
+                    <span className={`px-2 py-1 text-[12px] tracking-[0.15em] uppercase border ${
+                      p.status === 'archived' ? 'border-[color-mix(in_srgb,var(--ink)_15%,transparent)] text-[color-mix(in_srgb,var(--ink)_40%,transparent)]'
+                        : p.status === 'pending_review' ? 'border-[color-mix(in_srgb,var(--gold)_60%,transparent)] text-[var(--gold-deep)]' : 'border-[color-mix(in_srgb,var(--ink)_25%,transparent)]'
                     }`}>
                       {p.status === 'sold_out' ? 'Sold out' : p.status === 'archived' ? 'Archived' : p.status === 'pending_review' ? 'Pending review' : 'Active'}
                     </span>
@@ -1603,19 +1706,19 @@ function PropertiesTab() {
                     {p.status === 'pending_review' && (
                       <button
                         onClick={() => approveProject(p.id)} disabled={approvingId === p.id}
-                        className="text-[11px] tracking-[0.15em] uppercase text-[var(--sage)] hover:underline disabled:opacity-40 mr-4"
+                        className="text-[12px] tracking-[0.15em] uppercase text-[var(--sage)] hover:underline disabled:opacity-40 mr-4"
                       >
                         {approvingId === p.id ? 'Approving…' : 'Approve'}
                       </button>
                     )}
-                    <button onClick={() => setEditingId(p.id)} className="text-[11px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline">
+                    <button onClick={() => setEditingId(p.id)} className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline">
                       Edit
                     </button>
                   </td>
                 </tr>
               ))}
               {!projects.length && (
-                <tr><td colSpan={7} className="px-4 py-10 text-center text-[var(--ink)]/50">No properties yet.</td></tr>
+                <tr><td colSpan={7} className="px-4 py-10 text-center text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">No properties yet.</td></tr>
               )}
             </tbody>
           </table>
@@ -1679,20 +1782,20 @@ function PartnersTab() {
 
   return (
     <div className="space-y-8">
-      <p className="text-sm text-[var(--ink)]/60 max-w-2xl">
+      <p className="text-sm text-[color-mix(in_srgb,var(--ink)_60%,transparent)] max-w-2xl">
         Give each channel partner a trackable link — <code className="text-[var(--terra)]">{window.location.origin}/?ref=their-code</code> —
         so referrals route into the CRM instead of by phone call. The code is remembered in the visitor's browser
         across the whole site, so credit applies even if they convert on a different page later.
       </p>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-[var(--ink)]/15 border border-[var(--ink)]/15">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-[color-mix(in_srgb,var(--ink)_15%,transparent)] border border-[color-mix(in_srgb,var(--ink)_15%,transparent)]">
         <StatTile value={String(partners.length)} label="Partners" />
         <StatTile value={String(partners.filter((p) => p.active).length)} label="Active" />
         <StatTile value={String(totalAttributed)} label="Attributed leads" />
         <StatTile value={partners.length ? String(Math.max(...partners.map((p) => p.lead_count))) : '0'} label="Top partner leads" />
       </div>
 
-      <section className="border border-[var(--ink)]/20 p-6">
+      <section className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-6">
         <h3 className="font-display text-lg mb-5">Add a partner</h3>
         <div className="grid sm:grid-cols-2 gap-4 mb-4">
           <Field label="Name *">
@@ -1714,19 +1817,19 @@ function PartnersTab() {
         {err && <p className="text-[var(--terra)] text-sm mb-4">{err}</p>}
         <button
           onClick={handleAdd} disabled={saving || !form.name.trim()}
-          className="min-h-11 px-6 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase disabled:opacity-40 disabled:cursor-not-allowed"
+          className="min-h-11 px-6 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.2em] uppercase disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {saving ? 'Adding…' : 'Add partner'}
         </button>
       </section>
 
       {loading ? (
-        <p className="text-sm text-[var(--ink)]/50">Loading…</p>
+        <p className="text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">Loading…</p>
       ) : (
-        <div className="border border-[var(--ink)]/20 overflow-x-auto">
-          <table className="w-full text-[13px]">
+        <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] overflow-x-auto">
+          <table className="w-full text-[15px]">
             <thead>
-              <tr className="bg-[var(--ink)] text-[var(--cream)] text-left text-[10px] tracking-[0.2em] uppercase">
+              <tr className="bg-[var(--ink)] text-[var(--cream)] text-left text-[12px] tracking-[0.2em] uppercase">
                 {['Partner', 'Referral link', 'Leads', 'Status', ''].map((h) => (
                   <th key={h} className="px-4 py-3 font-normal">{h}</th>
                 ))}
@@ -1734,33 +1837,33 @@ function PartnersTab() {
             </thead>
             <tbody>
               {partners.map((p) => (
-                <tr key={p.id} className="border-t border-[var(--ink)]/10 hover:bg-[var(--cream-2)]">
+                <tr key={p.id} className="border-t border-[color-mix(in_srgb,var(--ink)_10%,transparent)] hover:bg-[var(--cream-2)]">
                   <td className="px-4 py-3 font-medium">
                     {p.name}
                     {(p.contact_email || p.contact_phone) && (
-                      <div className="text-[var(--ink)]/50 text-[12px]">{p.contact_email || p.contact_phone}</div>
+                      <div className="text-[color-mix(in_srgb,var(--ink)_50%,transparent)] text-[14px]">{p.contact_email || p.contact_phone}</div>
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <button onClick={() => copyLink(p.code)} className="text-[var(--ink)]/70 hover:text-[var(--terra)] text-left">
+                    <button onClick={() => copyLink(p.code)} className="text-[color-mix(in_srgb,var(--ink)_70%,transparent)] hover:text-[var(--terra)] text-left">
                       {copiedCode === p.code ? 'Copied ✓' : `?ref=${p.code}`}
                     </button>
                   </td>
                   <td className="px-4 py-3 tabular-nums">{p.lead_count}</td>
                   <td className="px-4 py-3">
-                    <span className={`px-2 py-1 text-[10px] tracking-[0.15em] uppercase border ${p.active ? 'border-[var(--sage)]/60' : 'border-[var(--ink)]/15 text-[var(--ink)]/40'}`}>
+                    <span className={`px-2 py-1 text-[12px] tracking-[0.15em] uppercase border ${p.active ? 'border-[color-mix(in_srgb,var(--sage)_60%,transparent)]' : 'border-[color-mix(in_srgb,var(--ink)_15%,transparent)] text-[color-mix(in_srgb,var(--ink)_40%,transparent)]'}`}>
                       {p.active ? 'Active' : 'Paused'}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <button onClick={() => toggleActive(p)} className="text-[11px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline">
+                    <button onClick={() => toggleActive(p)} className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline">
                       {p.active ? 'Pause' : 'Reactivate'}
                     </button>
                   </td>
                 </tr>
               ))}
               {!partners.length && (
-                <tr><td colSpan={5} className="px-4 py-10 text-center text-[var(--ink)]/50">No partners yet — add the first one above.</td></tr>
+                <tr><td colSpan={5} className="px-4 py-10 text-center text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">No partners yet — add the first one above.</td></tr>
               )}
             </tbody>
           </table>
@@ -1816,14 +1919,14 @@ function AllocationsSection() {
     <div className="space-y-8">
       <div>
         <h3 className="font-display text-lg mb-1">Pre-launch allocations</h3>
-        <p className="text-sm text-[var(--ink)]/60 max-w-2xl">
+        <p className="text-sm text-[color-mix(in_srgb,var(--ink)_60%,transparent)] max-w-2xl">
           Reserve a block of units in an upcoming project for a channel partner to sell into their own network
           before the listing goes fully public.
         </p>
       </div>
 
-      <section className="border border-[var(--ink)]/20 p-6">
-        <h4 className="text-[11px] tracking-[0.2em] uppercase text-[var(--ink)]/50 mb-4">Reserve units</h4>
+      <section className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-6">
+        <h4 className="text-[12px] tracking-[0.2em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-4">Reserve units</h4>
         <div className="grid sm:grid-cols-2 gap-4 mb-4">
           <Field label="Project *">
             <select value={form.project_id} onChange={(e) => setForm({ ...form, project_id: e.target.value })} className={inputCls}>
@@ -1847,19 +1950,19 @@ function AllocationsSection() {
         {err && <p className="text-[var(--terra)] text-sm mb-4">{err}</p>}
         <button
           onClick={handleAdd} disabled={saving}
-          className="min-h-11 px-6 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase disabled:opacity-40"
+          className="min-h-11 px-6 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.2em] uppercase disabled:opacity-40"
         >
           {saving ? 'Saving…' : 'Reserve units'}
         </button>
       </section>
 
       {loading ? (
-        <p className="text-sm text-[var(--ink)]/50">Loading…</p>
+        <p className="text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">Loading…</p>
       ) : (
-        <div className="border border-[var(--ink)]/20 overflow-x-auto">
-          <table className="w-full text-[13px]">
+        <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] overflow-x-auto">
+          <table className="w-full text-[15px]">
             <thead>
-              <tr className="bg-[var(--ink)] text-[var(--cream)] text-left text-[10px] tracking-[0.2em] uppercase">
+              <tr className="bg-[var(--ink)] text-[var(--cream)] text-left text-[12px] tracking-[0.2em] uppercase">
                 {['Project', 'Partner', 'Claimed / Allocated', 'Note', ''].map((h) => (
                   <th key={h} className="px-4 py-3 font-normal">{h}</th>
                 ))}
@@ -1867,19 +1970,19 @@ function AllocationsSection() {
             </thead>
             <tbody>
               {allocations.map((a) => (
-                <tr key={a.id} className="border-t border-[var(--ink)]/10 hover:bg-[var(--cream-2)]">
+                <tr key={a.id} className="border-t border-[color-mix(in_srgb,var(--ink)_10%,transparent)] hover:bg-[var(--cream-2)]">
                   <td className="px-4 py-3 font-medium">{a.project_name}</td>
                   <td className="px-4 py-3">{a.partner_name}</td>
                   <td className="px-4 py-3 tabular-nums">{a.units_claimed} / {a.units_allocated}</td>
-                  <td className="px-4 py-3 text-[var(--ink)]/60">{a.note || '—'}</td>
+                  <td className="px-4 py-3 text-[color-mix(in_srgb,var(--ink)_60%,transparent)]">{a.note || '—'}</td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
-                    <button onClick={() => bumpClaimed(a, -1)} disabled={a.units_claimed <= 0} className="text-[var(--ink)]/50 hover:text-[var(--terra)] disabled:opacity-30 px-1.5">−</button>
-                    <button onClick={() => bumpClaimed(a, 1)} disabled={a.units_claimed >= a.units_allocated} className="text-[var(--ink)]/50 hover:text-[var(--terra)] disabled:opacity-30 px-1.5">+</button>
+                    <button onClick={() => bumpClaimed(a, -1)} disabled={a.units_claimed <= 0} className="text-[color-mix(in_srgb,var(--ink)_50%,transparent)] hover:text-[var(--terra)] disabled:opacity-30 px-1.5">−</button>
+                    <button onClick={() => bumpClaimed(a, 1)} disabled={a.units_claimed >= a.units_allocated} className="text-[color-mix(in_srgb,var(--ink)_50%,transparent)] hover:text-[var(--terra)] disabled:opacity-30 px-1.5">+</button>
                   </td>
                 </tr>
               ))}
               {!allocations.length && (
-                <tr><td colSpan={5} className="px-4 py-10 text-center text-[var(--ink)]/50">No allocations yet — reserve the first block above.</td></tr>
+                <tr><td colSpan={5} className="px-4 py-10 text-center text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">No allocations yet — reserve the first block above.</td></tr>
               )}
             </tbody>
           </table>
@@ -1941,13 +2044,13 @@ function CommissionsSection() {
     <div className="space-y-8">
       <div>
         <h3 className="font-display text-lg mb-1">Commissions</h3>
-        <p className="text-sm text-[var(--ink)]/60 max-w-2xl">
+        <p className="text-sm text-[color-mix(in_srgb,var(--ink)_60%,transparent)] max-w-2xl">
           Record a partner's commission on a closed sale — computed automatically from the sale price and rate — then track it through approval and payout.
         </p>
       </div>
 
-      <section className="border border-[var(--ink)]/20 p-6">
-        <h4 className="text-[11px] tracking-[0.2em] uppercase text-[var(--ink)]/50 mb-4">Record a commission</h4>
+      <section className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-6">
+        <h4 className="text-[12px] tracking-[0.2em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-4">Record a commission</h4>
         <div className="grid sm:grid-cols-2 gap-4 mb-4">
           <Field label="Unit *">
             <select value={form.unit_id} onChange={(e) => setForm({ ...form, unit_id: e.target.value })} className={inputCls}>
@@ -1972,23 +2075,23 @@ function CommissionsSection() {
           </Field>
         </div>
         {form.sale_price_cr && form.commission_rate_pct && (
-          <p className="text-sm text-[var(--ink)]/60 mb-4">
+          <p className="text-sm text-[color-mix(in_srgb,var(--ink)_60%,transparent)] mb-4">
             = ₹{(Number(form.sale_price_cr) * 10000000 * (Number(form.commission_rate_pct) / 100)).toLocaleString('en-IN')} commission
           </p>
         )}
         {err && <p className="text-[var(--terra)] text-sm mb-4">{err}</p>}
-        <button onClick={handleAdd} disabled={saving} className="min-h-11 px-6 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase disabled:opacity-40">
+        <button onClick={handleAdd} disabled={saving} className="min-h-11 px-6 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.2em] uppercase disabled:opacity-40">
           {saving ? 'Saving…' : 'Record commission'}
         </button>
       </section>
 
       {loading ? (
-        <p className="text-sm text-[var(--ink)]/50">Loading…</p>
+        <p className="text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">Loading…</p>
       ) : (
-        <div className="border border-[var(--ink)]/20 overflow-x-auto">
-          <table className="w-full text-[13px]">
+        <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] overflow-x-auto">
+          <table className="w-full text-[15px]">
             <thead>
-              <tr className="bg-[var(--ink)] text-[var(--cream)] text-left text-[10px] tracking-[0.2em] uppercase">
+              <tr className="bg-[var(--ink)] text-[var(--cream)] text-left text-[12px] tracking-[0.2em] uppercase">
                 {['Partner', 'Unit', 'Sale price', 'Rate', 'Commission', 'Status', ''].map((h) => (
                   <th key={h} className="px-4 py-3 font-normal">{h}</th>
                 ))}
@@ -1996,20 +2099,20 @@ function CommissionsSection() {
             </thead>
             <tbody>
               {commissions.map((c) => (
-                <tr key={c.id} className="border-t border-[var(--ink)]/10 hover:bg-[var(--cream-2)]">
+                <tr key={c.id} className="border-t border-[color-mix(in_srgb,var(--ink)_10%,transparent)] hover:bg-[var(--cream-2)]">
                   <td className="px-4 py-3 font-medium">{c.partner_name}</td>
                   <td className="px-4 py-3">{c.unit_label} · {c.project_name}</td>
                   <td className="px-4 py-3 tabular-nums">₹{(Number(c.sale_price_inr) / 10000000).toFixed(2)} Cr</td>
                   <td className="px-4 py-3 tabular-nums">{c.commission_rate_pct}%</td>
                   <td className="px-4 py-3 tabular-nums">₹{Number(c.commission_amount_inr).toLocaleString('en-IN')}</td>
                   <td className="px-4 py-3">
-                    <span className={`px-2 py-1 text-[10px] tracking-[0.15em] uppercase border ${c.status === 'paid' ? 'border-[var(--sage)]/60 text-[var(--sage)]' : c.status === 'approved' ? 'border-[var(--gold)]/60 text-[var(--gold)]' : 'border-[var(--ink)]/20 text-[var(--ink)]/50'}`}>
+                    <span className={`px-2 py-1 text-[12px] tracking-[0.15em] uppercase border ${c.status === 'paid' ? 'border-[color-mix(in_srgb,var(--sage)_60%,transparent)] text-[var(--sage)]' : c.status === 'approved' ? 'border-[color-mix(in_srgb,var(--gold)_60%,transparent)] text-[var(--gold-deep)]' : 'border-[color-mix(in_srgb,var(--ink)_20%,transparent)] text-[color-mix(in_srgb,var(--ink)_50%,transparent)]'}`}>
                       {c.status}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
                     {COMMISSION_STATUS_ACTIONS[c.status].map((a) => (
-                      <button key={a.next} onClick={() => advance(c, a.next)} className="text-[11px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline">
+                      <button key={a.next} onClick={() => advance(c, a.next)} className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline">
                         {a.label}
                       </button>
                     ))}
@@ -2017,7 +2120,7 @@ function CommissionsSection() {
                 </tr>
               ))}
               {!commissions.length && (
-                <tr><td colSpan={7} className="px-4 py-10 text-center text-[var(--ink)]/50">No commissions recorded yet.</td></tr>
+                <tr><td colSpan={7} className="px-4 py-10 text-center text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">No commissions recorded yet.</td></tr>
               )}
             </tbody>
           </table>
@@ -2043,7 +2146,7 @@ function UnitsTab() {
   const [loading, setLoading] = useState(true)
   const [selected, setSelected] = useState<AdminUnit | null>(null)
 
-  const [form, setForm] = useState({ project_id: '', unit_label: '', owner_email: '', owner_name: '', purchase_price_cr: '', purchase_date: '' })
+  const [form, setForm] = useState({ project_id: '', unit_label: '', owner_email: '', owner_name: '', purchase_price_cr: '', purchase_date: '', funding_account_type: '' as '' | FundingAccountType })
   const [saving, setSaving] = useState(false)
   const [err, setErr] = useState('')
 
@@ -2067,10 +2170,11 @@ function UnitsTab() {
       owner_name: form.owner_name.trim(),
       purchase_price_inr: form.purchase_price_cr ? Math.round(Number(form.purchase_price_cr) * 10000000) : undefined,
       purchase_date: form.purchase_date || undefined,
+      funding_account_type: form.funding_account_type || undefined,
     })
     setSaving(false)
     if (res.ok) {
-      setForm({ project_id: '', unit_label: '', owner_email: '', owner_name: '', purchase_price_cr: '', purchase_date: '' })
+      setForm({ project_id: '', unit_label: '', owner_email: '', owner_name: '', purchase_price_cr: '', purchase_date: '', funding_account_type: '' })
       load()
     } else {
       setErr(res.error || 'Could not create this unit.')
@@ -2079,13 +2183,13 @@ function UnitsTab() {
 
   return (
     <div className="space-y-8">
-      <p className="text-sm text-[var(--ink)]/60 max-w-2xl">
+      <p className="text-sm text-[color-mix(in_srgb,var(--ink)_60%,transparent)] max-w-2xl">
         Once a sale closes, assign the unit to the buyer's email here — it appears in their client portal automatically,
         whether they've signed up yet or not. From there you can post construction updates, upload documents and manage
         tenancy for that unit.
       </p>
 
-      <section className="border border-[var(--ink)]/20 p-6">
+      <section className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-6">
         <h3 className="font-display text-lg mb-5">Assign a unit to a buyer</h3>
         <div className="grid sm:grid-cols-2 gap-4 mb-4">
           <Field label="Project *">
@@ -2109,23 +2213,31 @@ function UnitsTab() {
           <Field label="Purchase date">
             <input value={form.purchase_date} onChange={(e) => setForm({ ...form, purchase_date: e.target.value })} className={inputCls} type="date" />
           </Field>
+          <Field label="Funding account" hint="Which account funded the purchase — matters for repatriation later">
+            <select value={form.funding_account_type} onChange={(e) => setForm({ ...form, funding_account_type: e.target.value as '' | FundingAccountType })} className={inputCls}>
+              <option value="">Not set / ask buyer</option>
+              <option value="NRE">NRE</option>
+              <option value="NRO">NRO</option>
+              <option value="Both">Both</option>
+            </select>
+          </Field>
         </div>
         {err && <p className="text-[var(--terra)] text-sm mb-4">{err}</p>}
         <button
           onClick={handleAssign} disabled={saving}
-          className="min-h-11 px-6 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase disabled:opacity-40 disabled:cursor-not-allowed"
+          className="min-h-11 px-6 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.2em] uppercase disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {saving ? 'Assigning…' : 'Assign unit'}
         </button>
       </section>
 
       {loading ? (
-        <p className="text-sm text-[var(--ink)]/50">Loading…</p>
+        <p className="text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">Loading…</p>
       ) : (
-        <div className="border border-[var(--ink)]/20 overflow-x-auto">
-          <table className="w-full text-[13px]">
+        <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] overflow-x-auto">
+          <table className="w-full text-[15px]">
             <thead>
-              <tr className="bg-[var(--ink)] text-[var(--cream)] text-left text-[10px] tracking-[0.2em] uppercase">
+              <tr className="bg-[var(--ink)] text-[var(--cream)] text-left text-[12px] tracking-[0.2em] uppercase">
                 {['Unit', 'Project', 'Owner', ''].map((h) => (
                   <th key={h} className="px-4 py-3 font-normal">{h}</th>
                 ))}
@@ -2133,22 +2245,22 @@ function UnitsTab() {
             </thead>
             <tbody>
               {units.map((u) => (
-                <tr key={u.id} className="border-t border-[var(--ink)]/10 hover:bg-[var(--cream-2)]">
+                <tr key={u.id} className="border-t border-[color-mix(in_srgb,var(--ink)_10%,transparent)] hover:bg-[var(--cream-2)]">
                   <td className="px-4 py-3 font-medium">{u.unit_label}</td>
                   <td className="px-4 py-3">{u.project_name}</td>
                   <td className="px-4 py-3">
                     {u.owner_name}
-                    <div className="text-[var(--ink)]/50 text-[12px]">{u.owner_email}</div>
+                    <div className="text-[color-mix(in_srgb,var(--ink)_50%,transparent)] text-[14px]">{u.owner_email}</div>
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <button onClick={() => setSelected(u)} className="text-[11px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline">
+                    <button onClick={() => setSelected(u)} className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline">
                       Manage
                     </button>
                   </td>
                 </tr>
               ))}
               {!units.length && (
-                <tr><td colSpan={4} className="px-4 py-10 text-center text-[var(--ink)]/50">No units assigned yet — assign the first one above.</td></tr>
+                <tr><td colSpan={4} className="px-4 py-10 text-center text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">No units assigned yet — assign the first one above.</td></tr>
               )}
             </tbody>
           </table>
@@ -2176,6 +2288,19 @@ const EXIT_STATUS_ACTIONS: Record<string, { next: ExitRequestStatus; label: stri
   completed: [],
   cancelled: [],
 }
+const UTILITY_TYPE_LABELS_ADMIN: Record<string, string> = {
+  electricity: 'Electricity', water: 'Water', rwa_maintenance: 'RWA / society maintenance',
+}
+const KYC_SESSION_STATUS_LABELS_ADMIN: Record<string, string> = {
+  requested: 'Requested', scheduled: 'Scheduled', completed: 'Completed', verified: 'Verified', rejected: 'Rejected',
+}
+const KYC_SESSION_ACTIONS: Record<string, { next: KycSessionStatus; label: string }[]> = {
+  requested: [{ next: 'scheduled', label: 'Schedule' }],
+  scheduled: [{ next: 'verified', label: 'Mark verified' }, { next: 'rejected', label: 'Reject' }],
+  completed: [{ next: 'verified', label: 'Mark verified' }, { next: 'rejected', label: 'Reject' }],
+  verified: [],
+  rejected: [{ next: 'scheduled', label: 'Reschedule' }],
+}
 
 function UnitManagePanel({ unit, onClose }: { unit: AdminUnit; onClose: () => void }) {
   const [progressForm, setProgressForm] = useState({ stage: 'foundation', pct: '', note: '', verified_by: '' })
@@ -2195,6 +2320,44 @@ function UnitManagePanel({ unit, onClose }: { unit: AdminUnit; onClose: () => vo
   const [contracts, setContracts] = useState<AdminContract[]>([])
   const [generatingContract, setGeneratingContract] = useState(false)
   const [viewingContract, setViewingContract] = useState<{ id: string; content: string } | null>(null)
+  const [kycSessions, setKycSessions] = useState<AdminKycSession[]>([])
+  const [kycBusy, setKycBusy] = useState<string | null>(null)
+  const [escrowTxns, setEscrowTxns] = useState<AdminEscrowTransaction[]>([])
+  const [escrowBusy, setEscrowBusy] = useState<string | null>(null)
+  const [utilityAccountsAdmin, setUtilityAccountsAdmin] = useState<AdminUtilityAccount[]>([])
+  const [utilityBills, setUtilityBills] = useState<AdminUtilityBill[]>([])
+  const [billForm, setBillForm] = useState({ utility_account_id: '', amount_inr: '', due_date: '' })
+  const [billBusy, setBillBusy] = useState(false)
+  const [societyVotesAdmin, setSocietyVotesAdmin] = useState<AdminSocietyVote[]>([])
+  const [voteBusyId, setVoteBusyId] = useState<string | null>(null)
+  const [insurancePoliciesAdmin, setInsurancePoliciesAdmin] = useState<AdminInsurancePolicy[]>([])
+  const [policyBusyId, setPolicyBusyId] = useState<string | null>(null)
+  const [repatriationTransfersAdmin, setRepatriationTransfersAdmin] = useState<AdminRepatriationTransfer[]>([])
+  const [repatriationLimitAdmin, setRepatriationLimitAdmin] = useState(1000000)
+
+  async function loadRepatriation() {
+    const { transfers, limitUsd } = await fetchRepatriationTransfersAdmin(unit.id)
+    setRepatriationTransfersAdmin(transfers)
+    setRepatriationLimitAdmin(limitUsd)
+  }
+
+  async function loadKycSessions() {
+    setKycSessions(await fetchKycSessions(unit.id))
+  }
+  async function loadEscrow() {
+    setEscrowTxns(await fetchEscrowTransactions(unit.id))
+  }
+  async function loadUtility() {
+    const [accts, bills] = await Promise.all([fetchUtilityAccounts(unit.id), fetchUtilityBills(unit.id)])
+    setUtilityAccountsAdmin(accts)
+    setUtilityBills(bills)
+  }
+  async function loadSocietyVotes() {
+    setSocietyVotesAdmin(await fetchSocietyVotes(unit.id))
+  }
+  async function loadInsurance() {
+    setInsurancePoliciesAdmin(await fetchInsurancePolicies(unit.id))
+  }
 
   async function loadKycDocs() {
     const all = await fetchDocuments()
@@ -2212,7 +2375,7 @@ function UnitManagePanel({ unit, onClose }: { unit: AdminUnit; onClose: () => vo
   async function loadContracts() {
     setContracts(await fetchUnitContracts(unit.id))
   }
-  useEffect(() => { loadKycDocs(); loadVisits(); loadExitRequests(); loadContracts() }, [])
+  useEffect(() => { loadKycDocs(); loadVisits(); loadExitRequests(); loadContracts(); loadKycSessions(); loadEscrow(); loadUtility(); loadSocietyVotes(); loadInsurance(); loadRepatriation() }, [])
 
   async function handleRequestSignature(doc: AdminDocument) {
     if (!unit.owner_email || !unit.owner_name) { setStatus('This unit has no linked buyer to request a signature from.'); return }
@@ -2272,6 +2435,72 @@ function UnitManagePanel({ unit, onClose }: { unit: AdminUnit; onClose: () => vo
     }
   }
 
+  async function advanceKycSession(s: AdminKycSession, next: KycSessionStatus) {
+    let scheduled_at: string | undefined, meeting_link: string | undefined, verifier_name: string | undefined, admin_note: string | undefined
+    if (next === 'scheduled') {
+      const dt = window.prompt('Date & time for this call (e.g. 2026-09-10 14:00):', s.scheduled_at ? new Date(s.scheduled_at).toISOString().slice(0, 16).replace('T', ' ') : '')
+      if (dt === null) return
+      scheduled_at = dt ? new Date(dt).toISOString() : undefined
+      meeting_link = window.prompt('Meeting link:', s.meeting_link || '') || undefined
+      verifier_name = window.prompt('Who is conducting it? (optional)', s.verifier_name || '') || undefined
+    } else if (next === 'rejected') {
+      admin_note = window.prompt('Why wasn\'t this verified? (shown to the buyer)') || undefined
+    }
+    setKycBusy(s.id)
+    const res = await updateKycSession(s.id, { status: next, scheduled_at, meeting_link, verifier_name, admin_note })
+    setKycBusy(null)
+    if (res.ok && res.session) setKycSessions((list) => list.map((x) => x.id === s.id ? res.session! : x))
+  }
+
+  async function resolveEscrow(t: AdminEscrowTransaction, status: 'released' | 'refunded') {
+    const release_note = window.prompt(status === 'released' ? 'Note confirming the milestone (shown to the buyer):' : 'Reason for refund (shown to the buyer):') || undefined
+    setEscrowBusy(t.id)
+    const res = await updateEscrowTransaction(t.id, { status, release_note })
+    setEscrowBusy(null)
+    if (res.ok && res.transaction) setEscrowTxns((list) => list.map((x) => x.id === t.id ? res.transaction! : x))
+  }
+
+  async function postBill() {
+    if (!billForm.utility_account_id || !billForm.amount_inr) { setStatus('Pick a biller and enter an amount.'); return }
+    setBillBusy(true)
+    const res = await postUtilityBill({
+      unit_id: unit.id, utility_account_id: billForm.utility_account_id,
+      amount_inr: Number(billForm.amount_inr), due_date: billForm.due_date || undefined,
+    })
+    setBillBusy(false)
+    if (res.ok && res.bill) {
+      setUtilityBills((b) => [res.bill!, ...b])
+      setBillForm({ utility_account_id: '', amount_inr: '', due_date: '' })
+      setStatus(res.bill.status === 'paid' ? 'Bill posted and auto-paid — buyer notified.' : 'Bill posted as due — buyer notified.')
+    } else {
+      setStatus(res.error || 'Could not post this bill.')
+    }
+  }
+
+  async function markBill(id: string, status: 'paid' | 'failed') {
+    const res = await setUtilityBillStatus(id, status)
+    if (res.ok && res.bill) setUtilityBills((b) => b.map((x) => x.id === id ? res.bill! : x))
+  }
+
+  async function advanceVote(v: AdminSocietyVote, status: 'voted' | 'cancelled') {
+    let voted_by: string | undefined, outcome_note: string | undefined
+    if (status === 'voted') {
+      voted_by = window.prompt('Who cast this vote?') || undefined
+      outcome_note = window.prompt('Outcome (shown to the buyer, optional):') || undefined
+    }
+    setVoteBusyId(v.id)
+    const res = await updateSocietyVote(v.id, { status, voted_by, outcome_note })
+    setVoteBusyId(null)
+    if (res.ok && res.vote) setSocietyVotesAdmin((list) => list.map((x) => x.id === v.id ? res.vote! : x))
+  }
+
+  async function cancelPolicy(p: AdminInsurancePolicy) {
+    setPolicyBusyId(p.id)
+    const res = await cancelInsurancePolicy(p.id)
+    setPolicyBusyId(null)
+    if (res.ok && res.policy) setInsurancePoliciesAdmin((list) => list.map((x) => x.id === p.id ? res.policy! : x))
+  }
+
   async function advanceStatus(doc: AdminDocument, next: DocumentStatus) {
     let reviewer_note: string | undefined
     if (next === 'rejected') {
@@ -2324,13 +2553,13 @@ function UnitManagePanel({ unit, onClose }: { unit: AdminUnit; onClose: () => vo
     <section className="border border-[var(--ink)] p-6">
       <div className="flex items-center justify-between mb-6">
         <h3 className="font-display text-lg">Manage {unit.unit_label} · {unit.project_name}</h3>
-        <button onClick={onClose} className="text-[11px] tracking-[0.15em] uppercase text-[var(--ink)]/50 hover:text-[var(--terra)]">Close</button>
+        <button onClick={onClose} className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] hover:text-[var(--terra)]">Close</button>
       </div>
       {status && <p className="text-sm text-[var(--terra)] mb-5">{status}</p>}
 
       <div className="grid md:grid-cols-3 gap-6">
         <div>
-          <h4 className="text-[11px] tracking-[0.2em] uppercase text-[var(--ink)]/50 mb-3">Post progress update</h4>
+          <h4 className="text-[12px] tracking-[0.2em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-3">Post progress update</h4>
           <div className="space-y-3">
             <select value={progressForm.stage} onChange={(e) => setProgressForm({ ...progressForm, stage: e.target.value })} className={inputCls}>
               {STAGE_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -2345,7 +2574,7 @@ function UnitManagePanel({ unit, onClose }: { unit: AdminUnit; onClose: () => vo
                   <select
                     value={m.type}
                     onChange={(e) => setMediaItems((items) => items.map((it, idx) => idx === i ? { ...it, type: e.target.value as typeof m.type } : it))}
-                    className="border border-[var(--ink)]/30 bg-transparent px-2 py-2.5 text-xs focus:outline-none focus:border-[var(--ink)]"
+                    className="border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-2 py-2.5 text-xs focus:outline-none focus:border-[var(--ink)]"
                   >
                     <option value="photo">Photo</option>
                     <option value="drone">Drone</option>
@@ -2354,32 +2583,32 @@ function UnitManagePanel({ unit, onClose }: { unit: AdminUnit; onClose: () => vo
                   <input
                     value={m.url}
                     onChange={(e) => setMediaItems((items) => items.map((it, idx) => idx === i ? { ...it, url: e.target.value } : it))}
-                    placeholder="URL" className="flex-1 min-w-0 border border-[var(--ink)]/30 bg-transparent px-2 py-2.5 text-xs focus:outline-none focus:border-[var(--ink)]"
+                    placeholder="URL" className="flex-1 min-w-0 border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-2 py-2.5 text-xs focus:outline-none focus:border-[var(--ink)]"
                   />
                   {m.type !== 'report' && (
                     <input
                       value={m.geotag}
                       onChange={(e) => setMediaItems((items) => items.map((it, idx) => idx === i ? { ...it, geotag: e.target.value } : it))}
-                      placeholder="Geotag" className="w-20 border border-[var(--ink)]/30 bg-transparent px-2 py-2.5 text-xs focus:outline-none focus:border-[var(--ink)]"
+                      placeholder="Geotag" className="w-20 border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-2 py-2.5 text-xs focus:outline-none focus:border-[var(--ink)]"
                     />
                   )}
-                  <button onClick={() => setMediaItems((items) => items.filter((_, idx) => idx !== i))} className="text-[var(--ink)]/40 hover:text-[var(--terra)] px-1">✕</button>
+                  <button onClick={() => setMediaItems((items) => items.filter((_, idx) => idx !== i))} className="text-[color-mix(in_srgb,var(--ink)_40%,transparent)] hover:text-[var(--terra)] px-1">✕</button>
                 </div>
               ))}
               <button
                 onClick={() => setMediaItems((items) => [...items, { type: 'photo', url: '', geotag: '' }])}
-                className="text-[11px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline"
+                className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline"
               >
                 + Add photo / drone / report
               </button>
             </div>
 
-            <button onClick={submitProgress} className="w-full min-h-11 px-4 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase">Post update</button>
+            <button onClick={submitProgress} className="w-full min-h-11 px-4 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.2em] uppercase">Post update</button>
           </div>
         </div>
 
         <div>
-          <h4 className="text-[11px] tracking-[0.2em] uppercase text-[var(--ink)]/50 mb-3">Add document</h4>
+          <h4 className="text-[12px] tracking-[0.2em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-3">Add document</h4>
           <div className="space-y-3">
             <select value={docForm.doc_type} onChange={(e) => setDocForm({ ...docForm, doc_type: e.target.value })} className={inputCls}>
               {DOC_TYPE_OPTIONS.map((d) => <option key={d} value={d}>{DOC_TYPE_LABELS[d]}</option>)}
@@ -2389,41 +2618,41 @@ function UnitManagePanel({ unit, onClose }: { unit: AdminUnit; onClose: () => vo
               <input type="checkbox" checked={docForm.verified} onChange={(e) => setDocForm({ ...docForm, verified: e.target.checked })} />
               Mark as verified
             </label>
-            <button onClick={submitDocument} className="w-full min-h-11 px-4 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase">Add document</button>
+            <button onClick={submitDocument} className="w-full min-h-11 px-4 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.2em] uppercase">Add document</button>
           </div>
         </div>
 
         <div>
-          <h4 className="text-[11px] tracking-[0.2em] uppercase text-[var(--ink)]/50 mb-3">Set tenancy</h4>
+          <h4 className="text-[12px] tracking-[0.2em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-3">Set tenancy</h4>
           <div className="space-y-3">
             <input value={tenancyForm.tenant_name} onChange={(e) => setTenancyForm({ ...tenancyForm, tenant_name: e.target.value })} placeholder="Tenant name" className={inputCls} />
             <input value={tenancyForm.rent_inr} onChange={(e) => setTenancyForm({ ...tenancyForm, rent_inr: e.target.value })} placeholder="Monthly rent (₹)" type="number" className={inputCls} />
             <input value={tenancyForm.lease_start} onChange={(e) => setTenancyForm({ ...tenancyForm, lease_start: e.target.value })} type="date" className={inputCls} />
             <input value={tenancyForm.lease_end} onChange={(e) => setTenancyForm({ ...tenancyForm, lease_end: e.target.value })} type="date" className={inputCls} />
-            <button onClick={submitTenancy} className="w-full min-h-11 px-4 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase">Save tenancy</button>
+            <button onClick={submitTenancy} className="w-full min-h-11 px-4 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.2em] uppercase">Save tenancy</button>
           </div>
         </div>
       </div>
 
-      <div className="mt-8 pt-6 border-t border-[var(--ink)]/15">
-        <h4 className="text-[11px] tracking-[0.2em] uppercase text-[var(--ink)]/50 mb-4">KYC & PoA review</h4>
+      <div className="mt-8 pt-6 border-t border-[color-mix(in_srgb,var(--ink)_15%,transparent)]">
+        <h4 className="text-[12px] tracking-[0.2em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-4">KYC & PoA review</h4>
         {kycDocs.length ? (
-          <div className="divide-y divide-[var(--ink)]/10">
+          <div className="divide-y divide-[color-mix(in_srgb,var(--ink)_10%,transparent)]">
             {kycDocs.map((d) => (
               <div key={d.id} className="py-3 flex items-center justify-between gap-4 text-sm">
                 <div>
                   <a href={d.file_url} target="_blank" rel="noreferrer" className="hover:text-[var(--terra)]">
                     {DOC_TYPE_LABELS[d.doc_type] || d.doc_type}
                   </a>
-                  <span className="text-[var(--ink)]/50"> · {STATUS_LABELS_ADMIN[d.status]}</span>
-                  {d.status === 'rejected' && d.reviewer_note && <div className="text-[12px] text-[var(--terra)] mt-0.5">{d.reviewer_note}</div>}
+                  <span className="text-[color-mix(in_srgb,var(--ink)_50%,transparent)]"> · {STATUS_LABELS_ADMIN[d.status]}</span>
+                  {d.status === 'rejected' && d.reviewer_note && <div className="text-[14px] text-[var(--terra)] mt-0.5">{d.reviewer_note}</div>}
                 </div>
                 <div className="flex gap-3 shrink-0">
                   {KYC_STATUS_ACTIONS[d.status]?.map((a) => (
                     <button
                       key={a.next} disabled={reviewBusy === d.id}
                       onClick={() => advanceStatus(d, a.next)}
-                      className="text-[11px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline disabled:opacity-40"
+                      className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline disabled:opacity-40"
                     >
                       {a.label}
                     </button>
@@ -2433,27 +2662,27 @@ function UnitManagePanel({ unit, onClose }: { unit: AdminUnit; onClose: () => vo
             ))}
           </div>
         ) : (
-          <p className="text-sm text-[var(--ink)]/55">No KYC or PoA documents submitted for this unit yet.</p>
+          <p className="text-sm text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">No KYC or PoA documents submitted for this unit yet.</p>
         )}
       </div>
 
-      <div className="mt-8 pt-6 border-t border-[var(--ink)]/15 grid md:grid-cols-2 gap-8">
+      <div className="mt-8 pt-6 border-t border-[color-mix(in_srgb,var(--ink)_15%,transparent)] grid md:grid-cols-2 gap-8">
         <div>
-          <h4 className="text-[11px] tracking-[0.2em] uppercase text-[var(--ink)]/50 mb-4">Health-check visits</h4>
+          <h4 className="text-[12px] tracking-[0.2em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-4">Health-check visits</h4>
           <div className="flex gap-2 mb-4">
             <input value={visitDate} onChange={(e) => setVisitDate(e.target.value)} type="date" className={`${inputCls} flex-1`} />
-            <button onClick={scheduleVisit} className="px-4 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase shrink-0">Schedule</button>
+            <button onClick={scheduleVisit} className="px-4 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.2em] uppercase shrink-0">Schedule</button>
           </div>
           {visits.length ? (
-            <div className="divide-y divide-[var(--ink)]/10">
+            <div className="divide-y divide-[color-mix(in_srgb,var(--ink)_10%,transparent)]">
               {visits.map((v) => (
                 <div key={v.id} className="py-2.5 flex items-center justify-between gap-4 text-sm">
                   <div>
                     <span>{new Date(v.scheduled_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-                    <span className="text-[var(--ink)]/50"> · {v.status}</span>
+                    <span className="text-[color-mix(in_srgb,var(--ink)_50%,transparent)]"> · {v.status}</span>
                   </div>
                   {v.status === 'scheduled' && (
-                    <button onClick={() => completeVisit(v)} className="text-[11px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline shrink-0">
+                    <button onClick={() => completeVisit(v)} className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline shrink-0">
                       Mark complete
                     </button>
                   )}
@@ -2461,48 +2690,48 @@ function UnitManagePanel({ unit, onClose }: { unit: AdminUnit; onClose: () => vo
               ))}
             </div>
           ) : (
-            <p className="text-sm text-[var(--ink)]/55">No visits scheduled — this unit may not be subscribed.</p>
+            <p className="text-sm text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">No visits scheduled — this unit may not be subscribed.</p>
           )}
         </div>
 
         <div>
-          <h4 className="text-[11px] tracking-[0.2em] uppercase text-[var(--ink)]/50 mb-4">Resale & repatriation requests</h4>
+          <h4 className="text-[12px] tracking-[0.2em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-4">Resale & repatriation requests</h4>
           {exitRequests.length ? (
-            <div className="divide-y divide-[var(--ink)]/10">
+            <div className="divide-y divide-[color-mix(in_srgb,var(--ink)_10%,transparent)]">
               {exitRequests.map((r) => (
                 <div key={r.id} className="py-2.5 text-sm">
                   <div className="flex items-center justify-between gap-4">
                     <div>
                       <span className="font-medium">{EXIT_TYPE_LABELS_ADMIN[r.request_type]}</span>
-                      <span className="text-[var(--ink)]/50"> · {EXIT_STATUS_LABELS_ADMIN[r.status]}</span>
+                      <span className="text-[color-mix(in_srgb,var(--ink)_50%,transparent)]"> · {EXIT_STATUS_LABELS_ADMIN[r.status]}</span>
                     </div>
                     <div className="flex gap-3 shrink-0">
                       {EXIT_STATUS_ACTIONS[r.status]?.map((a) => (
                         <button
                           key={a.next} disabled={exitBusy === r.id}
                           onClick={() => advanceExitRequest(r, a.next)}
-                          className="text-[11px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline disabled:opacity-40"
+                          className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline disabled:opacity-40"
                         >
                           {a.label}
                         </button>
                       ))}
                     </div>
                   </div>
-                  {r.detail && <div className="text-[12px] text-[var(--ink)]/55 mt-0.5">{r.detail}</div>}
+                  {r.detail && <div className="text-[14px] text-[color-mix(in_srgb,var(--ink)_55%,transparent)] mt-0.5">{r.detail}</div>}
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-sm text-[var(--ink)]/55">No resale or repatriation requests for this unit.</p>
+            <p className="text-sm text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">No resale or repatriation requests for this unit.</p>
           )}
         </div>
       </div>
 
-      <div className="mt-8 pt-6 border-t border-[var(--ink)]/15 grid md:grid-cols-2 gap-8">
+      <div className="mt-8 pt-6 border-t border-[color-mix(in_srgb,var(--ink)_15%,transparent)] grid md:grid-cols-2 gap-8">
         <div>
-          <h4 className="text-[11px] tracking-[0.2em] uppercase text-[var(--ink)]/50 mb-4">Documents & signatures</h4>
+          <h4 className="text-[12px] tracking-[0.2em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-4">Documents & signatures</h4>
           {unitDocs.length ? (
-            <div className="divide-y divide-[var(--ink)]/10">
+            <div className="divide-y divide-[color-mix(in_srgb,var(--ink)_10%,transparent)]">
               {unitDocs.map((d) => (
                 <div key={d.id} className="py-2.5 flex items-center justify-between gap-4 text-sm">
                   <div>
@@ -2511,11 +2740,11 @@ function UnitManagePanel({ unit, onClose }: { unit: AdminUnit; onClose: () => vo
                     </a>
                   </div>
                   {sigSentFor.has(d.id) ? (
-                    <span className="text-[11px] text-[var(--sage)] shrink-0">Signature requested</span>
+                    <span className="text-[14px] text-[var(--sage)] shrink-0">Signature requested</span>
                   ) : (
                     <button
                       onClick={() => handleRequestSignature(d)} disabled={sigBusy === d.id}
-                      className="text-[11px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline disabled:opacity-40 shrink-0"
+                      className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline disabled:opacity-40 shrink-0"
                     >
                       {sigBusy === d.id ? 'Sending…' : 'Request signature'}
                     </button>
@@ -2524,37 +2753,213 @@ function UnitManagePanel({ unit, onClose }: { unit: AdminUnit; onClose: () => vo
               ))}
             </div>
           ) : (
-            <p className="text-sm text-[var(--ink)]/55">No documents uploaded for this unit yet.</p>
+            <p className="text-sm text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">No documents uploaded for this unit yet.</p>
           )}
-          <p className="text-[11px] text-[var(--ink)]/40 mt-3">Demo signature flow — not legally binding until a real e-signature provider is connected.</p>
+          <p className="text-[14px] text-[color-mix(in_srgb,var(--ink)_40%,transparent)] mt-3">Demo signature flow — not legally binding until a real e-signature provider is connected.</p>
         </div>
 
         <div>
-          <h4 className="text-[11px] tracking-[0.2em] uppercase text-[var(--ink)]/50 mb-4">Contracts</h4>
+          <h4 className="text-[12px] tracking-[0.2em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-4">Contracts</h4>
           <button
             onClick={handleGenerateContract} disabled={generatingContract}
-            className="mb-4 px-4 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.2em] uppercase disabled:opacity-40"
+            className="mb-4 px-4 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.2em] uppercase disabled:opacity-40"
           >
             {generatingContract ? 'Generating…' : 'Generate sale agreement draft'}
           </button>
           {contracts.length ? (
-            <div className="divide-y divide-[var(--ink)]/10">
+            <div className="divide-y divide-[color-mix(in_srgb,var(--ink)_10%,transparent)]">
               {contracts.map((c) => (
                 <div key={c.id}>
                   <button onClick={() => viewContract(c.id)} className="w-full flex items-center justify-between py-2.5 text-sm hover:text-[var(--terra)] text-left">
                     <span>{c.template_key.replace(/_/g, ' ')}</span>
-                    <span className="text-[11px] text-[var(--ink)]/45">{new Date(c.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>
+                    <span className="text-[14px] text-[color-mix(in_srgb,var(--ink)_45%,transparent)]">{new Date(c.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>
                   </button>
                   {viewingContract?.id === c.id && (
-                    <pre className="whitespace-pre-wrap text-[11.5px] text-[var(--ink)]/70 leading-relaxed bg-[var(--cream-2)] p-4 max-h-80 overflow-y-auto mb-3">{viewingContract.content}</pre>
+                    <pre className="whitespace-pre-wrap text-[11.5px] text-[color-mix(in_srgb,var(--ink)_70%,transparent)] leading-relaxed bg-[var(--cream-2)] p-4 max-h-80 overflow-y-auto mb-3">{viewingContract.content}</pre>
                   )}
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-sm text-[var(--ink)]/55">No contracts generated for this unit yet.</p>
+            <p className="text-sm text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">No contracts generated for this unit yet.</p>
           )}
         </div>
+      </div>
+
+      <div className="mt-8 pt-6 border-t border-[color-mix(in_srgb,var(--ink)_15%,transparent)] grid md:grid-cols-2 gap-8">
+        <div>
+          <h4 className="text-[12px] tracking-[0.2em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-4">Video KYC sessions</h4>
+          {kycSessions.length ? (
+            <div className="divide-y divide-[color-mix(in_srgb,var(--ink)_10%,transparent)]">
+              {kycSessions.map((s) => (
+                <div key={s.id} className="py-2.5 text-sm">
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <span className="capitalize">{s.method} KYC</span>
+                      <span className="text-[color-mix(in_srgb,var(--ink)_50%,transparent)]"> · {KYC_SESSION_STATUS_LABELS_ADMIN[s.status]}</span>
+                      {s.scheduled_at && <div className="text-[14px] text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">{new Date(s.scheduled_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</div>}
+                    </div>
+                    <div className="flex gap-3 shrink-0">
+                      {KYC_SESSION_ACTIONS[s.status]?.map((a) => (
+                        <button key={a.next} disabled={kycBusy === s.id} onClick={() => advanceKycSession(s, a.next)}
+                          className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline disabled:opacity-40">
+                          {a.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  {s.preferred_note && <div className="text-[14px] text-[color-mix(in_srgb,var(--ink)_55%,transparent)] mt-0.5">Buyer noted: {s.preferred_note}</div>}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">No KYC sessions requested for this unit.</p>
+          )}
+        </div>
+
+        <div>
+          <h4 className="text-[12px] tracking-[0.2em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-4">Escrow / token money</h4>
+          {escrowTxns.length ? (
+            <div className="divide-y divide-[color-mix(in_srgb,var(--ink)_10%,transparent)]">
+              {escrowTxns.map((t) => (
+                <div key={t.id} className="py-2.5 text-sm">
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <span className="font-medium">₹{Number(t.amount_inr).toLocaleString('en-IN')}</span>
+                      <span className="text-[color-mix(in_srgb,var(--ink)_50%,transparent)]"> · {t.status}</span>
+                    </div>
+                    {t.status === 'held' && (
+                      <div className="flex gap-3 shrink-0">
+                        <button disabled={escrowBusy === t.id} onClick={() => resolveEscrow(t, 'released')} className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline disabled:opacity-40">Release</button>
+                        <button disabled={escrowBusy === t.id} onClick={() => resolveEscrow(t, 'refunded')} className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] hover:text-[var(--terra)] disabled:opacity-40">Refund</button>
+                      </div>
+                    )}
+                  </div>
+                  <div className="text-[14px] text-[color-mix(in_srgb,var(--ink)_55%,transparent)] mt-0.5">Releases when: {t.milestone}</div>
+                  {t.release_note && <div className="text-[14px] text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mt-0.5">{t.release_note}</div>}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">No token money placed into escrow for this unit.</p>
+          )}
+          {escrowTxns.some((t) => !t.charged) && <p className="text-[14px] text-[color-mix(in_srgb,var(--ink)_40%,transparent)] mt-3">No live payment provider configured — see billing.js.</p>}
+        </div>
+      </div>
+
+      <div className="mt-8 pt-6 border-t border-[color-mix(in_srgb,var(--ink)_15%,transparent)]">
+        <h4 className="text-[12px] tracking-[0.2em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-4">Utility & society maintenance bills</h4>
+        {utilityAccountsAdmin.length ? (
+          <div className="flex flex-wrap items-end gap-3 mb-4">
+            <select value={billForm.utility_account_id} onChange={(e) => setBillForm({ ...billForm, utility_account_id: e.target.value })} className={inputCls}>
+              <option value="">Select a registered biller…</option>
+              {utilityAccountsAdmin.map((a) => (
+                <option key={a.id} value={a.id}>{UTILITY_TYPE_LABELS_ADMIN[a.utility_type]}{a.autopay_enabled ? ' (autopay on)' : ' (autopay off)'}</option>
+              ))}
+            </select>
+            <input value={billForm.amount_inr} onChange={(e) => setBillForm({ ...billForm, amount_inr: e.target.value })} placeholder="Amount ₹" type="number" min="0" className={`${inputCls} w-32`} />
+            <input value={billForm.due_date} onChange={(e) => setBillForm({ ...billForm, due_date: e.target.value })} type="date" className={inputCls} />
+            <button onClick={postBill} disabled={billBusy} className="px-4 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.2em] uppercase disabled:opacity-40 shrink-0">
+              {billBusy ? 'Posting…' : 'Post bill'}
+            </button>
+          </div>
+        ) : (
+          <p className="text-sm text-[color-mix(in_srgb,var(--ink)_55%,transparent)] mb-4">No billers registered by this buyer yet.</p>
+        )}
+        {utilityBills.length ? (
+          <div className="divide-y divide-[color-mix(in_srgb,var(--ink)_10%,transparent)]">
+            {utilityBills.map((b) => (
+              <div key={b.id} className="py-2.5 flex items-center justify-between gap-4 text-sm">
+                <div>
+                  <span>{UTILITY_TYPE_LABELS_ADMIN[b.utility_type]}</span>
+                  <span className="text-[color-mix(in_srgb,var(--ink)_50%,transparent)]"> · ₹{Number(b.amount_inr).toLocaleString('en-IN')} · {b.status}</span>
+                </div>
+                {b.status === 'due' && (
+                  <div className="flex gap-3 shrink-0">
+                    <button onClick={() => markBill(b.id, 'paid')} className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline">Mark paid</button>
+                    <button onClick={() => markBill(b.id, 'failed')} className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] hover:text-[var(--terra)]">Mark failed</button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">No bills posted for this unit yet.</p>
+        )}
+      </div>
+
+      <div className="mt-8 pt-6 border-t border-[color-mix(in_srgb,var(--ink)_15%,transparent)] grid md:grid-cols-2 gap-8">
+        <div>
+          <h4 className="text-[12px] tracking-[0.2em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-4">Society voting proxy</h4>
+          {societyVotesAdmin.length ? (
+            <div className="divide-y divide-[color-mix(in_srgb,var(--ink)_10%,transparent)]">
+              {societyVotesAdmin.map((v) => (
+                <div key={v.id} className="py-2.5 text-sm">
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <span className="font-medium">{v.agenda_title}</span>
+                      <span className="text-[color-mix(in_srgb,var(--ink)_50%,transparent)]"> · {v.buyer_instruction} · {v.status}</span>
+                    </div>
+                    {v.status === 'submitted' && (
+                      <div className="flex gap-3 shrink-0">
+                        <button disabled={voteBusyId === v.id} onClick={() => advanceVote(v, 'voted')} className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline disabled:opacity-40">Mark voted</button>
+                        <button disabled={voteBusyId === v.id} onClick={() => advanceVote(v, 'cancelled')} className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] hover:text-[var(--terra)] disabled:opacity-40">Cancel</button>
+                      </div>
+                    )}
+                  </div>
+                  {v.buyer_note && <div className="text-[14px] text-[color-mix(in_srgb,var(--ink)_55%,transparent)] mt-0.5">{v.buyer_note}</div>}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">No voting instructions for this unit.</p>
+          )}
+        </div>
+
+        <div>
+          <h4 className="text-[12px] tracking-[0.2em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-4">Insurance policies</h4>
+          {insurancePoliciesAdmin.length ? (
+            <div className="divide-y divide-[color-mix(in_srgb,var(--ink)_10%,transparent)]">
+              {insurancePoliciesAdmin.map((p) => (
+                <div key={p.id} className="py-2.5 flex items-center justify-between gap-4 text-sm">
+                  <div>
+                    <span className="capitalize">{p.policy_type}</span>
+                    <span className="text-[color-mix(in_srgb,var(--ink)_50%,transparent)]"> · ₹{(Number(p.coverage_inr) / 10000000).toFixed(2)} Cr · {p.status}</span>
+                  </div>
+                  {p.status === 'active' && (
+                    <button disabled={policyBusyId === p.id} onClick={() => cancelPolicy(p)} className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] hover:text-[var(--terra)] disabled:opacity-40 shrink-0">Cancel</button>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">No policies bound for this unit.</p>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-8 pt-6 border-t border-[color-mix(in_srgb,var(--ink)_15%,transparent)]">
+        <h4 className="text-[12px] tracking-[0.2em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-4">
+          Repatriation transfers {unit.funding_account_type && <span className="normal-case text-[color-mix(in_srgb,var(--ink)_40%,transparent)]">· funded via {unit.funding_account_type}</span>}
+        </h4>
+        {repatriationTransfersAdmin.length ? (
+          <>
+            <div className="divide-y divide-[color-mix(in_srgb,var(--ink)_10%,transparent)] mb-3">
+              {repatriationTransfersAdmin.map((t) => (
+                <div key={t.id} className="py-2.5 flex items-center justify-between gap-4 text-sm">
+                  <div>
+                    <span className="font-medium">${Number(t.amount_usd).toLocaleString('en-US')}</span>
+                    {t.purpose && <span className="text-[color-mix(in_srgb,var(--ink)_50%,transparent)]"> · {t.purpose}</span>}
+                  </div>
+                  <span className="text-[14px] text-[color-mix(in_srgb,var(--ink)_45%,transparent)]">{new Date(t.transfer_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} · FY {t.financial_year}</span>
+                </div>
+              ))}
+            </div>
+            <p className="text-[14px] text-[color-mix(in_srgb,var(--ink)_40%,transparent)]">Self-reported by the buyer — not a bank record. FEMA NRO limit: ${repatriationLimitAdmin.toLocaleString('en-US')}/financial year.</p>
+          </>
+        ) : (
+          <p className="text-sm text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">No repatriation transfers logged for this unit.</p>
+        )}
       </div>
     </section>
   )
@@ -2571,23 +2976,23 @@ function MembershipsTab() {
 
   return (
     <div className="space-y-8">
-      <p className="text-sm text-[var(--ink)]/60 max-w-2xl">
+      <p className="text-sm text-[color-mix(in_srgb,var(--ink)_60%,transparent)] max-w-2xl">
         Concierge membership status. {logOnly && 'No live payment provider is configured — these are logged, not charged. See backend/src/lib/billing.js to wire up Razorpay or Stripe.'}
       </p>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-px bg-[var(--ink)]/15 border border-[var(--ink)]/15">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-px bg-[color-mix(in_srgb,var(--ink)_15%,transparent)] border border-[color-mix(in_srgb,var(--ink)_15%,transparent)]">
         <StatTile value={String(subs.length)} label="Total memberships" />
         <StatTile value={String(active.length)} label="Active" />
         <StatTile value={`₹${(active.length * 24000).toLocaleString('en-IN')}`} label="Simulated ARR" />
       </div>
 
       {loading ? (
-        <p className="text-sm text-[var(--ink)]/50">Loading…</p>
+        <p className="text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">Loading…</p>
       ) : (
-        <div className="border border-[var(--ink)]/20 overflow-x-auto">
-          <table className="w-full text-[13px]">
+        <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] overflow-x-auto">
+          <table className="w-full text-[15px]">
             <thead>
-              <tr className="bg-[var(--ink)] text-[var(--cream)] text-left text-[10px] tracking-[0.2em] uppercase">
+              <tr className="bg-[var(--ink)] text-[var(--cream)] text-left text-[12px] tracking-[0.2em] uppercase">
                 {['Member', 'Amount', 'Provider', 'Status', 'Started'].map((h) => (
                   <th key={h} className="px-4 py-3 font-normal">{h}</th>
                 ))}
@@ -2595,27 +3000,430 @@ function MembershipsTab() {
             </thead>
             <tbody>
               {subs.map((s) => (
-                <tr key={s.id} className="border-t border-[var(--ink)]/10 hover:bg-[var(--cream-2)]">
+                <tr key={s.id} className="border-t border-[color-mix(in_srgb,var(--ink)_10%,transparent)] hover:bg-[var(--cream-2)]">
                   <td className="px-4 py-3 font-medium">
                     {s.user_name}
-                    <div className="text-[var(--ink)]/50 text-[12px]">{s.user_email}</div>
+                    <div className="text-[color-mix(in_srgb,var(--ink)_50%,transparent)] text-[14px]">{s.user_email}</div>
                   </td>
                   <td className="px-4 py-3 tabular-nums">₹{s.amount_inr.toLocaleString('en-IN')}</td>
-                  <td className="px-4 py-3 text-[var(--ink)]/60">{s.provider}</td>
+                  <td className="px-4 py-3 text-[color-mix(in_srgb,var(--ink)_60%,transparent)]">{s.provider}</td>
                   <td className="px-4 py-3">
-                    <span className={`px-2 py-1 text-[10px] tracking-[0.15em] uppercase border ${s.status === 'active' ? 'border-[var(--sage)]/60 text-[var(--sage)]' : 'border-[var(--ink)]/15 text-[var(--ink)]/40'}`}>
+                    <span className={`px-2 py-1 text-[12px] tracking-[0.15em] uppercase border ${s.status === 'active' ? 'border-[color-mix(in_srgb,var(--sage)_60%,transparent)] text-[var(--sage)]' : 'border-[color-mix(in_srgb,var(--ink)_15%,transparent)] text-[color-mix(in_srgb,var(--ink)_40%,transparent)]'}`}>
                       {s.status}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-[var(--ink)]/60">{new Date(s.started_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
+                  <td className="px-4 py-3 text-[color-mix(in_srgb,var(--ink)_60%,transparent)]">{new Date(s.started_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
                 </tr>
               ))}
               {!subs.length && (
-                <tr><td colSpan={5} className="px-4 py-10 text-center text-[var(--ink)]/50">No memberships yet.</td></tr>
+                <tr><td colSpan={5} className="px-4 py-10 text-center text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">No memberships yet.</td></tr>
               )}
             </tbody>
           </table>
         </div>
+      )}
+    </div>
+  )
+}
+
+const VERIFY_STATUS_LABELS: Record<VerificationStatus, string> = {
+  requested: 'Requested', assigned: 'Assigned', in_progress: 'In progress', completed: 'Completed', cancelled: 'Cancelled',
+}
+const VERIFY_ITEM_LABELS: Record<string, string> = {
+  title_rera: 'Title & RERA registration', site_condition: 'Site condition, dated video walkthrough',
+  developer_reputation: 'Developer track record & litigation check', construction_stage: 'Construction stage matches claims',
+}
+
+function VerificationRequestsTab() {
+  const [requests, setRequests] = useState<VerificationRequest[]>([])
+  const [loading, setLoading] = useState(true)
+  const [selected, setSelected] = useState<VerificationRequest | null>(null)
+  const [form, setForm] = useState({ verifier_name: '', report_url: '', findings: '', admin_note: '' })
+  const [busy, setBusy] = useState(false)
+
+  async function load() {
+    setLoading(true)
+    setRequests(await fetchVerificationRequests())
+    setLoading(false)
+  }
+  useEffect(() => { load() }, [])
+
+  function openRow(r: VerificationRequest) {
+    setSelected(r)
+    setForm({ verifier_name: r.verifier_name || '', report_url: r.report_url || '', findings: r.findings || '', admin_note: r.admin_note || '' })
+  }
+
+  async function setStatus(id: string, status: VerificationStatus) {
+    const res = await updateVerificationRequest(id, { status })
+    if (res.ok && res.request) {
+      setRequests((rs) => rs.map((r) => r.id === id ? res.request! : r))
+      if (selected?.id === id) setSelected(res.request)
+    }
+  }
+
+  async function saveDetails() {
+    if (!selected) return
+    setBusy(true)
+    const res = await updateVerificationRequest(selected.id, {
+      verifier_name: form.verifier_name.trim() || undefined,
+      report_url: form.report_url.trim() || undefined,
+      findings: form.findings.trim() || undefined,
+      admin_note: form.admin_note.trim() || undefined,
+      status: selected.status === 'requested' ? 'assigned' : undefined,
+    })
+    setBusy(false)
+    if (res.ok && res.request) {
+      setRequests((rs) => rs.map((r) => r.id === selected.id ? res.request! : r))
+      setSelected(res.request)
+    }
+  }
+
+  return (
+    <div className="space-y-8">
+      <p className="text-sm text-[color-mix(in_srgb,var(--ink)_60%,transparent)] max-w-2xl">
+        Independent verification requests — a verifier with no stake in the sale checks what the buyer asked for. Assign someone, then attach a report once it's done.
+      </p>
+
+      {loading ? (
+        <p className="text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">Loading…</p>
+      ) : (
+        <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] overflow-x-auto">
+          <table className="w-full text-[15px]">
+            <thead>
+              <tr className="bg-[var(--ink)] text-[var(--cream)] text-left text-[12px] tracking-[0.2em] uppercase">
+                {['Requester', 'Project', 'What to verify', 'Status', ''].map((h) => (
+                  <th key={h} className="px-4 py-3 font-normal">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {requests.map((r) => (
+                <tr key={r.id} className="border-t border-[color-mix(in_srgb,var(--ink)_10%,transparent)] hover:bg-[var(--cream-2)]">
+                  <td className="px-4 py-3 font-medium">
+                    {r.full_name}
+                    <div className="text-[color-mix(in_srgb,var(--ink)_50%,transparent)] text-[14px]">{r.email}</div>
+                  </td>
+                  <td className="px-4 py-3">{r.project_name}</td>
+                  <td className="px-4 py-3 text-[color-mix(in_srgb,var(--ink)_60%,transparent)]">{r.what_to_verify.map((k) => VERIFY_ITEM_LABELS[k] || k).join(', ') || '—'}</td>
+                  <td className="px-4 py-3">
+                    <span className="px-2 py-1 text-[12px] tracking-[0.15em] uppercase border border-[color-mix(in_srgb,var(--ink)_15%,transparent)] text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">
+                      {VERIFY_STATUS_LABELS[r.status]}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <button onClick={() => openRow(r)} className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline">Manage</button>
+                  </td>
+                </tr>
+              ))}
+              {!requests.length && (
+                <tr><td colSpan={5} className="px-4 py-10 text-center text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">No verification requests yet.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {selected && (
+        <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-6">
+          <div className="flex items-center justify-between mb-5">
+            <h3 className="font-display text-lg">{selected.full_name} — {selected.project_name}</h3>
+            <button onClick={() => setSelected(null)} className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_40%,transparent)] hover:text-[var(--terra)]">Close</button>
+          </div>
+
+          <div className="flex flex-wrap gap-2 mb-6">
+            {(['assigned', 'in_progress', 'completed', 'cancelled'] as VerificationStatus[]).map((s) => (
+              <button key={s} onClick={() => setStatus(selected.id, s)}
+                className={`px-4 py-2 text-[12px] tracking-[0.15em] uppercase border transition-colors ${selected.status === s ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[color-mix(in_srgb,var(--ink)_30%,transparent)] hover:border-[var(--ink)]'}`}>
+                {VERIFY_STATUS_LABELS[s]}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-4 mb-4">
+            <Field label="Verifier name" hint="Shown to the buyer as who did the check">
+              <input value={form.verifier_name} onChange={(e) => setForm({ ...form, verifier_name: e.target.value })} className={inputCls} />
+            </Field>
+            <Field label="Report URL">
+              <input value={form.report_url} onChange={(e) => setForm({ ...form, report_url: e.target.value })} className={inputCls} />
+            </Field>
+          </div>
+          <Field label="Findings" hint="Shown to the buyer">
+            <textarea value={form.findings} onChange={(e) => setForm({ ...form, findings: e.target.value })} rows={3} className={inputCls} />
+          </Field>
+          <div className="mt-4">
+            <Field label="Internal note" hint="Not shown to the buyer">
+              <textarea value={form.admin_note} onChange={(e) => setForm({ ...form, admin_note: e.target.value })} rows={2} className={inputCls} />
+            </Field>
+          </div>
+
+          <button onClick={saveDetails} disabled={busy} className="mt-5 min-h-11 px-6 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.2em] uppercase disabled:opacity-40">
+            {busy ? 'Saving…' : 'Save'}
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+const REVIEW_STATUS_TABS: (ReviewStatus | 'all')[] = ['pending', 'published', 'rejected', 'all']
+const REVIEW_STATUS_LABELS_ADMIN: Record<string, string> = { pending: 'Pending', published: 'Published', rejected: 'Rejected', all: 'All' }
+
+function ReviewsTab() {
+  const [statusFilter, setStatusFilter] = useState<ReviewStatus | 'all'>('pending')
+  const [reviews, setReviews] = useState<AdminReview[]>([])
+  const [loading, setLoading] = useState(true)
+  const [busyId, setBusyId] = useState<string | null>(null)
+
+  async function load() {
+    setLoading(true)
+    setReviews(await fetchReviewsAdmin(statusFilter === 'all' ? undefined : { status: statusFilter }))
+    setLoading(false)
+  }
+  useEffect(() => { load() }, [statusFilter])
+
+  async function moderate(r: AdminReview, status: 'published' | 'rejected') {
+    let admin_note: string | undefined
+    if (status === 'rejected') admin_note = window.prompt('Reason for rejecting (internal only, optional):') || undefined
+    setBusyId(r.id)
+    const res = await moderateReview(r.id, { status, admin_note })
+    setBusyId(null)
+    if (res.ok) setReviews((list) => list.filter((x) => x.id !== r.id || statusFilter === 'all'))
+    if (res.ok && res.review && statusFilter === 'all') setReviews((list) => list.map((x) => x.id === r.id ? res.review! : x))
+  }
+
+  return (
+    <div className="space-y-8">
+      <p className="text-sm text-[color-mix(in_srgb,var(--ink)_60%,transparent)] max-w-2xl">
+        Peer reviews from verified buyers, segmented by city of residence. Nothing appears on the public Reviews page or a project page until you publish it here.
+      </p>
+
+      <div className="flex gap-2 flex-wrap">
+        {REVIEW_STATUS_TABS.map((s) => (
+          <button key={s} onClick={() => setStatusFilter(s)}
+            className={`px-4 py-2.5 text-[12px] tracking-[0.15em] uppercase border transition-colors ${statusFilter === s ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[color-mix(in_srgb,var(--ink)_30%,transparent)] hover:border-[var(--ink)]'}`}>
+            {REVIEW_STATUS_LABELS_ADMIN[s]}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <p className="text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">Loading…</p>
+      ) : reviews.length ? (
+        <div className="space-y-4">
+          {reviews.map((r) => (
+            <div key={r.id} className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-5">
+              <div className="flex items-start justify-between gap-4 mb-2">
+                <div>
+                  <span className="text-[var(--terra)]">{'★'.repeat(r.rating)}<span className="text-[color-mix(in_srgb,var(--ink)_20%,transparent)]">{'★'.repeat(5 - r.rating)}</span></span>
+                  <span className="text-sm ml-3 font-medium">{r.reviewer_name}</span>
+                  <span className="text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)]"> · {r.reviewer_city} · {r.project_name} ({r.unit_label})</span>
+                </div>
+                {r.status === 'pending' && (
+                  <div className="flex gap-3 shrink-0">
+                    <button disabled={busyId === r.id} onClick={() => moderate(r, 'published')} className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline disabled:opacity-40">Publish</button>
+                    <button disabled={busyId === r.id} onClick={() => moderate(r, 'rejected')} className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] hover:text-[var(--terra)] disabled:opacity-40">Reject</button>
+                  </div>
+                )}
+              </div>
+              <p className="text-sm text-[color-mix(in_srgb,var(--ink)_70%,transparent)] leading-relaxed">{r.review_text}</p>
+              {r.admin_note && <p className="text-[14px] text-[color-mix(in_srgb,var(--ink)_40%,transparent)] mt-2">Internal note: {r.admin_note}</p>}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">No {statusFilter === 'all' ? '' : statusFilter} reviews.</p>
+      )}
+    </div>
+  )
+}
+
+function LendingTab() {
+  const [lenders, setLenders] = useState<LenderPartner[]>([])
+  const [inquiries, setInquiries] = useState<AdminLoanInquiry[]>([])
+  const [loading, setLoading] = useState(true)
+  const [form, setForm] = useState({ bank_name: '', countries_served: '', max_ltv_pct: '', nre_emi_debit: true, nro_emi_debit: false, min_loan_inr: '', max_loan_inr: '', notes: '' })
+  const [saving, setSaving] = useState(false)
+  const [err, setErr] = useState('')
+
+  async function load() {
+    setLoading(true)
+    const [l, i] = await Promise.all([fetchLenderPartners(), fetchLoanInquiries()])
+    setLenders(l); setInquiries(i); setLoading(false)
+  }
+  useEffect(() => { load() }, [])
+
+  async function addLender() {
+    if (!form.bank_name.trim() || !form.max_ltv_pct) { setErr('Bank name and max LTV are required.'); return }
+    setSaving(true); setErr('')
+    const res = await createLenderPartner({
+      bank_name: form.bank_name.trim(),
+      countries_served: form.countries_served.split(',').map((c) => c.trim()).filter(Boolean),
+      max_ltv_pct: Number(form.max_ltv_pct), nre_emi_debit: form.nre_emi_debit, nro_emi_debit: form.nro_emi_debit,
+      min_loan_inr: form.min_loan_inr ? Number(form.min_loan_inr) : undefined,
+      max_loan_inr: form.max_loan_inr ? Number(form.max_loan_inr) : undefined,
+      notes: form.notes.trim() || undefined,
+    })
+    setSaving(false)
+    if (res.ok && res.lender) {
+      setLenders((l) => [...l, res.lender!])
+      setForm({ bank_name: '', countries_served: '', max_ltv_pct: '', nre_emi_debit: true, nro_emi_debit: false, min_loan_inr: '', max_loan_inr: '', notes: '' })
+    } else {
+      setErr(res.error || 'Could not add this lender.')
+    }
+  }
+
+  async function toggleActive(l: LenderPartner) {
+    const res = await updateLenderPartner(l.id, { active: !l.active })
+    if (res.ok && res.lender) setLenders((list) => list.map((x) => x.id === l.id ? res.lender! : x))
+  }
+
+  async function setInquiryStatus(id: string, status: 'new' | 'contacted' | 'closed') {
+    const res = await updateLoanInquiryStatus(id, status)
+    if (res.ok && res.inquiry) setInquiries((list) => list.map((x) => x.id === id ? res.inquiry! : x))
+  }
+
+  if (loading) return <p className="text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">Loading…</p>
+
+  return (
+    <div className="space-y-10">
+      <section>
+        <h3 className="font-display text-lg mb-4">Lender partners</h3>
+        <p className="text-sm text-[color-mix(in_srgb,var(--ink)_60%,transparent)] max-w-2xl mb-5">
+          Matched transparently against a buyer's LTV need and country of residence — no live lender API, this routes inquiries to your team.
+        </p>
+        <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-6 mb-6">
+          <div className="grid sm:grid-cols-3 gap-4 mb-4">
+            <Field label="Bank name *"><input value={form.bank_name} onChange={(e) => setForm({ ...form, bank_name: e.target.value })} className={inputCls} /></Field>
+            <Field label="Countries served" hint="Comma-separated"><input value={form.countries_served} onChange={(e) => setForm({ ...form, countries_served: e.target.value })} className={inputCls} placeholder="United States, UAE" /></Field>
+            <Field label="Max LTV % *"><input value={form.max_ltv_pct} onChange={(e) => setForm({ ...form, max_ltv_pct: e.target.value })} type="number" className={inputCls} /></Field>
+            <Field label="Min loan (₹)"><input value={form.min_loan_inr} onChange={(e) => setForm({ ...form, min_loan_inr: e.target.value })} type="number" className={inputCls} /></Field>
+            <Field label="Max loan (₹)"><input value={form.max_loan_inr} onChange={(e) => setForm({ ...form, max_loan_inr: e.target.value })} type="number" className={inputCls} /></Field>
+            <Field label="Notes"><input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className={inputCls} /></Field>
+          </div>
+          <div className="flex gap-5 mb-4">
+            <label className="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" checked={form.nre_emi_debit} onChange={(e) => setForm({ ...form, nre_emi_debit: e.target.checked })} /> NRE EMI debit</label>
+            <label className="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" checked={form.nro_emi_debit} onChange={(e) => setForm({ ...form, nro_emi_debit: e.target.checked })} /> NRO EMI debit</label>
+          </div>
+          {err && <p className="text-[var(--terra)] text-sm mb-3">{err}</p>}
+          <button onClick={addLender} disabled={saving} className="min-h-11 px-6 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.2em] uppercase disabled:opacity-40">
+            {saving ? 'Adding…' : 'Add lender'}
+          </button>
+        </div>
+
+        <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] divide-y divide-[color-mix(in_srgb,var(--ink)_10%,transparent)]">
+          {lenders.map((l) => (
+            <div key={l.id} className="p-4 flex items-center justify-between gap-4 text-sm">
+              <div>
+                <span className="font-medium">{l.bank_name}</span>
+                <span className="text-[color-mix(in_srgb,var(--ink)_50%,transparent)]"> · up to {l.max_ltv_pct}% LTV · {l.countries_served.join(', ') || 'any country'}</span>
+              </div>
+              <button onClick={() => toggleActive(l)} className={`text-[12px] tracking-[0.15em] uppercase ${l.active ? 'text-[var(--sage)]' : 'text-[color-mix(in_srgb,var(--ink)_40%,transparent)]'} hover:underline`}>
+                {l.active ? 'Active' : 'Inactive'}
+              </button>
+            </div>
+          ))}
+          {!lenders.length && <p className="p-4 text-sm text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">No lender partners added yet.</p>}
+        </div>
+      </section>
+
+      <section>
+        <h3 className="font-display text-lg mb-4">Loan inquiries</h3>
+        <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] divide-y divide-[color-mix(in_srgb,var(--ink)_10%,transparent)]">
+          {inquiries.map((i) => (
+            <div key={i.id} className="p-4 text-sm">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <span className="font-medium">{i.full_name}</span>
+                  <span className="text-[color-mix(in_srgb,var(--ink)_50%,transparent)]"> · {i.email} · ₹{Number(i.desired_loan_inr).toLocaleString('en-IN')} against ₹{Number(i.property_value_inr).toLocaleString('en-IN')}</span>
+                </div>
+                <div className="flex gap-3 shrink-0">
+                  {i.status === 'new' && <button onClick={() => setInquiryStatus(i.id, 'contacted')} className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline">Mark contacted</button>}
+                  {i.status !== 'closed' && <button onClick={() => setInquiryStatus(i.id, 'closed')} className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] hover:text-[var(--terra)]">Close</button>}
+                  {i.status === 'closed' && <span className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_40%,transparent)]">Closed</span>}
+                </div>
+              </div>
+              {i.matched_lenders.length > 0 && <div className="text-[14px] text-[color-mix(in_srgb,var(--ink)_45%,transparent)] mt-1">Matched: {i.matched_lenders.join(', ')}</div>}
+            </div>
+          ))}
+          {!inquiries.length && <p className="p-4 text-sm text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">No loan inquiries yet.</p>}
+        </div>
+      </section>
+    </div>
+  )
+}
+
+const RESALE_STATUS_TABS: (ResaleListingStatus | 'all')[] = ['pending', 'published', 'sold', 'withdrawn', 'rejected', 'all']
+const RESALE_STATUS_ACTIONS: Record<string, { next: 'published' | 'sold' | 'withdrawn' | 'rejected'; label: string }[]> = {
+  pending: [{ next: 'published', label: 'Publish' }, { next: 'rejected', label: 'Reject' }],
+  published: [{ next: 'sold', label: 'Mark sold' }, { next: 'withdrawn', label: 'Withdraw' }],
+  sold: [], withdrawn: [], rejected: [],
+}
+
+function ResaleAdminTab() {
+  const [statusFilter, setStatusFilter] = useState<ResaleListingStatus | 'all'>('pending')
+  const [listings, setListings] = useState<AdminResaleListing[]>([])
+  const [loading, setLoading] = useState(true)
+  const [busyId, setBusyId] = useState<string | null>(null)
+
+  async function load() {
+    setLoading(true)
+    setListings(await fetchResaleListingsAdmin(statusFilter === 'all' ? undefined : statusFilter))
+    setLoading(false)
+  }
+  useEffect(() => { load() }, [statusFilter])
+
+  async function moderate(l: AdminResaleListing, status: 'published' | 'sold' | 'withdrawn' | 'rejected') {
+    let admin_note: string | undefined
+    if (status === 'rejected') admin_note = window.prompt('Reason for rejecting (shown to the buyer):') || undefined
+    setBusyId(l.id)
+    const res = await moderateResaleListing(l.id, { status, admin_note })
+    setBusyId(null)
+    if (res.ok) setListings((list) => list.filter((x) => x.id !== l.id || statusFilter === 'all'))
+    if (res.ok && res.listing && statusFilter === 'all') setListings((list) => list.map((x) => x.id === l.id ? res.listing! : x))
+  }
+
+  return (
+    <div className="space-y-8">
+      <p className="text-sm text-[color-mix(in_srgb,var(--ink)_60%,transparent)] max-w-2xl">
+        Resale listings from NRI owners — nothing appears on the public resale marketplace until you publish it here.
+      </p>
+
+      <div className="flex gap-2 flex-wrap">
+        {RESALE_STATUS_TABS.map((s) => (
+          <button key={s} onClick={() => setStatusFilter(s)}
+            className={`px-4 py-2.5 text-[12px] tracking-[0.15em] uppercase border transition-colors ${statusFilter === s ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[color-mix(in_srgb,var(--ink)_30%,transparent)] hover:border-[var(--ink)]'}`}>
+            {s}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <p className="text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">Loading…</p>
+      ) : listings.length ? (
+        <div className="space-y-4">
+          {listings.map((l) => (
+            <div key={l.id} className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-5">
+              <div className="flex items-start justify-between gap-4 mb-2">
+                <div>
+                  <span className="font-display text-lg">₹{(Number(l.asking_price_inr) / 10000000).toFixed(2)} Cr</span>
+                  <span className="text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)] ml-3">{l.project_name} ({l.unit_label}) · {l.owner_name}</span>
+                </div>
+                <div className="flex gap-3 shrink-0">
+                  {RESALE_STATUS_ACTIONS[l.status]?.map((a) => (
+                    <button key={a.next} disabled={busyId === l.id} onClick={() => moderate(l, a.next)}
+                      className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline disabled:opacity-40">
+                      {a.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <p className="text-sm text-[color-mix(in_srgb,var(--ink)_70%,transparent)] leading-relaxed">{l.description}</p>
+              {l.reason && <p className="text-[14px] text-[color-mix(in_srgb,var(--ink)_45%,transparent)] mt-1">Reason given: {l.reason}</p>}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">No {statusFilter === 'all' ? '' : statusFilter} listings.</p>
       )}
     </div>
   )
@@ -2631,6 +3439,16 @@ function MarketingTab() {
   )
 }
 
+// What a concierge reply did, in words, for the team reading the thread.
+function describeAction(a: { tool: string; [k: string]: unknown }) {
+  switch (a.tool) {
+    case 'save_contact': return a.created ? 'Created a lead' : 'Updated the lead'
+    case 'request_tour': return `Requested a tour${a.project ? ` of ${a.project}` : ''}`
+    case 'handoff_to_team': return `Handed off${a.reason ? `: ${a.reason}` : ''}`
+    default: return a.tool
+  }
+}
+
 function ChatInboxSection() {
   const [conversations, setConversations] = useState<AdminChatConversation[]>([])
   const [loading, setLoading] = useState(true)
@@ -2638,18 +3456,30 @@ function ChatInboxSection() {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [reply, setReply] = useState('')
   const [busy, setBusy] = useState(false)
+  const [modeErr, setModeErr] = useState('')
 
   async function load() {
     const c = await fetchChatConversations()
     setConversations(c)
     setLoading(false)
   }
-  useEffect(() => { load() }, [])
+
+  async function refreshThread(id: string) {
+    const { messages: m } = await fetchChatThread(id)
+    setMessages(m)
+  }
+
+  // Concierge chats move on their own, so keep the inbox and open thread fresh.
+  useEffect(() => {
+    load()
+    const t = setInterval(() => { load(); if (selectedId) refreshThread(selectedId) }, 10_000)
+    return () => clearInterval(t)
+  }, [selectedId])
 
   async function openThread(id: string) {
     setSelectedId(id)
-    const { messages: m } = await fetchChatThread(id)
-    setMessages(m)
+    setModeErr('')
+    await refreshThread(id)
   }
 
   async function submitReply() {
@@ -2664,6 +3494,14 @@ function ChatInboxSection() {
     }
   }
 
+  async function changeMode(mode: 'ai' | 'human') {
+    if (!selectedId) return
+    setModeErr('')
+    const res = await setChatMode(selectedId, mode)
+    if (!res.ok) setModeErr(res.error || 'Could not change mode')
+    load()
+  }
+
   async function closeThread() {
     if (!selectedId) return
     await closeChatConversation(selectedId)
@@ -2672,49 +3510,80 @@ function ChatInboxSection() {
   }
 
   const selected = conversations.find((c) => c.id === selectedId) || null
+  // With the team and the last word isn't staff's — includes handoffs, where the
+  // last message is the AI saying a person will reply.
+  const needsReply = (c: AdminChatConversation) => c.mode === 'human' && !!c.last_sender && c.last_sender !== 'staff'
+  const muted = 'text-[color-mix(in_srgb,var(--ink)_50%,transparent)]'
+  const badge = 'text-[10px] tracking-[0.12em] uppercase px-1.5 py-px border'
 
   return (
     <section>
-      <h2 className="font-display text-xl mb-4">Live chat</h2>
+      <h2 className="font-display text-xl mb-1">Live chat</h2>
+      <p className={`text-sm mb-4 ${muted}`}>The AI concierge answers new chats when it's configured. It hands a chat to you when the visitor asks for a person or needs something only the team can do, and replying here takes over from it.</p>
       {loading ? (
-        <p className="text-sm text-[var(--ink)]/50">Loading…</p>
+        <p className={`text-sm ${muted}`}>Loading…</p>
       ) : (
-        <div className="grid md:grid-cols-[320px_1fr] gap-px bg-[var(--ink)]/15 border border-[var(--ink)]/15">
-          <div className="bg-[var(--cream)] max-h-[480px] overflow-y-auto">
+        <div className="grid md:grid-cols-[320px_1fr] gap-px bg-[color-mix(in_srgb,var(--ink)_15%,transparent)] border border-[color-mix(in_srgb,var(--ink)_15%,transparent)]">
+          <div className="bg-[var(--cream)] max-h-[520px] overflow-y-auto">
             {conversations.map((c) => (
               <button
                 key={c.id} onClick={() => openThread(c.id)}
-                className={`w-full text-left px-4 py-3 border-b border-[var(--ink)]/10 ${selectedId === c.id ? 'bg-[var(--cream-2)]' : 'hover:bg-[var(--cream-2)]/60'}`}
+                className={`w-full text-left px-4 py-3 border-b border-[color-mix(in_srgb,var(--ink)_10%,transparent)] ${selectedId === c.id ? 'bg-[var(--cream-2)]' : 'hover:bg-[color-mix(in_srgb,var(--cream-2)_60%,transparent)]'}`}
               >
-                <div className="text-sm font-medium">{c.visitor_name || c.visitor_email || `Visitor ${c.session_id.slice(0, 8)}`}</div>
-                <div className="text-[12px] text-[var(--ink)]/50 truncate">{c.last_message || '—'}</div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium truncate">{c.visitor_name || c.visitor_email || `Visitor ${c.session_id.slice(0, 8)}`}</span>
+                  {c.mode === 'ai' && <span className={`${badge} border-[color-mix(in_srgb,var(--ink)_30%,transparent)]`}>AI</span>}
+                  {needsReply(c) && <span className={`${badge} border-[var(--terra)] text-[var(--terra)]`}>Needs reply</span>}
+                  {c.lead_id && <span className={`${badge} border-[color-mix(in_srgb,var(--ink)_30%,transparent)]`}>Lead</span>}
+                </div>
+                <div className={`text-[14px] truncate ${muted}`}>{c.last_message || '—'}</div>
               </button>
             ))}
-            {!conversations.length && <p className="px-4 py-10 text-center text-sm text-[var(--ink)]/50">No open conversations.</p>}
+            {!conversations.length && <p className={`px-4 py-10 text-center text-sm ${muted}`}>No open conversations.</p>}
           </div>
-          <div className="bg-[var(--cream)] p-4 flex flex-col min-h-[300px]">
+          <div className="bg-[var(--cream)] p-4 flex flex-col min-h-[320px]">
             {selected ? (
               <>
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-sm font-medium">{selected.visitor_name || selected.visitor_email || 'Visitor'}</span>
-                  <button onClick={closeThread} className="text-[11px] tracking-[0.15em] uppercase text-[var(--terra)]">Close thread</button>
+                <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium">{selected.visitor_name || selected.visitor_email || 'Visitor'}</div>
+                    <div className={`text-[13px] ${muted}`}>
+                      {[selected.visitor_email, selected.visitor_phone, selected.page_path && `from ${selected.page_path}`].filter(Boolean).join(' · ') || 'No contact details yet'}
+                    </div>
+                    {selected.mode === 'human' && selected.handoff_reason && (
+                      <div className="text-[13px] text-[var(--terra)] mt-0.5">With the team: {selected.handoff_reason}</div>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-4 shrink-0">
+                    {selected.mode === 'ai'
+                      ? <button onClick={() => changeMode('human')} className="text-[12px] tracking-[0.15em] uppercase underline">Take over</button>
+                      : <button onClick={() => changeMode('ai')} className="text-[12px] tracking-[0.15em] uppercase underline">Hand back to AI</button>}
+                    <button onClick={closeThread} className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)]">Close thread</button>
+                  </div>
                 </div>
+                {modeErr && <p className="text-[13px] text-[var(--terra)] mb-2">{modeErr}</p>}
                 <div className="flex-1 overflow-y-auto space-y-2 mb-3">
                   {messages.map((m) => (
-                    <div key={m.id} className={`flex ${m.sender === 'visitor' ? 'justify-start' : 'justify-end'}`}>
-                      <div className={`max-w-[80%] px-3 py-2 text-[13px] ${m.sender === 'visitor' ? 'bg-[var(--cream-2)]' : 'bg-[var(--ink)] text-[var(--cream)]'}`}>
+                    <div key={m.id} className={`flex flex-col ${m.sender === 'visitor' ? 'items-start' : 'items-end'}`}>
+                      <span className={`text-[11px] mb-0.5 ${muted}`}>
+                        {m.sender === 'visitor' ? 'Visitor' : m.sender === 'ai' ? `AI concierge${m.meta?.model ? ` · ${m.meta.model}` : ''}` : m.sender === 'staff' ? (m.staff_name || 'Staff') : 'Automated'}
+                      </span>
+                      <div className={`max-w-[80%] px-3 py-2 text-[15px] whitespace-pre-line ${m.sender === 'visitor' ? 'bg-[var(--cream-2)]' : m.sender === 'staff' ? 'bg-[var(--ink)] text-[var(--cream)]' : 'border border-[color-mix(in_srgb,var(--ink)_25%,transparent)]'}`}>
                         {m.body}
                       </div>
+                      {!!m.meta?.actions?.length && (
+                        <span className="text-[11px] mt-0.5 text-[var(--terra)]">{m.meta.actions.map(describeAction).join(' · ')}</span>
+                      )}
                     </div>
                   ))}
                 </div>
                 <div className="flex gap-2">
-                  <input value={reply} onChange={(e) => setReply(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submitReply()} placeholder="Reply…" className={inputCls} />
-                  <button onClick={submitReply} disabled={busy || !reply.trim()} className="px-4 py-2 bg-white text-black font-bold text-[11px] tracking-[0.15em] uppercase disabled:opacity-40 shrink-0">Send</button>
+                  <input value={reply} onChange={(e) => setReply(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submitReply()} placeholder={selected.mode === 'ai' ? 'Reply (takes over from the AI)…' : 'Reply…'} className={inputCls} />
+                  <button onClick={submitReply} disabled={busy || !reply.trim()} className="px-4 py-2 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.15em] uppercase disabled:opacity-40 shrink-0">Send</button>
                 </div>
               </>
             ) : (
-              <p className="text-sm text-[var(--ink)]/50 m-auto">Select a conversation.</p>
+              <p className={`text-sm m-auto ${muted}`}>Select a conversation.</p>
             )}
           </div>
         </div>
@@ -2759,35 +3628,35 @@ function LandingPagesSection() {
   return (
     <section>
       <h2 className="font-display text-xl mb-4">Landing pages</h2>
-      <div className="border border-[var(--ink)]/20 overflow-x-auto mb-6">
-        <table className="w-full text-[13px]">
+      <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] overflow-x-auto mb-6">
+        <table className="w-full text-[15px]">
           <thead>
-            <tr className="bg-[var(--ink)] text-[var(--cream)] text-left text-[10px] tracking-[0.2em] uppercase">
+            <tr className="bg-[var(--ink)] text-[var(--cream)] text-left text-[12px] tracking-[0.2em] uppercase">
               {['Headline', 'URL', 'Views', 'Status', ''].map((h) => <th key={h} className="px-4 py-3 font-normal">{h}</th>)}
             </tr>
           </thead>
           <tbody>
             {pages.map((p) => (
-              <tr key={p.id} className="border-t border-[var(--ink)]/10 hover:bg-[var(--cream-2)]">
+              <tr key={p.id} className="border-t border-[color-mix(in_srgb,var(--ink)_10%,transparent)] hover:bg-[var(--cream-2)]">
                 <td className="px-4 py-3 font-medium">{p.headline}</td>
                 <td className="px-4 py-3 text-[var(--terra)]"><a href={`/lp/${p.slug}`} target="_blank" rel="noreferrer">/lp/{p.slug}</a></td>
                 <td className="px-4 py-3 tabular-nums">{p.view_count}</td>
                 <td className="px-4 py-3">
-                  <span className={`px-2 py-1 text-[10px] tracking-[0.15em] uppercase border ${p.active ? 'border-[var(--sage)]/60 text-[var(--sage)]' : 'border-[var(--ink)]/15 text-[var(--ink)]/40'}`}>
+                  <span className={`px-2 py-1 text-[12px] tracking-[0.15em] uppercase border ${p.active ? 'border-[color-mix(in_srgb,var(--sage)_60%,transparent)] text-[var(--sage)]' : 'border-[color-mix(in_srgb,var(--ink)_15%,transparent)] text-[color-mix(in_srgb,var(--ink)_40%,transparent)]'}`}>
                     {p.active ? 'active' : 'inactive'}
                   </span>
                 </td>
                 <td className="px-4 py-3">
-                  <button onClick={() => edit(p)} className="text-[11px] tracking-[0.15em] uppercase text-[var(--terra)]">Edit</button>
+                  <button onClick={() => edit(p)} className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)]">Edit</button>
                 </td>
               </tr>
             ))}
-            {!loading && !pages.length && <tr><td colSpan={5} className="px-4 py-10 text-center text-[var(--ink)]/50">No landing pages yet.</td></tr>}
+            {!loading && !pages.length && <tr><td colSpan={5} className="px-4 py-10 text-center text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">No landing pages yet.</td></tr>}
           </tbody>
         </table>
       </div>
 
-      <div className="border border-[var(--ink)]/20 p-6 max-w-2xl space-y-4">
+      <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-6 max-w-2xl space-y-4">
         <h3 className="text-sm font-medium">{editingId ? 'Edit page' : 'New page'}</h3>
         <Field label="Headline"><input value={form.headline} onChange={(e) => setForm({ ...form, headline: e.target.value })} className={inputCls} /></Field>
         <Field label="Subheadline"><input value={form.subheadline || ''} onChange={(e) => setForm({ ...form, subheadline: e.target.value })} className={inputCls} /></Field>
@@ -2799,10 +3668,10 @@ function LandingPagesSection() {
         </label>
         {err && <p className="text-[var(--terra)] text-sm">{err}</p>}
         <div className="flex gap-3">
-          <button onClick={submit} disabled={busy || !form.headline.trim()} className="px-5 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.15em] uppercase disabled:opacity-40">
+          <button onClick={submit} disabled={busy || !form.headline.trim()} className="px-5 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.15em] uppercase disabled:opacity-40">
             {editingId ? 'Save changes' : 'Create page'}
           </button>
-          {editingId && <button onClick={resetForm} className="text-[11px] tracking-[0.15em] uppercase text-[var(--ink)]/50">Cancel</button>}
+          {editingId && <button onClick={resetForm} className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">Cancel</button>}
         </div>
       </div>
     </section>
@@ -2847,49 +3716,49 @@ function SocialPostsSection() {
   return (
     <section>
       <h2 className="font-display text-xl mb-4">Social posts</h2>
-      <p className="text-sm text-[var(--ink)]/60 max-w-2xl mb-6">
+      <p className="text-sm text-[color-mix(in_srgb,var(--ink)_60%,transparent)] max-w-2xl mb-6">
         New listing approvals auto-draft a post here. {!configured && 'No live social provider is configured — publishing is logged, not posted. See backend/src/lib/socialPost.js to wire up a real provider.'}
       </p>
 
-      <div className="border border-[var(--ink)]/20 p-6 max-w-2xl space-y-4 mb-8">
+      <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-6 max-w-2xl space-y-4 mb-8">
         <div className="flex gap-2 flex-wrap">
           {ALL_PLATFORMS.map((p) => (
-            <button key={p} onClick={() => togglePlatform(p)} className={`px-3 py-1.5 text-[11px] tracking-[0.1em] uppercase border ${platforms.includes(p) ? 'bg-white text-black font-bold border-[var(--ink)]' : 'border-[var(--ink)]/30'}`}>
+            <button key={p} onClick={() => togglePlatform(p)} className={`px-3 py-1.5 text-[12px] tracking-[0.1em] uppercase border ${platforms.includes(p) ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[color-mix(in_srgb,var(--ink)_30%,transparent)]'}`}>
               {p}
             </button>
           ))}
         </div>
         <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={3} className={inputCls} placeholder="Post copy…" />
-        <button onClick={submit} disabled={busy || !body.trim() || !platforms.length} className="px-5 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.15em] uppercase disabled:opacity-40">
+        <button onClick={submit} disabled={busy || !body.trim() || !platforms.length} className="px-5 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.15em] uppercase disabled:opacity-40">
           Save draft
         </button>
       </div>
 
       {loading ? (
-        <p className="text-sm text-[var(--ink)]/50">Loading…</p>
+        <p className="text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">Loading…</p>
       ) : (
         <div className="space-y-3">
           {posts.map((p) => (
-            <div key={p.id} className="border border-[var(--ink)]/20 p-4 flex items-start justify-between gap-4">
+            <div key={p.id} className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-4 flex items-start justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2 mb-1">
-                  {p.source === 'auto' && <span className="px-2 py-0.5 text-[10px] tracking-[0.15em] uppercase border border-[var(--gold)]/60 text-[var(--gold)]">Auto</span>}
-                  <span className="text-[11px] tracking-[0.15em] uppercase text-[var(--ink)]/50">{p.platforms.join(', ')}</span>
+                  {p.source === 'auto' && <span className="px-2 py-0.5 text-[12px] tracking-[0.15em] uppercase border border-[color-mix(in_srgb,var(--gold)_60%,transparent)] text-[var(--gold-deep)]">Auto</span>}
+                  <span className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">{p.platforms.join(', ')}</span>
                 </div>
                 <p className="text-sm">{p.body}</p>
-                {p.related_project_name && <p className="text-[12px] text-[var(--ink)]/50 mt-1">Re: {p.related_project_name}</p>}
+                {p.related_project_name && <p className="text-[14px] text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mt-1">Re: {p.related_project_name}</p>}
               </div>
               <div className="shrink-0 text-right">
-                <span className={`block mb-2 px-2 py-1 text-[10px] tracking-[0.15em] uppercase border ${p.status === 'posted' ? 'border-[var(--sage)]/60 text-[var(--sage)]' : 'border-[var(--ink)]/15 text-[var(--ink)]/40'}`}>
+                <span className={`block mb-2 px-2 py-1 text-[12px] tracking-[0.15em] uppercase border ${p.status === 'posted' ? 'border-[color-mix(in_srgb,var(--sage)_60%,transparent)] text-[var(--sage)]' : 'border-[color-mix(in_srgb,var(--ink)_15%,transparent)] text-[color-mix(in_srgb,var(--ink)_40%,transparent)]'}`}>
                   {p.status}
                 </span>
                 {p.status === 'draft' && (
-                  <button onClick={() => publish(p.id)} disabled={busy} className="text-[11px] tracking-[0.15em] uppercase text-[var(--terra)] disabled:opacity-40">Publish</button>
+                  <button onClick={() => publish(p.id)} disabled={busy} className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)] disabled:opacity-40">Publish</button>
                 )}
               </div>
             </div>
           ))}
-          {!posts.length && <p className="text-sm text-[var(--ink)]/50">No posts yet.</p>}
+          {!posts.length && <p className="text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">No posts yet.</p>}
         </div>
       )}
     </section>
@@ -2918,11 +3787,11 @@ function FunnelSection() {
   return (
     <section>
       <h2 className="font-display text-xl mb-1">Conversion funnel</h2>
-      <p className="text-[12px] text-[var(--ink)]/50 mb-6">Session-level browsing behavior, last {windowDays} days.</p>
+      <p className="text-[14px] text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-6">Session-level browsing behavior, last {windowDays} days.</p>
       {loading ? (
-        <p className="text-sm text-[var(--ink)]/50">Loading…</p>
+        <p className="text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">Loading…</p>
       ) : !top ? (
-        <p className="text-sm text-[var(--ink)]/50">No browsing activity in this window yet.</p>
+        <p className="text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">No browsing activity in this window yet.</p>
       ) : (
         <div className="space-y-4 max-w-2xl">
           {stages.map((s, i) => {
@@ -2931,18 +3800,18 @@ function FunnelSection() {
             const pctOfPrev = prev && prev.count ? Math.round((s.count / prev.count) * 100) : null
             return (
               <div key={s.key}>
-                <div className="flex justify-between items-baseline gap-3 text-[12px] mb-1.5">
-                  <span className="tracking-[0.06em] text-[var(--ink)]/75">{s.label}</span>
-                  <span className="text-[var(--ink)]/50 tabular-nums whitespace-nowrap">
-                    {s.count}{i > 0 && pctOfPrev != null && <span className="text-[var(--ink)]/35"> · {pctOfPrev}% of prior stage</span>}
+                <div className="flex justify-between items-baseline gap-3 text-[14px] mb-1.5">
+                  <span className="tracking-[0.06em] text-[color-mix(in_srgb,var(--ink)_75%,transparent)]">{s.label}</span>
+                  <span className="text-[color-mix(in_srgb,var(--ink)_50%,transparent)] tabular-nums whitespace-nowrap">
+                    {s.count}{i > 0 && pctOfPrev != null && <span className="text-[color-mix(in_srgb,var(--ink)_35%,transparent)]"> · {pctOfPrev}% of prior stage</span>}
                   </span>
                 </div>
-                <div className="h-6 bg-[var(--ink)]/10">
+                <div className="h-6 bg-[color-mix(in_srgb,var(--ink)_10%,transparent)]">
                   <div
                     className="h-full bg-[var(--ink)] transition-[width] duration-300 flex items-center justify-end pr-2"
                     style={{ width: `${Math.max(pctOfTop, 3)}%` }}
                   >
-                    <span className="text-[10px] text-[var(--gold-bright)] tabular-nums">{pctOfTop}%</span>
+                    <span className="text-[12px] text-[var(--gold-bright)] tabular-nums">{pctOfTop}%</span>
                   </div>
                 </div>
               </div>
@@ -2989,14 +3858,14 @@ function CMASection() {
         ))}
       </select>
 
-      {loading && <p className="text-sm text-[var(--ink)]/50">Analyzing…</p>}
+      {loading && <p className="text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">Analyzing…</p>}
 
       {cma && (
         <div className="space-y-6">
           {cma.fallback === 'city_wide' && (
-            <p className="text-[12px] text-[var(--gold)]">Not enough listings in the same micro-market — comparing against the wider city instead.</p>
+            <p className="text-[14px] text-[var(--gold-deep)]">Not enough listings in the same micro-market — comparing against the wider city instead.</p>
           )}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-[var(--ink)]/15 border border-[var(--ink)]/15">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-[color-mix(in_srgb,var(--ink)_15%,transparent)] border border-[color-mix(in_srgb,var(--ink)_15%,transparent)]">
             <StatTile value={fmtInr(cma.subject_price_per_sqft)} label="Subject ₹/sqft" />
             <StatTile value={fmtInr(cma.stats.avg_price_per_sqft)} label="Comp avg ₹/sqft" />
             <StatTile value={cma.subject_expected_yield != null ? `${cma.subject_expected_yield}%` : '—'} label="Subject yield" />
@@ -3007,29 +3876,29 @@ function CMASection() {
             {cma.price_verdict && <p className="text-sm">{cma.price_verdict.summary}</p>}
             {cma.yield_verdict && <p className="text-sm">{cma.yield_verdict.summary}</p>}
             {!cma.price_verdict && !cma.yield_verdict && (
-              <p className="text-sm text-[var(--ink)]/50">Not enough comparable data to generate a verdict.</p>
+              <p className="text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">Not enough comparable data to generate a verdict.</p>
             )}
           </div>
 
-          <div className="border border-[var(--ink)]/20 overflow-x-auto">
-            <table className="w-full text-[13px]">
+          <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] overflow-x-auto">
+            <table className="w-full text-[15px]">
               <thead>
-                <tr className="bg-[var(--ink)] text-[var(--cream)] text-left text-[10px] tracking-[0.2em] uppercase">
+                <tr className="bg-[var(--ink)] text-[var(--cream)] text-left text-[12px] tracking-[0.2em] uppercase">
                   {['Comparable', 'Micro-market', 'Price range', '₹/sqft', 'Yield', 'RERA'].map((h) => <th key={h} className="px-4 py-3 font-normal">{h}</th>)}
                 </tr>
               </thead>
               <tbody>
                 {cma.comparables.map((c) => (
-                  <tr key={c.id} className="border-t border-[var(--ink)]/10">
+                  <tr key={c.id} className="border-t border-[color-mix(in_srgb,var(--ink)_10%,transparent)]">
                     <td className="px-4 py-3 font-medium">{c.name}</td>
-                    <td className="px-4 py-3 text-[var(--ink)]/60">{c.micro_market}</td>
+                    <td className="px-4 py-3 text-[color-mix(in_srgb,var(--ink)_60%,transparent)]">{c.micro_market}</td>
                     <td className="px-4 py-3 tabular-nums whitespace-nowrap">{fmtInr(c.price_min_inr)} – {fmtInr(c.price_max_inr)}</td>
                     <td className="px-4 py-3 tabular-nums">{fmtInr(c.price_per_sqft)}</td>
                     <td className="px-4 py-3 tabular-nums">{c.expected_yield != null ? `${c.expected_yield}%` : '—'}</td>
                     <td className="px-4 py-3">{c.rera_verified ? '✓' : '—'}</td>
                   </tr>
                 ))}
-                {!cma.comparables.length && <tr><td colSpan={6} className="px-4 py-10 text-center text-[var(--ink)]/50">No comparable listings found.</td></tr>}
+                {!cma.comparables.length && <tr><td colSpan={6} className="px-4 py-10 text-center text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">No comparable listings found.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -3128,7 +3997,7 @@ function ReportBuilderSection() {
         {(['leads', 'deals', 'projects'] as ReportEntity[]).map((e) => (
           <button
             key={e} onClick={() => switchEntity(e)}
-            className={`px-4 py-2 text-[11px] tracking-[0.15em] uppercase border capitalize ${entity === e ? 'bg-white text-black font-bold border-[var(--ink)]' : 'border-[var(--ink)]/30'}`}
+            className={`px-4 py-2 text-[12px] tracking-[0.15em] uppercase border capitalize ${entity === e ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[color-mix(in_srgb,var(--ink)_30%,transparent)]'}`}
           >
             {e}
           </button>
@@ -3136,9 +4005,9 @@ function ReportBuilderSection() {
       </div>
 
       {def && (
-        <div className="border border-[var(--ink)]/20 p-6 mb-6 space-y-5">
+        <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-6 mb-6 space-y-5">
           <div>
-            <div className="text-[11px] tracking-[0.15em] uppercase text-[var(--ink)]/50 mb-2">Filters (optional)</div>
+            <div className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-2">Filters (optional)</div>
             <div className="flex flex-wrap gap-2">
               {def.filters.map((f) => (
                 <input
@@ -3154,7 +4023,7 @@ function ReportBuilderSection() {
           </div>
 
           <div>
-            <div className="text-[11px] tracking-[0.15em] uppercase text-[var(--ink)]/50 mb-2">Columns</div>
+            <div className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-2">Columns</div>
             <div className="flex flex-wrap gap-3">
               {def.columns.map((c) => (
                 <label key={c.key} className="flex items-center gap-1.5 text-sm">
@@ -3168,15 +4037,15 @@ function ReportBuilderSection() {
           {err && <p className="text-[var(--terra)] text-sm">{err}</p>}
 
           <div className="flex flex-wrap items-center gap-3">
-            <button onClick={run} disabled={running} className="px-5 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.15em] uppercase disabled:opacity-40">
+            <button onClick={run} disabled={running} className="px-5 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.15em] uppercase disabled:opacity-40">
               {running ? 'Running…' : 'Run report'}
             </button>
             <input value={reportName} onChange={(e) => setReportName(e.target.value)} placeholder="Name to save this report…" className={`${inputCls} max-w-[220px]`} />
-            <button onClick={save} disabled={saving || !reportName.trim()} className="px-4 py-2.5 border border-[var(--ink)]/30 text-[11px] tracking-[0.15em] uppercase disabled:opacity-40">
+            <button onClick={save} disabled={saving || !reportName.trim()} className="px-4 py-2.5 border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] text-[12px] tracking-[0.15em] uppercase disabled:opacity-40">
               Save
             </button>
             {!!rows.length && (
-              <button onClick={exportCsv} className="px-4 py-2.5 border border-[var(--ink)]/30 text-[11px] tracking-[0.15em] uppercase">
+              <button onClick={exportCsv} className="px-4 py-2.5 border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] text-[12px] tracking-[0.15em] uppercase">
                 Export CSV
               </button>
             )}
@@ -3186,14 +4055,14 @@ function ReportBuilderSection() {
 
       {!!saved.length && (
         <div className="mb-8">
-          <div className="text-[11px] tracking-[0.15em] uppercase text-[var(--ink)]/50 mb-2">Saved reports</div>
+          <div className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-2">Saved reports</div>
           <ul className="space-y-1">
             {saved.map((d) => (
-              <li key={d.id} className="flex items-center justify-between text-sm border-b border-[var(--ink)]/10 py-2">
-                <span>{d.name} <span className="text-[var(--ink)]/40 text-[12px] capitalize">· {d.entity}</span></span>
+              <li key={d.id} className="flex items-center justify-between text-sm border-b border-[color-mix(in_srgb,var(--ink)_10%,transparent)] py-2">
+                <span>{d.name} <span className="text-[color-mix(in_srgb,var(--ink)_40%,transparent)] text-[14px] capitalize">· {d.entity}</span></span>
                 <span className="flex gap-3">
-                  <button onClick={() => loadDefinition(d)} className="text-[11px] tracking-[0.15em] uppercase text-[var(--terra)]">Load</button>
-                  <button onClick={() => removeDefinition(d.id)} className="text-[11px] tracking-[0.15em] uppercase text-[var(--ink)]/40">Delete</button>
+                  <button onClick={() => loadDefinition(d)} className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)]">Load</button>
+                  <button onClick={() => removeDefinition(d.id)} className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_40%,transparent)]">Delete</button>
                 </span>
               </li>
             ))}
@@ -3202,20 +4071,20 @@ function ReportBuilderSection() {
       )}
 
       {!!resultColumns.length && (
-        <div className="border border-[var(--ink)]/20 overflow-x-auto">
-          <table className="w-full text-[13px]">
+        <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] overflow-x-auto">
+          <table className="w-full text-[15px]">
             <thead>
-              <tr className="bg-[var(--ink)] text-[var(--cream)] text-left text-[10px] tracking-[0.2em] uppercase">
+              <tr className="bg-[var(--ink)] text-[var(--cream)] text-left text-[12px] tracking-[0.2em] uppercase">
                 {resultColumns.map((c) => <th key={c} className="px-4 py-3 font-normal whitespace-nowrap">{resultDef?.columns.find((x) => x.key === c)?.label || c}</th>)}
               </tr>
             </thead>
             <tbody>
               {rows.map((r, i) => (
-                <tr key={i} className="border-t border-[var(--ink)]/10">
+                <tr key={i} className="border-t border-[color-mix(in_srgb,var(--ink)_10%,transparent)]">
                   {resultColumns.map((c) => <td key={c} className="px-4 py-3 whitespace-nowrap">{String(r[c] ?? '—')}</td>)}
                 </tr>
               ))}
-              {!rows.length && <tr><td colSpan={resultColumns.length} className="px-4 py-10 text-center text-[var(--ink)]/50">No rows matched.</td></tr>}
+              {!rows.length && <tr><td colSpan={resultColumns.length} className="px-4 py-10 text-center text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">No rows matched.</td></tr>}
             </tbody>
           </table>
         </div>
@@ -3227,9 +4096,87 @@ function ReportBuilderSection() {
 function SecurityTab() {
   return (
     <div className="space-y-14">
+      <ScheduledJobsSection />
       <TwoFactorSection />
       <AuditLogSection />
     </div>
+  )
+}
+
+// Background jobs used to depend on cron lines nobody had set up — the
+// nurture sequence had sent 0 emails and nothing showed it. This makes
+// "did it actually run, and did it work" visible at a glance.
+const CRON_LABEL: Record<string, string> = {
+  '*/15 * * * *': 'Every 15 minutes',
+  '5 * * * *': 'Hourly',
+  '0 9 * * *': 'Daily, 9:00 IST',
+}
+
+function ScheduledJobsSection() {
+  const [jobs, setJobs] = useState<ScheduledJob[]>([])
+  const [loading, setLoading] = useState(true)
+  const [running, setRunning] = useState<string | null>(null)
+  const [err, setErr] = useState('')
+
+  async function load() {
+    setJobs(await fetchJobs())
+    setLoading(false)
+  }
+  useEffect(() => { load() }, [])
+
+  async function runNow(name: string) {
+    setRunning(name); setErr('')
+    const res = await runJobNow(name)
+    if (!res.ok) setErr(res.error || 'The job failed — see its last run below.')
+    await load()
+    setRunning(null)
+  }
+
+  const fmt = (d: string) => new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  const tone = (s?: string) => s === 'ok' ? 'text-[var(--sage)]' : s === 'error' ? 'text-[var(--terra)]' : 'text-[color-mix(in_srgb,var(--ink)_50%,transparent)]'
+
+  return (
+    <section>
+      <h2 className="font-display text-xl mb-1">Scheduled jobs</h2>
+      <p className="text-[14px] text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-6">
+        Background work the platform runs on its own. If a job shows an error or hasn't run when it should have, it isn't happening.
+      </p>
+      {err && <p className="text-[var(--terra)] text-sm mb-4">{err}</p>}
+      {loading ? (
+        <p className="text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">Loading…</p>
+      ) : (
+        <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] divide-y divide-[color-mix(in_srgb,var(--ink)_12%,transparent)]">
+          {jobs.map((j) => (
+            <div key={j.name} className="p-5 grid md:grid-cols-[1fr_auto] gap-4 items-start">
+              <div>
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-1">
+                  <span className="font-display text-lg">{j.label}</span>
+                  <span className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">
+                    {CRON_LABEL[j.schedule] || j.schedule}{!j.enabled && ' · disabled on this server'}
+                  </span>
+                </div>
+                <p className="text-[14px] text-[color-mix(in_srgb,var(--ink)_60%,transparent)] mb-2">{j.description}</p>
+                {j.last_run ? (
+                  <p className="text-[14px]">
+                    <span className={`uppercase tracking-[0.1em] text-[12px] ${tone(j.last_run.status)}`}>● {j.last_run.status}</span>
+                    <span className="text-[color-mix(in_srgb,var(--ink)_60%,transparent)]"> · {fmt(j.last_run.started_at)}{j.last_run.trigger === 'manual' ? ' (run manually)' : ''}</span>
+                    {j.last_run.detail && <span className="text-[color-mix(in_srgb,var(--ink)_60%,transparent)]"> — {j.last_run.detail}</span>}
+                  </p>
+                ) : (
+                  <p className="text-[14px] text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">Hasn't run yet.</p>
+                )}
+              </div>
+              <button
+                onClick={() => runNow(j.name)} disabled={running !== null}
+                className="min-h-11 px-5 py-2.5 border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] text-[12px] tracking-[0.15em] uppercase hover:border-[var(--ink)] disabled:opacity-40 whitespace-nowrap"
+              >
+                {running === j.name ? 'Running…' : 'Run now'}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -3276,20 +4223,20 @@ function TwoFactorSection() {
   return (
     <section>
       <h2 className="font-display text-xl mb-1">Two-factor authentication</h2>
-      <p className="text-[12px] text-[var(--ink)]/50 mb-6">Protects your own sign-in with a code from an authenticator app — Google Authenticator, Authy, 1Password…</p>
+      <p className="text-[14px] text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-6">Protects your own sign-in with a code from an authenticator app — Google Authenticator, Authy, 1Password…</p>
 
       {enabled === null ? (
-        <p className="text-sm text-[var(--ink)]/50">Loading…</p>
+        <p className="text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">Loading…</p>
       ) : backupCodes ? (
-        <div className="border border-[var(--sage)]/50 p-6 max-w-md space-y-3">
+        <div className="border border-[color-mix(in_srgb,var(--sage)_50%,transparent)] p-6 max-w-md space-y-3">
           <p className="text-sm">Two-factor authentication is now enabled. Save these one-time backup codes somewhere safe — each works once if you lose access to your authenticator app.</p>
           <div className="grid grid-cols-2 gap-2 font-mono text-sm bg-[var(--cream-2)] p-4">
             {backupCodes.map((c) => <span key={c}>{c}</span>)}
           </div>
-          <button onClick={() => setBackupCodes(null)} className="text-[11px] tracking-[0.15em] uppercase text-[var(--terra)]">Done</button>
+          <button onClick={() => setBackupCodes(null)} className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)]">Done</button>
         </div>
       ) : enabled ? (
-        <div className="border border-[var(--ink)]/20 p-6 max-w-md space-y-4">
+        <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-6 max-w-md space-y-4">
           <p className="text-sm text-[var(--sage)]">✓ Two-factor authentication is enabled on your account.</p>
           <Field label="Enter a current code to disable">
             <input value={disableCode} onChange={(e) => setDisableCode(e.target.value)} className={inputCls} placeholder="000000" />
@@ -3297,16 +4244,16 @@ function TwoFactorSection() {
           {err && <p className="text-[var(--terra)] text-sm">{err}</p>}
           <button
             onClick={disable} disabled={busy || !disableCode.trim()}
-            className="px-5 py-2.5 border border-[var(--terra)]/50 text-[var(--terra)] text-[11px] tracking-[0.15em] uppercase disabled:opacity-40"
+            className="px-5 py-2.5 border border-[color-mix(in_srgb,var(--terra)_50%,transparent)] text-[var(--terra)] text-[12px] tracking-[0.15em] uppercase disabled:opacity-40"
           >
             Disable 2FA
           </button>
         </div>
       ) : setup ? (
-        <div className="border border-[var(--ink)]/20 p-6 max-w-md space-y-4">
+        <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-6 max-w-md space-y-4">
           <p className="text-sm">Scan this QR code with your authenticator app, then enter the 6-digit code it generates.</p>
-          <img src={setup.qr_data_url} alt="Two-factor authentication QR code" className="w-40 h-40 border border-[var(--ink)]/10" />
-          <p className="text-[11px] text-[var(--ink)]/50 font-mono break-all">Can't scan? Enter manually: {setup.secret}</p>
+          <img src={setup.qr_data_url} alt="Two-factor authentication QR code" className="w-40 h-40 border border-[color-mix(in_srgb,var(--ink)_10%,transparent)]" />
+          <p className="text-[14px] text-[color-mix(in_srgb,var(--ink)_50%,transparent)] font-mono break-all">Can't scan? Enter manually: {setup.secret}</p>
           <Field label="6-digit code">
             <input value={code} onChange={(e) => setCode(e.target.value)} className={inputCls} placeholder="000000" />
           </Field>
@@ -3314,15 +4261,15 @@ function TwoFactorSection() {
           <div className="flex gap-3">
             <button
               onClick={confirm} disabled={busy || !code.trim()}
-              className="px-5 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.15em] uppercase disabled:opacity-40"
+              className="px-5 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.15em] uppercase disabled:opacity-40"
             >
               Confirm & enable
             </button>
-            <button onClick={() => { setSetup(null); setErr('') }} className="text-[11px] tracking-[0.15em] uppercase text-[var(--ink)]/50">Cancel</button>
+            <button onClick={() => { setSetup(null); setErr('') }} className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">Cancel</button>
           </div>
         </div>
       ) : (
-        <button onClick={startSetup} disabled={busy} className="px-5 py-2.5 bg-white text-black font-bold text-[11px] tracking-[0.15em] uppercase disabled:opacity-40">
+        <button onClick={startSetup} disabled={busy} className="px-5 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.15em] uppercase disabled:opacity-40">
           Enable two-factor authentication
         </button>
       )}
@@ -3346,7 +4293,7 @@ function AuditLogSection() {
   return (
     <section>
       <h2 className="font-display text-xl mb-1">Admin action audit log</h2>
-      <p className="text-[12px] text-[var(--ink)]/50 mb-6">Every mutating action taken by an admin or staff member, most recent first.</p>
+      <p className="text-[14px] text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-6">Every mutating action taken by an admin or staff member, most recent first.</p>
 
       <div className="flex gap-2 mb-4">
         <input
@@ -3355,31 +4302,31 @@ function AuditLogSection() {
           onKeyDown={(e) => e.key === 'Enter' && load(actorFilter)}
           className={`${inputCls} max-w-xs`}
         />
-        <button onClick={() => load(actorFilter)} className="px-4 py-2.5 border border-[var(--ink)]/30 text-[11px] tracking-[0.15em] uppercase">Filter</button>
+        <button onClick={() => load(actorFilter)} className="px-4 py-2.5 border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] text-[12px] tracking-[0.15em] uppercase">Filter</button>
       </div>
 
       {loading ? (
-        <p className="text-sm text-[var(--ink)]/50">Loading…</p>
+        <p className="text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">Loading…</p>
       ) : (
-        <div className="border border-[var(--ink)]/20 overflow-x-auto">
-          <table className="w-full text-[13px]">
+        <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] overflow-x-auto">
+          <table className="w-full text-[15px]">
             <thead>
-              <tr className="bg-[var(--ink)] text-[var(--cream)] text-left text-[10px] tracking-[0.2em] uppercase">
+              <tr className="bg-[var(--ink)] text-[var(--cream)] text-left text-[12px] tracking-[0.2em] uppercase">
                 {['When', 'Actor', 'Role', 'Method', 'Path', 'Status'].map((h) => <th key={h} className="px-4 py-3 font-normal">{h}</th>)}
               </tr>
             </thead>
             <tbody>
               {entries.map((e) => (
-                <tr key={e.id} className="border-t border-[var(--ink)]/10">
-                  <td className="px-4 py-3 text-[var(--ink)]/60 whitespace-nowrap">{new Date(e.created_at).toLocaleString('en-IN')}</td>
+                <tr key={e.id} className="border-t border-[color-mix(in_srgb,var(--ink)_10%,transparent)]">
+                  <td className="px-4 py-3 text-[color-mix(in_srgb,var(--ink)_60%,transparent)] whitespace-nowrap">{new Date(e.created_at).toLocaleString('en-IN')}</td>
                   <td className="px-4 py-3 font-medium">{e.actor_name || e.actor_email}</td>
-                  <td className="px-4 py-3 text-[var(--ink)]/50 capitalize">{e.actor_role}</td>
+                  <td className="px-4 py-3 text-[color-mix(in_srgb,var(--ink)_50%,transparent)] capitalize">{e.actor_role}</td>
                   <td className="px-4 py-3 tabular-nums">{e.method}</td>
-                  <td className="px-4 py-3 font-mono text-[12px]">{e.path}</td>
-                  <td className={`px-4 py-3 tabular-nums ${e.status_code >= 400 ? 'text-[var(--terra)]' : 'text-[var(--ink)]/70'}`}>{e.status_code}</td>
+                  <td className="px-4 py-3 font-mono text-[14px]">{e.path}</td>
+                  <td className={`px-4 py-3 tabular-nums ${e.status_code >= 400 ? 'text-[var(--terra)]' : 'text-[color-mix(in_srgb,var(--ink)_70%,transparent)]'}`}>{e.status_code}</td>
                 </tr>
               ))}
-              {!entries.length && <tr><td colSpan={6} className="px-4 py-10 text-center text-[var(--ink)]/50">No actions logged yet.</td></tr>}
+              {!entries.length && <tr><td colSpan={6} className="px-4 py-10 text-center text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">No actions logged yet.</td></tr>}
             </tbody>
           </table>
         </div>
