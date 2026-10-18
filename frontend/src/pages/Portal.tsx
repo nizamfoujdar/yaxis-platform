@@ -42,6 +42,9 @@ function AuthGate({ onDone }: { onDone: () => void }) {
         <input className={`${inputCls} mb-4`} placeholder="Password" type="password" value={form.password}
           onChange={(e) => setForm({ ...form, password: e.target.value })}
           onKeyDown={(e) => e.key === 'Enter' && submit()} />
+        {mode === 'login' && (
+          <Link to="/reset-password" state={{ email: form.email }} className="block -mt-2 mb-4 text-right text-xs text-[var(--terra)] underline">Forgot password?</Link>
+        )}
         {mode === 'signup' && (
           <div className="grid grid-cols-2 gap-3 mb-4">
             <input className={inputCls} placeholder="Phone (optional)" value={form.phone}

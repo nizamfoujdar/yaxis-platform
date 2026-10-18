@@ -81,6 +81,26 @@ export const trackingLimiter = make({
   message: 'Too many requests. Try again in {mins}.',
 })
 
+// Password reset requests. Per IP, and per target email so nobody can flood
+// one person's inbox with reset emails from many IPs.
+export const resetRequestPerIpLimiter = make({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  message: 'Too many reset requests. Try again in {mins}.',
+})
+export const resetRequestPerEmailLimiter = make({
+  windowMs: 60 * 60 * 1000,
+  limit: 3,
+  keyGenerator: (req) => `reset:${String(req.body?.email || '').trim().toLowerCase() || ipKeyGenerator(req.ip)}`,
+  message: 'A reset email was already sent recently. Check your inbox (and spam), or try again in {mins}.',
+})
+// Setting the new password (tokens are unguessable; this just caps noise).
+export const resetSubmitLimiter = make({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  message: 'Too many attempts. Try again in {mins}.',
+})
+
 // Document uploads (portal KYC/PoA and admin): each is up to 10 MB and is
 // processed server-side, so cap the volume one IP can push.
 export const uploadLimiter = make({

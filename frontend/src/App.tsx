@@ -16,6 +16,7 @@ import RepatriationGuide from './pages/RepatriationGuide'
 import AdvisorPage from './pages/AdvisorPage'
 import GuidesIndex from './pages/GuidesIndex'
 import GuideArticle from './pages/GuideArticle'
+import ResetPassword from './pages/ResetPassword'
 import CountryGuidePage from './pages/CountryGuidePage'
 import ReviewsPage from './pages/ReviewsPage'
 import LoanMarketplacePage from './pages/LoanMarketplacePage'
@@ -35,7 +36,10 @@ function ScrollToTop() {
   useEffect(() => {
     captureReferralFromUrl()
     if (hash) {
-      document.querySelector(hash)?.scrollIntoView({ behavior: 'smooth' })
+      // Only element ids — other fragments (e.g. a reset link's #token=…) aren't selectors.
+      let id = hash.slice(1)
+      try { id = decodeURIComponent(id) } catch { /* malformed — use as-is */ }
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
     } else {
       window.scrollTo(0, 0)
     }
@@ -199,6 +203,7 @@ function Shell() {
         <Route path="/partner-portal" element={<PartnerPortal />} />
         <Route path="/legal/terms" element={<TermsOfService />} />
         <Route path="/legal/privacy" element={<PrivacyPolicy />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
       </Routes>
 
       {pathname !== '/admin' && pathname !== '/developer-portal' && pathname !== '/partner-portal' && !pathname.startsWith('/portal') &&

@@ -655,6 +655,27 @@ export async function clientSignup(payload: { email: string; password: string; f
   } catch { return { ok: false, error: 'Network error' } }
 }
 
+// ---------- password reset (all account types) ----------
+
+async function publicPost(path: string, body: unknown): Promise<any> {
+  try {
+    const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    return await res.json()
+  } catch { return { ok: false, error: 'Network error — check your connection and try again.' } }
+}
+
+export function requestPasswordReset(email: string): Promise<{ ok: boolean; message?: string; error?: string }> {
+  return publicPost('/api/auth/password/forgot', { email })
+}
+
+export function checkPasswordResetToken(token: string): Promise<{ ok: boolean; valid?: boolean; error?: string }> {
+  return publicPost('/api/auth/password/reset/check', { token })
+}
+
+export function resetPassword(token: string, password: string): Promise<{ ok: boolean; sign_in?: string; error?: string }> {
+  return publicPost('/api/auth/password/reset', { token, password })
+}
+
 export function clientLogout() {
   localStorage.removeItem('yaxis_client_token')
   localStorage.removeItem('yaxis_client_name')

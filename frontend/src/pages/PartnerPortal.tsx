@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   getPartnerToken, partnerLogin, partnerSignup, partnerLogout,
   fetchMyPartnerProfile, fetchMyPartnerLeads, fetchMyPartnerAllocations, fetchMyPartnerCommissions,
@@ -40,6 +41,9 @@ function AuthGate({ onDone }: { onDone: () => void }) {
         <input className={`${inputCls} mb-4`} placeholder="Password" type="password" value={form.password}
           onChange={(e) => setForm({ ...form, password: e.target.value })}
           onKeyDown={(e) => e.key === 'Enter' && submit()} />
+        {mode === 'login' && (
+          <Link to="/reset-password" state={{ email: form.email }} className="block -mt-2 mb-4 text-right text-xs text-[var(--terra)] underline">Forgot password?</Link>
+        )}
         {err && <p className="text-[var(--terra)] text-xs mb-4">{err}</p>}
         <button onClick={submit} disabled={busy}
           className="w-full py-3.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.25em] uppercase disabled:opacity-50 mb-4">

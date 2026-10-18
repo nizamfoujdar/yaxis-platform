@@ -1,7 +1,10 @@
 import { Router } from 'express'
 import bcrypt from 'bcryptjs'
+import { createHash, randomBytes } from 'crypto'
 import { q } from '../db/pool.js'
-import { signToken, requireAuth, signPending2FA, verifyPending2FA } from '../middleware/auth.js'
+import { signToken, requireAuth, signPending2FA, verifyPending2FA, forgetTokenVersion } from '../middleware/auth.js'
+import { sendEmail } from '../lib/mailer.js'
+import { resetRequestPerIpLimiter, resetRequestPerEmailLimiter, resetSubmitLimiter } from '../middleware/rateLimit.js'
 import { newSecret, otpauthUri, qrDataUrl, verifyTotp, generateBackupCodes } from '../lib/totp.js'
 import { ssoConfiguredProviders, isProviderConfigured, SSO_PROVIDERS } from '../lib/sso.js'
 
@@ -23,7 +26,7 @@ router.post('/login', async (req, res, next) => {
       return res.status(400).json({ ok: false, error: 'email and password are required' })
     }
     const { rows } = await q(
-      'SELECT id, email, full_name, role, password_hash, totp_enabled FROM users WHERE email = $1', [email.toLowerCase()])
+      'SELECT id, email, full_name, role, password_hash, totp_enabled, token_version FROM users WHERE email = $1', [email.toLowerCase()])
     const user = rows[0]
     if (!user || !user.password_hash || !(await bcrypt.compare(password, user.password_hash))) {
       return res.status(401).json({ ok: false, error: 'Invalid email or password' })
@@ -44,7 +47,7 @@ router.post('/2fa/login', async (req, res, next) => {
     try { payload = verifyPending2FA(pending_token) } catch { return res.status(401).json({ ok: false, error: 'Session expired — log in again' }) }
 
     const { rows } = await q(
-      'SELECT id, email, full_name, role, totp_secret, totp_backup_codes FROM users WHERE id = $1', [payload.sub])
+      'SELECT id, email, full_name, role, totp_secret, totp_backup_codes, token_version FROM users WHERE id = $1', [payload.sub])
     const user = rows[0]
     if (!user) return res.status(401).json({ ok: false, error: 'Account not found' })
 
@@ -161,19 +164,140 @@ router.post('/signup', async (req, res, next) => {
       const { rows } = await q(
         `UPDATE users SET password_hash = $1, full_name = $2, phone = COALESCE($3, phone),
                 country = COALESCE($4, country), home_currency = COALESCE($5, home_currency)
-         WHERE id = $6 RETURNING id, email, full_name, role`,
+         WHERE id = $6 RETURNING id, email, full_name, role, token_version`,
         [passwordHash, full_name, phone || null, country || null, home_currency || null, existing.rows[0].id]
       )
       user = rows[0]
     } else {
       const { rows } = await q(
         `INSERT INTO users (email, full_name, phone, country, home_currency, role, password_hash)
-         VALUES ($1,$2,$3,$4,$5,'buyer',$6) RETURNING id, email, full_name, role`,
+         VALUES ($1,$2,$3,$4,$5,'buyer',$6) RETURNING id, email, full_name, role, token_version`,
         [normalizedEmail, full_name, phone || null, country || null, home_currency || 'USD', passwordHash]
       )
       user = rows[0]
     }
     res.status(201).json({ ok: true, token: signToken(user), user: { email: user.email, name: user.full_name, role: user.role } })
+  } catch (e) { next(e) }
+})
+
+// ---------- password reset ----------
+//
+// Forgot → email a single-use link (30 min) → set a new password. The request
+// endpoint answers identically whether or not the email has an account, and
+// does the lookup and email after responding, so neither the reply nor its
+// timing reveals who is registered. Only a SHA-256 hash of each token is
+// stored. A successful reset bumps token_version, signing out every existing
+// session; 2FA, if enabled, stays enabled.
+const RESET_TTL_MINUTES = 30
+const APP_URL = process.env.APP_URL || 'http://localhost:5173'
+const hashToken = (t) => createHash('sha256').update(t).digest('hex')
+
+// Where this person signs in. Developer and partner accounts are ordinary
+// users linked to a developers / partners row, not separate roles.
+async function signInPathFor(user) {
+  if (user.role === 'admin' || user.role === 'staff') return '/admin'
+  const { rows } = await q(
+    `SELECT EXISTS (SELECT 1 FROM developers WHERE owner_user_id = $1) AS developer,
+            EXISTS (SELECT 1 FROM partners WHERE owner_user_id = $1) AS partner`, [user.id])
+  return rows[0].developer ? '/developer-portal' : rows[0].partner ? '/partner-portal' : '/portal'
+}
+
+// bcrypt only uses the first 72 bytes; refuse longer rather than silently truncate.
+function passwordProblem(password) {
+  if (typeof password !== 'string' || password.length < 8) return 'Password must be at least 8 characters'
+  if (Buffer.byteLength(password, 'utf8') > 72) return 'Password is too long (72 bytes maximum)'
+  return null
+}
+
+const ist = (d) => new Date(d).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+
+async function issueResetLink(email, ip) {
+  const { rows } = await q('SELECT id, email, full_name FROM users WHERE email = $1', [email])
+  const user = rows[0]
+  if (!user) return
+  const token = randomBytes(32).toString('base64url')
+  // One live link at a time: requesting again retires the previous one.
+  await q('UPDATE password_reset_tokens SET used_at = now() WHERE user_id = $1 AND used_at IS NULL', [user.id])
+  await q(
+    `INSERT INTO password_reset_tokens (user_id, token_hash, requested_ip, expires_at)
+     VALUES ($1, $2, $3, now() + make_interval(mins => $4))`,
+    [user.id, hashToken(token), ip || null, RESET_TTL_MINUTES])
+  // In the fragment, not the query: browsers never send it to a server, so it
+  // stays out of access logs and Referer headers.
+  const link = `${APP_URL}/reset-password#token=${token}`
+  await sendEmail({
+    to: user.email,
+    subject: 'Reset your Y-AXIS password',
+    text: `Hi ${user.full_name?.split(' ')[0] || 'there'},
+
+Someone (hopefully you) asked to reset the password for your Y-AXIS account. Use this link within ${RESET_TTL_MINUTES} minutes:
+
+${link}
+
+It works once. If you didn't ask for this, ignore this email — your password stays the same.
+
+— Team Y-AXIS Proptech`,
+  })
+}
+
+// POST /api/auth/password/forgot  { email }
+router.post('/password/forgot', resetRequestPerIpLimiter, resetRequestPerEmailLimiter, (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ ok: false, error: 'Enter a valid email address' })
+  res.json({ ok: true, message: `If an account exists for ${email}, we've sent a link to reset the password. It expires in ${RESET_TTL_MINUTES} minutes.` })
+  issueResetLink(email, req.ip).catch((e) => console.error('[auth] password reset email failed:', e.message))
+})
+
+async function findLiveToken(token) {
+  if (typeof token !== 'string' || token.length < 20) return null
+  const { rows } = await q(
+    `SELECT id FROM password_reset_tokens WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()`, [hashToken(token)])
+  return rows[0] || null
+}
+
+const DEAD_LINK = 'This reset link has expired or was already used. Request a new one.'
+
+// POST /api/auth/password/reset/check  { token } — lets the page say "expired" before the user types
+router.post('/password/reset/check', resetSubmitLimiter, async (req, res, next) => {
+  try {
+    const live = await findLiveToken(req.body?.token)
+    res.json(live ? { ok: true, valid: true } : { ok: true, valid: false, error: DEAD_LINK })
+  } catch (e) { next(e) }
+})
+
+// POST /api/auth/password/reset  { token, password }
+router.post('/password/reset', resetSubmitLimiter, async (req, res, next) => {
+  try {
+    const { token, password } = req.body || {}
+    const problem = passwordProblem(password)
+    if (problem) return res.status(400).json({ ok: false, error: problem })
+    const passwordHash = await bcrypt.hash(password, 10)
+    // Claim the token atomically so two concurrent submits can't both use it.
+    const claimed = await q(
+      `UPDATE password_reset_tokens SET used_at = now()
+        WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()
+        RETURNING user_id`, [hashToken(String(token || ''))])
+    if (!claimed.rows.length) return res.status(400).json({ ok: false, error: DEAD_LINK })
+    const { rows } = await q(
+      `UPDATE users SET password_hash = $2, token_version = token_version + 1
+        WHERE id = $1 RETURNING id, email, full_name, role`, [claimed.rows[0].user_id, passwordHash])
+    const user = rows[0]
+    await q('UPDATE password_reset_tokens SET used_at = now() WHERE user_id = $1 AND used_at IS NULL', [user.id])
+    forgetTokenVersion(user.id)
+
+    sendEmail({
+      to: user.email,
+      subject: 'Your Y-AXIS password was changed',
+      text: `Hi ${user.full_name?.split(' ')[0] || 'there'},
+
+The password for your Y-AXIS account was changed on ${ist(new Date())} IST, and every device that was signed in has been signed out.
+
+If this wasn't you, reply to this email straight away so we can secure your account.
+
+— Team Y-AXIS Proptech`,
+    }).catch((e) => console.error('[auth] password-changed email failed:', e.message))
+
+    res.json({ ok: true, sign_in: await signInPathFor(user) })
   } catch (e) { next(e) }
 })
 
