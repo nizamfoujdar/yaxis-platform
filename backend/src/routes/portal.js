@@ -1,6 +1,8 @@
 import { Router } from 'express'
 import { q } from '../db/pool.js'
 import { requireAuth } from '../middleware/auth.js'
+import { prepareDocument, putPrivateDocument } from '../lib/privateStorage.js'
+import { documentUpload, issueDocumentLink, DOC_PUBLIC_COLS } from '../lib/documentAccess.js'
 import { scanAgreement } from '../lib/agreementScanner.js'
 import { chargeSubscription, chargeEscrow, chargeInsurancePremium } from '../lib/billing.js'
 import { ESIGN_CONFIGURED } from '../lib/esign.js'
@@ -93,7 +95,7 @@ router.get('/units/:id', async (req, res, next) => {
     const [progress, documents, tenancy, healthSub, healthVisits, exitRequests, agreementReviews, signatureRequests, contracts, nominees, succession, kycSessions, escrowTransactions, utilityAccounts, utilityBills, societyLiaison, societyVotes, insurancePolicies, myReviews, repatriationTransfers, resaleListing] = await Promise.all([
       q(`SELECT DISTINCT ON (stage) stage, pct, note, media, verified_by, created_at
            FROM progress_updates WHERE unit_id = $1 ORDER BY stage, created_at DESC`, [unit.id]),
-      q(`SELECT d.id, d.doc_type, d.file_url, d.verified, d.verified_at, d.status, d.reviewer_note, d.uploaded_at, d.version
+      q(`SELECT ${DOC_PUBLIC_COLS}
            FROM documents d
           WHERE d.unit_id = $1
             AND NOT EXISTS (SELECT 1 FROM documents nxt WHERE nxt.previous_version_id = d.id)
@@ -581,26 +583,45 @@ router.post('/units/:id/maintenance', async (req, res, next) => {
   } catch (e) { next(e) }
 })
 
-// POST /api/portal/units/:id/documents  { doc_type: 'kyc' | 'poa', file_url }
+// POST /api/portal/units/:id/documents  multipart: file + doc_type ('kyc' | 'poa')
 // The remote submission channel for the KYC/PoA workflow tracker — the buyer
-// uploads from wherever they are, it lands as 'submitted', and an admin moves
-// it through review from the Client Portal admin tab.
-router.post('/units/:id/documents', async (req, res, next) => {
+// uploads from wherever they are into private storage, it lands as
+// 'submitted', and an admin moves it through review from the Client Portal
+// admin tab. Links to files hosted elsewhere are no longer accepted.
+router.post('/units/:id/documents', documentUpload, async (req, res, next) => {
   try {
     const unit = await getOwnedUnit(req.params.id, req.user.sub)
     if (!unit) return res.status(404).json({ ok: false, error: 'Property not found' })
-    const { doc_type, file_url } = req.body || {}
+    const { doc_type } = req.body || {}
     if (!['kyc', 'poa'].includes(doc_type)) {
       return res.status(400).json({ ok: false, error: "doc_type must be 'kyc' or 'poa'" })
     }
-    if (!file_url) return res.status(400).json({ ok: false, error: 'file_url is required' })
+    if (!req.file) return res.status(400).json({ ok: false, error: 'Choose a file to upload' })
+    let prepared
+    try { prepared = await prepareDocument({ buffer: req.file.buffer, originalName: req.file.originalname }) }
+    catch (e) { return res.status(400).json({ ok: false, error: e.message }) }
+    const key = await putPrivateDocument({ prepared, unitId: unit.id })
     const { rows } = await q(
-      `INSERT INTO documents (unit_id, project_id, doc_type, file_url, status)
-       VALUES ($1,$2,$3,$4,'submitted')
-       RETURNING id, doc_type, file_url, verified, verified_at, status, reviewer_note, uploaded_at`,
-      [unit.id, unit.project_id, doc_type, file_url]
+      `INSERT INTO documents (unit_id, project_id, doc_type, status, storage_key, file_name, mime_type, size_bytes, sha256, uploaded_by)
+       VALUES ($1,$2,$3,'submitted',$4,$5,$6,$7,$8,$9)
+       RETURNING id, doc_type, file_url, verified, verified_at, status, reviewer_note, uploaded_at, version,
+                 file_name, mime_type, size_bytes, true AS has_file`,
+      [unit.id, unit.project_id, doc_type, key, prepared.fileName, prepared.mimeType, prepared.sizeBytes, prepared.sha256, req.user.sub]
     )
     res.status(201).json({ ok: true, document: rows[0] })
+  } catch (e) { next(e) }
+})
+
+// GET /api/portal/documents/:id/link — a short-lived link to open one of the
+// signed-in owner's documents (logged). Someone else's document is a 404.
+router.get('/documents/:id/link', async (req, res, next) => {
+  try {
+    const { rows } = await q(
+      `SELECT d.id, d.file_url, d.storage_key, d.file_name, d.mime_type
+         FROM documents d JOIN units un ON un.id = d.unit_id
+        WHERE d.id = $1 AND un.owner_id = $2`, [req.params.id, req.user.sub])
+    if (!rows.length) return res.status(404).json({ ok: false, error: 'Document not found' })
+    res.json({ ok: true, ...(await issueDocumentLink(rows[0], req)) })
   } catch (e) { next(e) }
 })
 

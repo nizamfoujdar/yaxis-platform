@@ -7,7 +7,7 @@ import {
   createProject, updateProject, fetchDevelopers, createDeveloper,
   fetchPartners, createPartner, setPartnerActive,
   fetchUnits, createUnit, postProgressUpdate, createDocument, createTenancy,
-  fetchDocuments, setDocumentStatus, fetchAllocations, createAllocation, updateAllocationClaimed,
+  fetchDocuments, setDocumentStatus, openDocument, getDocumentLink, fetchDocumentAccessLog, DOCUMENT_ACCEPT, DOCUMENT_MAX_BYTES, fetchAllocations, createAllocation, updateAllocationClaimed,
   fetchHealthVisits, scheduleHealthVisit, updateHealthVisit, fetchExitRequestsAdmin, updateExitRequestStatus,
   fetchSubscriptionsAdmin,
   fetchStaff, createStaff, assignLead, autoAssignLeads, fetchLeadActivities, addLeadActivity,
@@ -2302,10 +2302,46 @@ const KYC_SESSION_ACTIONS: Record<string, { next: KycSessionStatus; label: strin
   rejected: [{ next: 'scheduled', label: 'Reschedule' }],
 }
 
+// Only public references may be saved as a link; identity and title
+// documents must be uploaded into private storage (enforced server-side too).
+const LINKABLE_DOC_TYPES = new Set(['approval'])
+
+// Opens a document via a short-lived link (logged), with its access history on demand.
+function AdminDocLink({ doc, children }: { doc: AdminDocument; children: React.ReactNode }) {
+  const [err, setErr] = useState('')
+  const [log, setLog] = useState<Awaited<ReturnType<typeof fetchDocumentAccessLog>> | null>(null)
+  async function toggleLog() {
+    if (log) { setLog(null); return }
+    setLog(await fetchDocumentAccessLog(doc.id))
+  }
+  return (
+    <span>
+      <button type="button" onClick={async () => setErr((await openDocument(() => getDocumentLink(doc.id))) || '')} className="text-left hover:text-[var(--terra)] underline-offset-2 hover:underline">
+        {children}
+      </button>
+      {doc.has_file && (
+        <button type="button" onClick={toggleLog} className="ml-2 text-[12px] text-[color-mix(in_srgb,var(--ink)_50%,transparent)] hover:underline">
+          {log ? 'Hide access' : 'Who opened it'}
+        </button>
+      )}
+      {err && <span className="block text-[13px] text-[var(--terra)]">{err}</span>}
+      {log && (
+        <span className="block mt-1 text-[12px] text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">
+          {log.length ? log.slice(0, 8).map((e, i) => (
+            <span key={i} className="block">{new Date(e.accessed_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · {e.full_name || e.email || 'Unknown'} ({e.role === 'admin' || e.role === 'staff' ? e.role : 'owner'})</span>
+          )) : 'Not opened yet.'}
+        </span>
+      )}
+    </span>
+  )
+}
+
 function UnitManagePanel({ unit, onClose }: { unit: AdminUnit; onClose: () => void }) {
   const [progressForm, setProgressForm] = useState({ stage: 'foundation', pct: '', note: '', verified_by: '' })
   const [mediaItems, setMediaItems] = useState<{ type: 'photo' | 'drone' | 'report'; url: string; geotag: string }[]>([])
   const [docForm, setDocForm] = useState({ doc_type: 'title_deed', file_url: '', verified: false })
+  const [docFile, setDocFile] = useState<File | null>(null)
+  const [docInputKey, setDocInputKey] = useState(0)
   const [tenancyForm, setTenancyForm] = useState({ tenant_name: '', rent_inr: '', lease_start: '', lease_end: '' })
   const [status, setStatus] = useState('')
   const [kycDocs, setKycDocs] = useState<AdminDocument[]>([])
@@ -2532,10 +2568,16 @@ function UnitManagePanel({ unit, onClose }: { unit: AdminUnit; onClose: () => vo
   }
 
   async function submitDocument() {
-    if (!docForm.file_url.trim()) { setStatus('Enter a document URL.'); return }
-    const res = await createDocument({ unit_id: unit.id, doc_type: docForm.doc_type, file_url: docForm.file_url.trim(), verified: docForm.verified })
+    const linkAllowed = LINKABLE_DOC_TYPES.has(docForm.doc_type)
+    if (!docFile && !(linkAllowed && docForm.file_url.trim())) { setStatus(linkAllowed ? 'Choose a file or enter an https:// link.' : 'Choose a file to upload.'); return }
+    if (docFile && docFile.size > DOCUMENT_MAX_BYTES) { setStatus('Files can be up to 10 MB.'); return }
+    setStatus('Uploading…')
+    const res = await createDocument({
+      unit_id: unit.id, doc_type: docForm.doc_type, verified: docForm.verified,
+      ...(docFile ? { file: docFile } : { file_url: docForm.file_url.trim() }),
+    })
     setStatus(res.ok ? 'Document added — buyer notified by email.' : (res.error || 'Could not add document.'))
-    if (res.ok) { setDocForm({ doc_type: 'title_deed', file_url: '', verified: false }); loadKycDocs() }
+    if (res.ok) { setDocForm({ doc_type: 'title_deed', file_url: '', verified: false }); setDocFile(null); setDocInputKey((k) => k + 1); loadKycDocs() }
   }
 
   async function submitTenancy() {
@@ -2613,7 +2655,12 @@ function UnitManagePanel({ unit, onClose }: { unit: AdminUnit; onClose: () => vo
             <select value={docForm.doc_type} onChange={(e) => setDocForm({ ...docForm, doc_type: e.target.value })} className={inputCls}>
               {DOC_TYPE_OPTIONS.map((d) => <option key={d} value={d}>{DOC_TYPE_LABELS[d]}</option>)}
             </select>
-            <input value={docForm.file_url} onChange={(e) => setDocForm({ ...docForm, file_url: e.target.value })} placeholder="Document URL" className={inputCls} />
+            <input key={docInputKey} type="file" accept={DOCUMENT_ACCEPT} onChange={(e) => setDocFile(e.target.files?.[0] || null)} aria-label="Document file"
+              className="block w-full text-sm file:mr-3 file:px-3 file:py-2 file:border file:border-[color-mix(in_srgb,var(--ink)_30%,transparent)] file:bg-transparent file:text-[12px] file:tracking-[0.15em] file:uppercase" />
+            {LINKABLE_DOC_TYPES.has(docForm.doc_type) && !docFile && (
+              <input value={docForm.file_url} onChange={(e) => setDocForm({ ...docForm, file_url: e.target.value })} placeholder="…or a public https:// link" className={inputCls} />
+            )}
+            <p className="text-[13px] text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">PDF, JPG or PNG up to 10 MB, stored privately.</p>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={docForm.verified} onChange={(e) => setDocForm({ ...docForm, verified: e.target.checked })} />
               Mark as verified
@@ -2641,9 +2688,7 @@ function UnitManagePanel({ unit, onClose }: { unit: AdminUnit; onClose: () => vo
             {kycDocs.map((d) => (
               <div key={d.id} className="py-3 flex items-center justify-between gap-4 text-sm">
                 <div>
-                  <a href={d.file_url} target="_blank" rel="noreferrer" className="hover:text-[var(--terra)]">
-                    {DOC_TYPE_LABELS[d.doc_type] || d.doc_type}
-                  </a>
+                  <AdminDocLink doc={d}>{DOC_TYPE_LABELS[d.doc_type] || d.doc_type}</AdminDocLink>
                   <span className="text-[color-mix(in_srgb,var(--ink)_50%,transparent)]"> · {STATUS_LABELS_ADMIN[d.status]}</span>
                   {d.status === 'rejected' && d.reviewer_note && <div className="text-[14px] text-[var(--terra)] mt-0.5">{d.reviewer_note}</div>}
                 </div>
@@ -2735,9 +2780,7 @@ function UnitManagePanel({ unit, onClose }: { unit: AdminUnit; onClose: () => vo
               {unitDocs.map((d) => (
                 <div key={d.id} className="py-2.5 flex items-center justify-between gap-4 text-sm">
                   <div>
-                    <a href={d.file_url} target="_blank" rel="noreferrer" className="hover:text-[var(--terra)]">
-                      {DOC_TYPE_LABELS[d.doc_type] || d.doc_type}{d.version && d.version > 1 ? ` · v${d.version}` : ''}
-                    </a>
+                    <AdminDocLink doc={d}>{DOC_TYPE_LABELS[d.doc_type] || d.doc_type}{d.version && d.version > 1 ? ` · v${d.version}` : ''}</AdminDocLink>
                   </div>
                   {sigSentFor.has(d.id) ? (
                     <span className="text-[14px] text-[var(--sage)] shrink-0">Signature requested</span>

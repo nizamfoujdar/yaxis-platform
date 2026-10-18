@@ -8,6 +8,7 @@ import {
   registerUtilityAccount, setUtilityAutopay, subscribeSocietyLiaison, cancelSocietyLiaison,
   submitSocietyVote, bindInsurancePolicy, submitReview,
   setFundingAccount, logRepatriationTransfer, submitResaleListing, withdrawResaleListing,
+  openDocument, getPortalDocumentLink, DOCUMENT_ACCEPT, DOCUMENT_MAX_BYTES,
   type PortalUnit, type ProgressEntry, type PortalDocument, type Tenancy, type MaintenanceRequest,
   type HealthSubscription, type HealthVisit, type ExitRequest, type ExitRequestType, type AgreementReview,
   type PortalSignatureRequest, type PortalContract, type UnitNominee, type UnitSuccession,
@@ -75,20 +76,39 @@ function ProgressTimeline({ progress }: { progress: ProgressEntry[] }) {
   )
 }
 
+const fileSize = (n?: number | null) => (!n ? '' : n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`)
+
+// Documents open through a link fetched on click that expires in minutes —
+// stored files are never reachable by a permanent URL.
+function OpenDocButton({ doc, className = '', children }: { doc: PortalDocument; className?: string; children: React.ReactNode }) {
+  const [err, setErr] = useState('')
+  return (
+    <>
+      <button type="button" onClick={async () => setErr((await openDocument(() => getPortalDocumentLink(doc.id))) || '')} className={className}>
+        {children}
+      </button>
+      {err && <span className="block text-[13px] text-[var(--terra)]">{err}</span>}
+    </>
+  )
+}
+
 function DocumentVault({ documents }: { documents: PortalDocument[] }) {
   const vaultDocs = documents.filter((d) => d.doc_type !== 'kyc' && d.doc_type !== 'poa')
   return (
     <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-6">
-      <h2 className="font-display text-xl mb-5">Document vault</h2>
+      <h2 className="font-display text-xl mb-1">Document vault</h2>
+      <p className="text-[13px] text-[color-mix(in_srgb,var(--ink)_55%,transparent)] mb-5">Stored privately — only you and the Y-AXIS team can open these.</p>
       {vaultDocs.length ? (
         <div className="divide-y divide-[color-mix(in_srgb,var(--ink)_10%,transparent)]">
           {vaultDocs.map((d) => (
-            <a key={d.id} href={d.file_url} target="_blank" rel="noreferrer" className="flex items-center justify-between py-3 text-sm hover:text-[var(--terra)]">
-              <span>{DOC_LABELS[d.doc_type] || d.doc_type}{d.version && d.version > 1 ? <span className="text-[color-mix(in_srgb,var(--ink)_40%,transparent)]"> · v{d.version}</span> : ''}</span>
-              <span className={`text-[12px] tracking-[0.15em] uppercase px-2 py-1 border ${d.verified ? 'border-[color-mix(in_srgb,var(--sage)_60%,transparent)] text-[var(--sage)]' : 'border-[color-mix(in_srgb,var(--ink)_15%,transparent)] text-[color-mix(in_srgb,var(--ink)_40%,transparent)]'}`}>
-                {d.verified ? 'Verified' : 'Pending'}
-              </span>
-            </a>
+            <div key={d.id} className="py-3 text-sm">
+              <OpenDocButton doc={d} className="w-full flex items-center justify-between gap-3 text-left hover:text-[var(--terra)]">
+                <span>{DOC_LABELS[d.doc_type] || d.doc_type}{d.version && d.version > 1 ? <span className="text-[color-mix(in_srgb,var(--ink)_40%,transparent)]"> · v{d.version}</span> : ''}</span>
+                <span className={`shrink-0 text-[12px] tracking-[0.15em] uppercase px-2 py-1 border ${d.verified ? 'border-[color-mix(in_srgb,var(--sage)_60%,transparent)] text-[var(--sage)]' : 'border-[color-mix(in_srgb,var(--ink)_15%,transparent)] text-[color-mix(in_srgb,var(--ink)_40%,transparent)]'}`}>
+                  {d.verified ? 'Verified' : 'Pending'}
+                </span>
+              </OpenDocButton>
+            </div>
           ))}
         </div>
       ) : (
@@ -100,49 +120,70 @@ function DocumentVault({ documents }: { documents: PortalDocument[] }) {
 
 function KycPoaTracker({ unitId, initialDocuments }: { unitId: string; initialDocuments: PortalDocument[] }) {
   const [docs, setDocs] = useState(initialDocuments.filter((d) => d.doc_type === 'kyc' || d.doc_type === 'poa'))
-  const [form, setForm] = useState<{ doc_type: 'kyc' | 'poa'; file_url: string }>({ doc_type: 'kyc', file_url: '' })
+  const [docType, setDocType] = useState<'kyc' | 'poa'>('kyc')
+  const [file, setFile] = useState<File | null>(null)
+  const [inputKey, setInputKey] = useState(0)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
 
+  function choose(f: File | null) {
+    setErr('')
+    if (f && f.size > DOCUMENT_MAX_BYTES) { setErr('Files can be up to 10 MB.'); setFile(null); setInputKey((k) => k + 1); return }
+    setFile(f)
+  }
+
   async function submit() {
-    if (!form.file_url.trim()) { setErr('Enter a link to your document.'); return }
+    if (!file) { setErr('Choose a file to upload.'); return }
     setBusy(true); setErr('')
-    const res = await submitPortalDocument(unitId, form.doc_type, form.file_url.trim())
+    const res = await submitPortalDocument(unitId, docType, file)
     setBusy(false)
     if (res.ok && res.document) {
       setDocs((d) => [res.document!, ...d])
-      setForm({ doc_type: 'kyc', file_url: '' })
+      setFile(null); setInputKey((k) => k + 1)
     } else {
-      setErr(res.error || 'Could not submit this document.')
+      setErr(res.error || 'Could not upload this document.')
     }
   }
 
+  const fieldCls = 'border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]'
   return (
     <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-6">
       <h2 className="font-display text-xl mb-1">KYC & Power of Attorney</h2>
-      <p className="text-sm text-[color-mix(in_srgb,var(--ink)_55%,transparent)] mb-5">Submit remotely, track review status here — no chasing email replies.</p>
+      <p className="text-sm text-[color-mix(in_srgb,var(--ink)_55%,transparent)] mb-5">Upload from wherever you are and track the review here — no chasing email replies.</p>
 
-      <div className="flex flex-col sm:flex-row gap-3 mb-6">
-        <select value={form.doc_type} onChange={(e) => setForm({ ...form, doc_type: e.target.value as 'kyc' | 'poa' })}
-          className="border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]">
+      <div className="flex flex-col sm:flex-row gap-3 mb-2">
+        <select value={docType} onChange={(e) => setDocType(e.target.value as 'kyc' | 'poa')} aria-label="Document type" className={fieldCls}>
           <option value="kyc">KYC document</option>
           <option value="poa">Power of Attorney</option>
         </select>
-        <input value={form.file_url} onChange={(e) => setForm({ ...form, file_url: e.target.value })}
-          placeholder="Link to your document" className="flex-1 border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]" />
-        <button onClick={submit} disabled={busy} className="px-6 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.2em] uppercase disabled:opacity-40 whitespace-nowrap">
-          {busy ? 'Submitting…' : 'Submit'}
+        <label className={`${fieldCls} flex-1 min-w-0 cursor-pointer flex items-center gap-3 focus-within:border-[var(--ink)]`}>
+          <input key={inputKey} type="file" accept={DOCUMENT_ACCEPT} onChange={(e) => choose(e.target.files?.[0] || null)} className="sr-only" />
+          <span className="shrink-0 text-[12px] tracking-[0.15em] uppercase underline">Choose file</span>
+          <span className="truncate text-[color-mix(in_srgb,var(--ink)_60%,transparent)]">{file ? `${file.name} · ${fileSize(file.size)}` : 'No file chosen'}</span>
+        </label>
+        <button onClick={submit} disabled={busy || !file} className="px-6 py-2.5 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.2em] uppercase disabled:opacity-40 whitespace-nowrap">
+          {busy ? 'Uploading…' : 'Upload'}
         </button>
       </div>
-      {err && <p className="text-[var(--terra)] text-xs mb-4">{err}</p>}
+      <p className="text-[13px] text-[color-mix(in_srgb,var(--ink)_55%,transparent)] mb-5">
+        PDF, JPG or PNG, up to 10 MB. Stored privately: only you and the Y-AXIS team can open it, and location data is removed from photos.
+      </p>
+      {err && <p className="text-[var(--terra)] text-[13px] mb-4" role="alert">{err}</p>}
 
       {docs.length ? (
         <div className="space-y-5">
           {docs.map((d) => (
             <div key={d.id}>
-              <div className="flex items-center justify-between text-sm mb-2">
-                <span>{DOC_LABELS[d.doc_type] || d.doc_type}</span>
-                <span className={`text-[12px] tracking-[0.15em] uppercase ${d.status === 'rejected' ? 'text-[var(--terra)]' : 'text-[color-mix(in_srgb,var(--ink)_50%,transparent)]'}`}>
+              <div className="flex items-center justify-between gap-3 text-sm mb-2">
+                <span className="min-w-0">
+                  {DOC_LABELS[d.doc_type] || d.doc_type}
+                  {(d.has_file || d.file_url) && (
+                    <OpenDocButton doc={d} className="ml-2 text-[13px] underline text-[color-mix(in_srgb,var(--ink)_60%,transparent)] hover:text-[var(--terra)]">
+                      {d.file_name ? `View ${d.file_name}` : 'View'}
+                    </OpenDocButton>
+                  )}
+                </span>
+                <span className={`shrink-0 text-[12px] tracking-[0.15em] uppercase ${d.status === 'rejected' ? 'text-[var(--terra)]' : 'text-[color-mix(in_srgb,var(--ink)_50%,transparent)]'}`}>
                   {STATUS_LABELS[d.status]}
                 </span>
               </div>

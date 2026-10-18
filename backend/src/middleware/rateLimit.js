@@ -81,6 +81,14 @@ export const trackingLimiter = make({
   message: 'Too many requests. Try again in {mins}.',
 })
 
+// Document uploads (portal KYC/PoA and admin): each is up to 10 MB and is
+// processed server-side, so cap the volume one IP can push.
+export const uploadLimiter = make({
+  windowMs: 60 * 60 * 1000,
+  limit: 30,
+  message: 'Too many uploads. Try again in {mins}.',
+})
+
 // Backstop for the whole API. Admin pages fire several requests per view,
 // so this is set well above any real usage.
 export const apiLimiter = make({
