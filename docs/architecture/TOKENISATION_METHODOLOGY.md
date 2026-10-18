@@ -113,16 +113,24 @@ These gaps matter more to the design than the provisions do:
 
 ```mermaid
 flowchart TB
-  P0[Phase 0<br/>Eligibility & rail selection] --> G0{Gate 0<br/>Investment committee}
-  G0 --> P1[Phase 1<br/>Asset due diligence] --> G1{Gate 1<br/>DD sign-off}
-  G1 --> P2[Phase 2<br/>Legal structuring] --> G2{Gate 2<br/>Counsel + trustee}
-  G2 --> P3[Phase 3<br/>Token design] --> G3{Gate 3<br/>Design review}
-  G3 --> P4[Phase 4<br/>Build & assurance] --> G4{Gate 4<br/>Audit + go-live}
-  G4 --> P5[Phase 5<br/>Offering & issuance] --> G5{Gate 5<br/>Allotment approval}
-  G5 --> P6[Phase 6<br/>Lifecycle servicing] --> G6{Gate 6<br/>Exit trigger}
-  G6 --> P7[Phase 7<br/>Exit, redemption & burn] --> G7{Gate 7<br/>Wind-down certified}
-  G0 -. reject .-> X[Declined / re-route<br/>to traditional sale]
-  G1 -. fail .-> X
+  subgraph Prepare
+    direction LR
+    P0["Phase 0 · Eligibility and rail<br/>Gate: investment committee"] --> P1["Phase 1 · Due diligence<br/>Gate: DD sign-off"]
+    P1 --> P2["Phase 2 · Legal structuring<br/>Gate: counsel + trustee"]
+    P2 --> P3["Phase 3 · Token design<br/>Gate: design review"]
+  end
+  subgraph Launch
+    direction LR
+    P4["Phase 4 · Build and assurance<br/>Gate: audit + go-live"] --> P5["Phase 5 · Offering and issuance<br/>Gate: allotment approval"]
+  end
+  subgraph Operate
+    direction LR
+    P6["Phase 6 · Lifecycle servicing<br/>Gate: exit trigger"] --> P7["Phase 7 · Exit and burn<br/>Gate: wind-down certified"]
+  end
+  P3 --> P4
+  P5 --> P6
+  P0 -. reject .-> X["Declined or re-routed<br/>to a traditional sale"]
+  P1 -. fail .-> X
 ```
 
 ### Phase 0 — Eligibility and rail selection
@@ -395,22 +403,15 @@ Build each control once, then map it to every norm it satisfies. Auditors and re
 ## 9. Jurisdiction packs: how the platform complies in many places at once
 
 ```mermaid
-flowchart LR
-  subgraph Packs [Versioned jurisdiction packs]
-    IN[India onshore pack<br/>SEBI SM REIT, PMLA, FEMA]
-    IF[IFSC pack<br/>IFSCA sandbox, USD]
-    AE[UAE pack<br/>DLD / VARA]
-    SG[Singapore pack<br/>SFA, accredited]
-    EU[EU pack<br/>MiFID, DLT PR, GDPR]
-    US[US pack<br/>Reg D / Reg S exclusion]
-  end
-  Packs --> CE[Compliance engine<br/>policy evaluation]
-  CL[Security class config<br/>rail + allowed packs] --> CE
-  INV[Investor profile<br/>residency, category, claims] --> CE
-  CE --> G1[Onboarding gate]
-  CE --> G2[Pre-trade gate]
-  CE --> G3[On-chain modules<br/>generated from pack]
-  CE --> G4[Reporting jobs<br/>per regulator]
+flowchart TB
+  PK["Versioned jurisdiction packs<br/>India onshore · IFSC · UAE<br/>Singapore · EU · US"] --> CE
+  CL["Security class config<br/>rail + allowed packs"] --> CE
+  INV["Investor profile<br/>residency, category, claims"] --> CE
+  CE["Compliance engine<br/>policy evaluation"]
+  CE --> G1["Onboarding gate"]
+  CE --> G2["Pre-trade gate"]
+  CE --> G3["On-chain modules<br/>generated from pack"]
+  CE --> G4["Reporting jobs<br/>per regulator"]
 ```
 
 **What a pack contains:**

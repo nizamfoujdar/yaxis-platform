@@ -1,0 +1,1527 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propstock Tokenisation Methodology</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: ink band masthead, then a sticky contents rail beside one long reading column.
+   Palette follows the Y-AXIS "Heritage Ink & Gold" tokens from frontend/src/index.css. */
+:root {
+  --paper: #f5f0e6; --paper-2: #ece4d4; --ink: #0c1f1a; --muted: #43574f;
+  --gold: #8a6a22; --line: #d6ccb8; --code: #ebe2cf;
+  --band: #0c1f1a; --band-fg: #f5f0e6; --band-gold: #e3c477; --band-muted: #a9bdb3;
+  --f-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --f-body: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #0d1f1a; --paper-2: #132b24; --ink: #ebe4d6; --muted: #a6b6ad;
+  --gold: #e3c477; --line: #26453b; --code: #102620;
+  --band: #071511; --band-fg: #f5f0e6; --band-gold: #e3c477; --band-muted: #9fb3a9; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #0d1f1a; --paper-2: #132b24; --ink: #ebe4d6; --muted: #a6b6ad;
+  --gold: #e3c477; --line: #26453b; --code: #102620;
+  --band: #071511; --band-fg: #f5f0e6; --band-gold: #e3c477; --band-muted: #9fb3a9; color-scheme: dark }
+
+body { background: var(--paper); color: var(--ink); font: 16px/1.65 var(--f-body); }
+.wrap { max-width: 1260px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+.mast { background: var(--band); color: var(--band-fg); }
+.mast .wrap { padding-block: 56px 44px; display: grid; gap: 18px; }
+.eyebrow { font: 500 12px/1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--band-gold); }
+.mast h1 { font: 600 clamp(36px, 6vw, 64px)/1.02 var(--f-display); margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+.mast h1 em { font-style: italic; font-weight: 400; color: var(--band-gold); }
+.lede { max-width: 62ch; font-size: 18px; color: var(--band-fg); margin: 0; opacity: .92; }
+.facts { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 8px 0 0; padding: 18px 0 0; border-top: 1px solid color-mix(in srgb, var(--band-gold) 35%, transparent); list-style: none; }
+.facts li { display: grid; gap: 2px; }
+.facts b { font: 600 22px/1.1 var(--f-display); color: var(--band-gold); font-variant-numeric: tabular-nums; }
+.facts span { font: 500 11px/1.2 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--band-muted); }
+.disclaimer { font-size: 13px; color: var(--band-muted); margin: 0; max-width: 80ch; }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 56px; padding-block: 40px 96px; }
+.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 20px); align-self: start; max-height: calc(100vh - 40px); overflow: auto; font-size: 14px; }
+.toc summary { font: 500 12px/1 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--gold); cursor: pointer; padding: 6px 0 12px; list-style: none; }
+.toc summary::-webkit-details-marker { display: none; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; border-left: 1px solid var(--line); }
+.toc a { display: grid; grid-template-columns: 28px 1fr; padding: 5px 10px; margin-left: -1px; border-left: 2px solid transparent; color: var(--muted); text-decoration: none; line-height: 1.35; }
+.toc a span { font: 500 12px/1.6 var(--f-mono); color: var(--gold); font-variant-numeric: tabular-nums; }
+.toc a:hover, .toc a.on { color: var(--ink); border-left-color: var(--gold); background: var(--paper-2); }
+.toc a:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+main { min-width: 0; }
+main section { padding-top: 36px; margin-top: 36px; border-top: 1px solid var(--line); }
+main section:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+h2 { font: 600 clamp(26px, 3.4vw, 34px)/1.15 var(--f-display); margin: 0 0 18px; text-wrap: balance; display: flex; gap: 14px; align-items: baseline; scroll-margin-top: 20px; }
+h2 .num { font: 500 14px/1 var(--f-mono); color: var(--gold); min-width: 2.2ch; }
+h3 { font: 600 19px/1.3 var(--f-body); margin: 32px 0 10px; text-wrap: balance; }
+p, ul, ol { max-width: 72ch; }
+main p { margin: 0 0 14px; }
+main ul, main ol { padding-left: 22px; margin: 0 0 16px; }
+main li { margin: 4px 0; }
+main li > ul, main li > ol { margin: 4px 0; }
+strong { font-weight: 650; }
+a { color: var(--gold); text-underline-offset: 3px; }
+blockquote { margin: 0 0 16px; padding: 12px 16px; background: var(--paper-2); border-radius: 3px; }
+blockquote p { margin: 0; }
+code { font: 0.86em var(--f-mono); background: var(--code); padding: 1px 5px; border-radius: 3px; overflow-wrap: anywhere; }
+
+.tw { overflow-x: auto; margin: 6px 0 22px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; line-height: 1.5; min-width: 560px; }
+th { text-align: left; font: 600 11px/1.3 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 10px 12px 8px; border-bottom: 1.5px solid var(--ink); vertical-align: bottom; }
+td { padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+td:first-child { font-weight: 550; }
+tr:hover td { background: var(--paper-2); }
+
+.cw { overflow-x: auto; margin: 6px 0 22px; background: var(--code); border-radius: 4px; }
+.cw pre { margin: 0; padding: 16px 18px; }
+.cw code { background: none; padding: 0; font-size: 13px; line-height: 1.6; overflow-wrap: normal; white-space: pre; }
+
+.diagram { margin: 10px 0 26px; padding: 20px; background: var(--paper-2); border: 1px solid var(--line); border-radius: 4px; overflow-x: auto; }
+.diagram pre.mermaid { margin: 0; display: flex; justify-content: center; font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.diagram svg { max-width: 100%; height: auto; }
+
+@media (max-width: 980px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-top: 24px; }
+  .toc { position: static; max-height: none; border: 1px solid var(--line); border-radius: 4px; padding: 10px 14px; }
+  .toc summary { padding: 4px 0; }
+  .toc[open] summary { padding-bottom: 10px; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; }
+.diagram pre.mermaid:not([data-processed]) { white-space: pre; justify-content: flex-start; }
+@page { size: A4; margin: 14mm 12mm 16mm; }
+@media print {
+  :root, :root[data-theme] { --paper: #ffffff; --paper-2: #f6f1e7; --ink: #0c1f1a; --muted: #43574f;
+    --gold: #8a6a22; --line: #d6ccb8; --code: #f1eadb; color-scheme: light; }
+  body { font-size: 10.5pt; line-height: 1.5; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .mast .wrap { padding-block: 28px 24px; }
+  .layout { display: block; padding-block: 18px 0; }
+  .toc { position: static; max-height: none; border: 1px solid var(--line); padding: 10px 14px; margin-bottom: 18px; break-after: page; }
+  .toc summary { display: none; }
+  .toc ol { columns: 2; column-gap: 24px; border-left: 0; display: block; }
+  .toc a { border-left: 0; padding: 3px 0; }
+  main section { break-before: page; border-top: 0; margin-top: 0; padding-top: 0; }
+  main section:first-child { break-before: auto; }
+  h2, h3, p:has(+ .diagram) { break-after: avoid; }
+  .diagram, tr, .cw, blockquote { break-inside: avoid; }
+  .tw { overflow: visible; }
+  table { min-width: 0; font-size: 8.5pt; }
+  th, td { padding: 5px 7px; }
+  thead { display: table-header-group; }
+  .diagram { padding: 10px; overflow: visible; }
+  .diagram svg { max-width: 100% !important; max-height: 165mm; }
+  a { color: var(--ink); }
+}
+</style>
+</head>
+<body>
+
+
+<header class="mast"><div class="wrap">
+  <div class="eyebrow">Y-AXIS Ventures · Research report · Companion to the platform architecture</div>
+  <h1>Propstock <em>Tokenisation Methodology</em></h1>
+  <p class="lede">How a property becomes a compliant, tradable token, step by step. It covers India's Asset Tokenisation Bill 2026, an eight-phase process with approval gates, and the global regimes and standards the process is built to satisfy.</p>
+  <ul class="facts">
+    <li><b>8</b><span>Phases and gates</span></li>
+    <li><b>12</b><span>Regimes compared</span></li>
+    <li><b>16</b><span>Shared controls</span></li>
+    <li><b>6</b><span>Token standards</span></li>
+    <li><b>19 Oct 2026</b><span>Revision date</span></li>
+  </ul>
+  <p class="disclaimer">Several regulatory positions come from secondary sources (law-firm and news analyses) and are marked as such. This is not legal advice. Confirm with securities and tax counsel.</p>
+</div></header>
+
+<div class="wrap layout">
+  <details class="toc" id="toc" open>
+    <summary>Contents</summary>
+    <ol><li><a href="#s0"><span>0</span>Summary</a></li><li><a href="#s1"><span>1</span>India&#x27;s Asset Tokenisation Bill 2026 and what it means for the process</a></li><li><a href="#s2"><span>2</span>Methodology principles</a></li><li><a href="#s3"><span>3</span>The tokenisation lifecycle (8 phases, 8 gates)</a></li><li><a href="#s4"><span>4</span>Rights-to-code matrix</a></li><li><a href="#s5"><span>5</span>Global regimes for tokenised assets</a></li><li><a href="#s6"><span>6</span>Global standards and norms</a></li><li><a href="#s7"><span>7</span>Token technical standards compared</a></li><li><a href="#s8"><span>8</span>One control set, many regimes: the compliance control framework</a></li><li><a href="#s9"><span>9</span>Jurisdiction packs: how the platform complies in many places at once</a></li><li><a href="#s10"><span>10</span>Review log</a></li><li><a href="#s11"><span>11</span>Sources</a></li></ol>
+  </details>
+  <main><section><h2 id="s0"><span class="num">0</span>Summary</h2>
+<p>Tokenisation is the <strong>conversion of a legally recognised right in an asset into a digital unit on a ledger</strong>, so that it can be issued, held, transferred and serviced programmatically. That right might be an SPV share, a REIT unit or a fund interest. The asset itself, the building, never moves onto the chain. What moves is a <strong>record of who holds which rights</strong>.</p>
+<p>Done properly, it is mostly a <strong>legal and operational discipline</strong>, and only partly a technology one. This methodology has eight phases, each closed by a <strong>gate</strong> with named approvers and required evidence:</p>
+<div class="cw"><pre><code class="language-text">0 Eligibility → 1 Due diligence → 2 Legal structuring → 3 Token design →
+4 Build &amp; assurance → 5 Offering &amp; issuance → 6 Lifecycle servicing → 7 Exit &amp; burn
+</code></pre></div>
+<p>Across all phases, five rules apply:</p>
+<ol>
+<li><strong>Law first, code second.</strong> The legal instrument is drafted first. The smart contract is a faithful encoding of it, never the other way round.</li>
+<li><strong>Every legal right maps to a control</strong> (the rights-to-code matrix, Section 4). Every control maps to the norm it satisfies (Section 8).</li>
+<li><strong>Same activity, same risk, same regulation</strong> (IOSCO). A tokenised security is regulated as a security.</li>
+<li><strong>One control set, many regimes.</strong> Rules are expressed as policy configuration ("jurisdiction packs"), so a new market is a new pack, not a rewrite.</li>
+<li><strong>Bill-ready by default.</strong> The process already meets every condition the Indian Asset Tokenisation (Regulation) Bill 2026 proposes: legal ownership, valuation, KYC/AML, registered platforms and custodians, and the principle that a token does not by itself transfer ownership. It works today under SEBI and IFSCA rules and can adopt the Bill if it passes.</li>
+</ol>
+
+</section><section><h2 id="s1"><span class="num">1</span>India's Asset Tokenisation Bill 2026 and what it means for the process</h2>
+<h3>1.1 What the Bill proposes</h3>
+<p>The <strong>Asset Tokenisation (Regulation) Bill, 2026</strong> was introduced as a Private Member's Bill by Raghav Chadha in the Rajya Sabha on 14 March 2026. As described by Cyril Amarchand Mangaldas and Mondaq:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Provision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Form</td>
+<td>27 sections, 11 chapters, technology-neutral</td>
+</tr>
+<tr>
+<td>Definition</td>
+<td>An <em>asset token</em> is a "cryptographically secured digital representation" of any right, title, interest or economic benefit in an asset, recorded on DLT</td>
+</tr>
+<tr>
+<td>Legal recognition (s.3)</td>
+<td>Tokens issued under the Bill are valid digital representations of rights in the underlying asset. <strong>Issuing a token does not by itself transfer ownership</strong> unless the arrangement expressly says so.</td>
+</tr>
+<tr>
+<td>Asset scope</td>
+<td>Real estate, commodities, securities, receivables, infrastructure, carbon credits, IP; more by notification</td>
+</tr>
+<tr>
+<td>Lifecycle</td>
+<td>Licensing for issuance, trading, custody and settlement; offering documents; custody norms; platform registration; settlement obligations</td>
+</tr>
+<tr>
+<td>Regulators</td>
+<td>No new regulator. The Central Government designates SEBI (securities), RBI (payments, stable-value, banking), IRDAI/PFRDA (sectoral). An <strong>Inter-Regulatory Coordination Committee (s.8)</strong> handles overlaps; joint directions are allowed</td>
+</tr>
+<tr>
+<td>Investor protection</td>
+<td>Regulator-set disclosure, prudential norms and grievance redressal; aims to stop fraud and mis-selling</td>
+</tr>
+<tr>
+<td>Enforcement</td>
+<td>Up to 10 years' imprisonment, and/or fines of up to ₹25 crore or 3× the gain, whichever is higher; civil cease-and-desist, freezes, registration cancellation</td>
+</tr>
+<tr>
+<td>Appeals</td>
+<td>Securities Appellate Tribunal</td>
+</tr>
+<tr>
+<td>Transition</td>
+<td>Existing projects and sandbox participants get a migration runway</td>
+</tr>
+</tbody>
+</table></div>
+<h3>1.2 The gaps commentators identify</h3>
+<p>These gaps matter more to the design than the provisions do:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Gap</th>
+<th>Why it matters for Propstock</th>
+<th>Design response</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>VDA tax overlap.</strong> Tokenised assets may fall within s.2(47A), triggering 30% tax (s.115BBH), no loss set-off, and 1% TDS (s.194S)</td>
+<td>Could make investor returns uneconomic</td>
+<td>The legal instrument is always a security (REIT unit, SPV share, fund unit). The token is its register entry, and is never marketed as a crypto asset. Get a tax opinion per rail (open decision D2)</td>
+</tr>
+<tr>
+<td><strong>PMLA double registration.</strong> Platforms may also be VDA service providers that must register with FIU-IND, follow the Travel Rule and file STRs</td>
+<td>Two overlapping registration regimes</td>
+<td>Build to the stricter of both: FIU-IND reporting, Travel Rule data on every transfer, and a Principal Officer role (see Section 8)</td>
+</tr>
+<tr>
+<td><strong>SEBI–RBI overlap</strong> with no tiebreaker</td>
+<td>Payment-linked tokens (e.g., stable-value payout tokens) may face two regulators</td>
+<td>Keep distributions in bank money onshore; use stable-value tokens only on the IFSC rail</td>
+</tr>
+<tr>
+<td><strong>FEMA silent</strong> on cross-border tokenisation</td>
+<td>NRI repatriation is unclear</td>
+<td>Funding-source tagging per lot (NRE/NRO/foreign)</td>
+</tr>
+<tr>
+<td><strong>Property-law fit.</strong> Registration Act 1908, Transfer of Property Act 1882 and Indian Stamp Act 1899 assume paper instruments. The Supreme Court (<em>Samiullah v. State of Bihar</em>, Nov 2025) noted these may need review for blockchain</td>
+<td>Transferring a token cannot transfer title to land</td>
+<td>Title stays in the SPV and is registered once. Tokens represent SPV/wrapper interests, which move under securities and company law, not property registration law</td>
+</tr>
+<tr>
+<td><strong>RERA's role</strong> in tokenised under-construction projects is unclear</td>
+<td>Under-construction inventory is high risk</td>
+<td>Under-construction assets go only to the private rail (Rail C), with RERA project registration as a gate</td>
+</tr>
+<tr>
+<td><strong>State-specific property law</strong></td>
+<td>Stamp duty and registration vary by state</td>
+<td>A per-state stamp and registration checklist in Phase 2</td>
+</tr>
+<tr>
+<td><strong>Passage unlikely as drafted.</strong> Only 14 private member's bills have become law since Independence, the last in 1970</td>
+<td>Not a basis for launch</td>
+<td>Treat it as a direction signal. Operate under SEBI SM REIT, IFSCA sandbox and Companies Act today</td>
+</tr>
+</tbody>
+</table></div>
+<h3>1.3 Bill conditions mapped to the methodology</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Bill condition</th>
+<th>Satisfied in phase</th>
+<th>Evidence artefact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Issuer holds legal ownership of the underlying asset</td>
+<td>1, 2</td>
+<td>Title report, registered conveyance to SPV, encumbrance certificate</td>
+</tr>
+<tr>
+<td>Independent valuation</td>
+<td>1, 6</td>
+<td>Registered valuer report; periodic NAV</td>
+</tr>
+<tr>
+<td>KYC/AML</td>
+<td>5, 6</td>
+<td>KYC case files, screening logs, STR register</td>
+</tr>
+<tr>
+<td>Offering document</td>
+<td>5</td>
+<td>Placement memorandum / scheme document with risk factors</td>
+</tr>
+<tr>
+<td>Registered platform</td>
+<td>All</td>
+<td>Platform licence / sandbox authorisation</td>
+</tr>
+<tr>
+<td>Registered custodian</td>
+<td>4</td>
+<td>Custody agreement, MPC policy, SOC 2 report</td>
+</tr>
+<tr>
+<td>Token ≠ ownership transfer</td>
+<td>2, 3</td>
+<td>Trust deed / articles stating what the token represents; token terms</td>
+</tr>
+<tr>
+<td>Grievance redressal</td>
+<td>6</td>
+<td>Complaint workflow with SLA, escalation to regulator portal (SCORES for SEBI)</td>
+</tr>
+</tbody>
+</table></div>
+
+</section><section><h2 id="s2"><span class="num">2</span>Methodology principles</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Principle</th>
+<th>Practical meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1</td>
+<td><strong>Law first</strong></td>
+<td>The offering document, trust deed or articles are drafted and approved before contracts are written</td>
+</tr>
+<tr>
+<td>P2</td>
+<td><strong>Register of record is explicit</strong></td>
+<td>For every security class, the documents state which ledger is legally authoritative: depository, chain or statutory register</td>
+</tr>
+<tr>
+<td>P3</td>
+<td><strong>Rights-to-code traceability</strong></td>
+<td>Every right and restriction in the legal documents has a control ID, a contract function or off-chain process, and a test</td>
+</tr>
+<tr>
+<td>P4</td>
+<td><strong>Same activity, same risk, same regulation</strong></td>
+<td>Tokenisation never reduces investor protection compared with the paper equivalent</td>
+</tr>
+<tr>
+<td>P5</td>
+<td><strong>Reversibility for errors, finality for trades</strong></td>
+<td>Lawful corrections (court order, lost keys, death/succession) are possible through forced transfer with trustee approval. Settled trades are otherwise final</td>
+</tr>
+<tr>
+<td>P6</td>
+<td><strong>Privacy by design</strong></td>
+<td>No personal data on-chain; hashed claims only (DPDP Act 2023, GDPR)</td>
+</tr>
+<tr>
+<td>P7</td>
+<td><strong>Evidence by default</strong></td>
+<td>Every gate produces signed artefacts whose hashes are anchored on-chain</td>
+</tr>
+<tr>
+<td>P8</td>
+<td><strong>Policy as configuration</strong></td>
+<td>Jurisdiction rules live in versioned policy packs, not hard-coded logic</td>
+</tr>
+<tr>
+<td>P9</td>
+<td><strong>Interoperability</strong></td>
+<td>Standard identifiers (ISIN, DTI, LEI), standard token interfaces (ERC-3643, with CMTAT-compatible functions), ISO 20022 messaging for banks</td>
+</tr>
+<tr>
+<td>P10</td>
+<td><strong>Proportionality</strong></td>
+<td>Controls scale with investor type and asset risk (retail vs accredited; leased vs under construction)</td>
+</tr>
+</tbody>
+</table></div>
+
+</section><section><h2 id="s3"><span class="num">3</span>The tokenisation lifecycle (8 phases, 8 gates)</h2>
+<figure class="diagram"><pre class="mermaid">flowchart TB
+  subgraph Prepare
+    direction LR
+    P0[&quot;Phase 0 · Eligibility and rail&lt;br/&gt;Gate: investment committee&quot;] --&gt; P1[&quot;Phase 1 · Due diligence&lt;br/&gt;Gate: DD sign-off&quot;]
+    P1 --&gt; P2[&quot;Phase 2 · Legal structuring&lt;br/&gt;Gate: counsel + trustee&quot;]
+    P2 --&gt; P3[&quot;Phase 3 · Token design&lt;br/&gt;Gate: design review&quot;]
+  end
+  subgraph Launch
+    direction LR
+    P4[&quot;Phase 4 · Build and assurance&lt;br/&gt;Gate: audit + go-live&quot;] --&gt; P5[&quot;Phase 5 · Offering and issuance&lt;br/&gt;Gate: allotment approval&quot;]
+  end
+  subgraph Operate
+    direction LR
+    P6[&quot;Phase 6 · Lifecycle servicing&lt;br/&gt;Gate: exit trigger&quot;] --&gt; P7[&quot;Phase 7 · Exit and burn&lt;br/&gt;Gate: wind-down certified&quot;]
+  end
+  P3 --&gt; P4
+  P5 --&gt; P6
+  P0 -. reject .-&gt; X[&quot;Declined or re-routed&lt;br/&gt;to a traditional sale&quot;]
+  P1 -. fail .-&gt; X
+</pre></figure>
+<h3>Phase 0 — Eligibility and rail selection</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Goal</strong></td>
+<td>Decide whether the asset should be tokenised at all, and on which rail</td>
+</tr>
+<tr>
+<td><strong>Inputs</strong></td>
+<td>Project record (existing <code>projects</code>, <code>developers</code> tables), developer mandate, indicative rent roll</td>
+</tr>
+<tr>
+<td><strong>Activities</strong></td>
+<td>Eligibility scorecard (below); rail decision tree; indicative economics (yield, fees, ticket size); sponsor KYC</td>
+</tr>
+<tr>
+<td><strong>Outputs</strong></td>
+<td>Asset memo, rail decision, indicative term sheet</td>
+</tr>
+<tr>
+<td><strong>Gate 0</strong></td>
+<td>Investment committee (Y-AXIS) + compliance officer</td>
+</tr>
+<tr>
+<td><strong>System</strong></td>
+<td>origination-svc (<code>assets.status = screening</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Eligibility scorecard</strong> (pass needs ≥70/100 and no knock-out):</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Weight</th>
+<th>Knock-out if</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Clear, marketable title, 30-year chain</td>
+<td>20</td>
+<td>Any unresolved title defect</td>
+</tr>
+<tr>
+<td>Completion and occupancy (OC received)</td>
+<td>15</td>
+<td>Under construction <strong>and</strong> target rail is A</td>
+</tr>
+<tr>
+<td>Lease quality (tenant grade, WALE, escalation)</td>
+<td>15</td>
+<td>No leases and target rail is A</td>
+</tr>
+<tr>
+<td>Developer credibility (existing scorecard ≥ 7.0)</td>
+<td>10</td>
+<td>Active RERA or insolvency proceedings</td>
+</tr>
+<tr>
+<td>Valuation support (two independent estimates within 10%)</td>
+<td>10</td>
+<td>Gap &gt; 20%</td>
+</tr>
+<tr>
+<td>Asset size fits rail (Rail A ₹50–500 cr)</td>
+<td>10</td>
+<td>Outside the rail's statutory range</td>
+</tr>
+<tr>
+<td>Liquidity potential (micro-market depth)</td>
+<td>10</td>
+<td>—</td>
+</tr>
+<tr>
+<td>ESG and physical risk (flood, seismic, compliance)</td>
+<td>10</td>
+<td>Unremediated statutory non-compliance</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Rail decision tree:</strong></p>
+<figure class="diagram"><pre class="mermaid">flowchart TD
+  A{Completed and&lt;br/&gt;revenue-generating?} -- No --&gt; C[Rail C only&lt;br/&gt;private SPV, ≤200 offerees/yr]
+  A -- Yes --&gt; B{Size ₹50–500 cr and&lt;br/&gt;retail/NRI public offer?}
+  B -- Yes --&gt; RA[Rail A&lt;br/&gt;SM REIT, exchange-listed]
+  B -- No --&gt; D{Target investors&lt;br/&gt;NRI / foreign, USD?}
+  D -- Yes --&gt; RB[Rail B&lt;br/&gt;GIFT IFSC tokenised]
+  D -- No --&gt; C
+</pre></figure>
+<h3>Phase 1 — Asset due diligence</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Workstream</th>
+<th>Checks</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Legal title</strong></td>
+<td>30-year title search; mother deed to current; mutation/khata; encumbrance certificate (EC) 30 years; litigation search (civil courts, NCLT, RERA, revenue); approvals (building plan, OC/CC, fire, environment)</td>
+<td>Title opinion from empanelled counsel; certified copies in the data room</td>
+</tr>
+<tr>
+<td><strong>Regulatory</strong></td>
+<td>RERA registration and compliance; land-use conversion; local body approvals; FEMA eligibility of the asset (agricultural land and farmhouses are barred for NRIs)</td>
+<td>Compliance certificate</td>
+</tr>
+<tr>
+<td><strong>Technical</strong></td>
+<td>Structural audit, MEP condition, snag list, capex forecast</td>
+<td>Engineer's report (reuses the <code>progress_updates</code> and health-check workflows)</td>
+</tr>
+<tr>
+<td><strong>Commercial</strong></td>
+<td>Lease abstracts, rent roll, tenant credit, WALE, escalations, security deposits</td>
+<td>Lease audit report</td>
+</tr>
+<tr>
+<td><strong>Valuation</strong></td>
+<td>Independent registered valuer: income and comparable methods, two valuers for Rail A/B</td>
+<td>Valuation reports</td>
+</tr>
+<tr>
+<td><strong>Tax</strong></td>
+<td>Property tax dues, GST on rent, stamp duty paid history</td>
+<td>Tax clearance</td>
+</tr>
+<tr>
+<td><strong>ESG / physical risk</strong></td>
+<td>Flood zone, seismic zone, energy rating</td>
+<td>Risk report</td>
+</tr>
+<tr>
+<td><strong>KYC of sellers/sponsors</strong></td>
+<td>UBO identification, sanctions/PEP, source of funds</td>
+<td>KYC file</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Gate 1:</strong> counsel title opinion "clear and marketable", valuer reports, and a DD checklist 100% closed. The data-room Merkle root is anchored on-chain (<code>EvidenceAnchor</code>).</p>
+<h3>Phase 2 — Legal structuring</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Activity</th>
+<th>Rail A (SM REIT)</th>
+<th>Rail B (IFSC)</th>
+<th>Rail C (Private SPV)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vehicle</td>
+<td>SPV owned by the SM REIT scheme</td>
+<td>IFSC fund (e.g., under the IFSCA Fund Management framework) or IFSC SPV</td>
+<td>Private Ltd SPV</td>
+</tr>
+<tr>
+<td>Conveyance of property to SPV</td>
+<td>Registered sale deed; stamp duty paid <strong>once</strong></td>
+<td>Same (via onshore SPV held by the IFSC vehicle; FEMA ODI/FDI analysis)</td>
+<td>Same</td>
+</tr>
+<tr>
+<td>Constitutive documents</td>
+<td>Trust deed, investment management agreement, scheme offer document</td>
+<td>Fund documents / PPM, token terms</td>
+<td>MoA/AoA with transfer restrictions, ROFR, shareholder agreement, token terms</td>
+</tr>
+<tr>
+<td>What the token represents</td>
+<td>Display of demat REIT units (no on-chain transfer rights)</td>
+<td>The security itself (on-chain register recognised under the authorisation)</td>
+<td>Mirror of the register of members</td>
+</tr>
+<tr>
+<td>Register-of-record clause</td>
+<td>Depository</td>
+<td>Blockchain register, with custodian as registrar</td>
+<td>Statutory register; chain is a mirror</td>
+</tr>
+<tr>
+<td>Transfers</td>
+<td>On exchange via broker; stamp duty under the Stamp Act for securities</td>
+<td>Per platform rules</td>
+<td>Share transfer form (SH-4), stamp duty on unlisted shares, ROFR</td>
+</tr>
+<tr>
+<td>Investor caps</td>
+<td>≥200 investors, SEBI minimum ticket</td>
+<td>Per authorisation (accredited / foreign)</td>
+<td>≤200 offerees per financial year (Companies Act s.42)</td>
+</tr>
+<tr>
+<td>Approvals</td>
+<td>SEBI registration of manager and scheme; trustee</td>
+<td>IFSCA sandbox or licence</td>
+<td>Board and shareholder resolutions; private placement filings (PAS-3)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Additional deliverables:</strong></p>
+<ul>
+<li>the <strong>rights-to-code matrix</strong> (Section 4)</li>
+<li>a per-state stamp and registration memo</li>
+<li>a tax structuring memo (VDA risk, TDS on distributions, capital gains, treaty positions)</li>
+<li>a FEMA memo (repatriability per funding source)</li>
+</ul>
+<p><strong>Gate 2:</strong> external securities counsel's opinion plus trustee sign-off on documents and the rights-to-code matrix.</p>
+<h3>Phase 3 — Token design</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Design decision</th>
+<th>Method</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Token classification</strong></td>
+<td>Check against the taxonomy: security token / fund unit / asset-referenced / payment. Following IOSCO's "same activity, same risk" principle, real estate fractions are <strong>securities</strong></td>
+<td>Security token</td>
+</tr>
+<tr>
+<td><strong>Token standard</strong></td>
+<td>Section 7 comparison</td>
+<td>ERC-3643 (T-REX) + ONCHAINID; CMTAT-compatible function names</td>
+</tr>
+<tr>
+<td><strong>Unit size and supply</strong></td>
+<td>Ticket size allowed by the rail; supply = equity value ÷ unit price; whole units only (decimals = 0)</td>
+<td>Rail-specific</td>
+</tr>
+<tr>
+<td><strong>Classes</strong></td>
+<td>Separate classes for different rights (e.g., A = income + vote, B = income only)</td>
+<td>One class per asset initially</td>
+</tr>
+<tr>
+<td><strong>Compliance rules</strong></td>
+<td>Encoded as modules: country allowlist, investor category, holder cap, per-investor max, lock-up per lot, transfer windows</td>
+<td>From the jurisdiction pack (Section 9)</td>
+</tr>
+<tr>
+<td><strong>Identifiers</strong></td>
+<td>ISIN (ISO 6166) for Rail A/B where issued; <strong>DTI (ISO 24165)</strong> for the token; LEI (ISO 17442) for SPV, manager, trustee</td>
+<td>All three where applicable</td>
+</tr>
+<tr>
+<td><strong>Corporate-action design</strong></td>
+<td>Record-date snapshots, distribution currency, voting thresholds</td>
+<td>Per trust deed</td>
+</tr>
+<tr>
+<td><strong>Admin roles</strong></td>
+<td>Owner (asset Safe: trustee + manager + platform), agent (settlement MPC), pauser (incident Safe)</td>
+<td>See architecture §9.1</td>
+</tr>
+<tr>
+<td><strong>Disclosure in token metadata</strong></td>
+<td>On-chain pointer to the offering document's hash and URL, plus the legal terms version</td>
+<td>Required</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Gate 3:</strong> design review by compliance, smart-contract lead, counsel and trustee, using the token term sheet and the policy pack version.</p>
+<h3>Phase 4 — Build and assurance</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Activity</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Deploy suite via the factory to <strong>staging</strong>, using the identical configuration intended for production</td>
+<td>Infrastructure as code; configuration hash recorded</td>
+</tr>
+<tr>
+<td>Unit, fuzz and invariant tests</td>
+<td>Supply = Σ balances; no transfer to an unverified identity; lock-ups enforced; caps enforced</td>
+</tr>
+<tr>
+<td><strong>Two independent smart-contract audits</strong> (first issuance; re-audit on any code change)</td>
+<td>Findings fixed or formally accepted by risk</td>
+</tr>
+<tr>
+<td>Custody onboarding</td>
+<td>MPC vaults, signer quorum, policy rules (limits, allowlist-only destinations)</td>
+</tr>
+<tr>
+<td>Oracle / NAV feed</td>
+<td>Signed valuer payload, two-person review</td>
+</tr>
+<tr>
+<td>Dress rehearsal</td>
+<td>Full mock issuance, distribution and forced transfer on staging with synthetic investors</td>
+</tr>
+<tr>
+<td>Operational readiness</td>
+<td>Runbooks, reconciliation, incident drills, key-ceremony minutes</td>
+</tr>
+<tr>
+<td>Security</td>
+<td>Penetration test of the investor and ops surfaces</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Gate 4:</strong> CISO + CTO + compliance go-live approval; audit reports published to the data room.</p>
+<h3>Phase 5 — Offering and issuance</h3>
+<figure class="diagram"><pre class="mermaid">sequenceDiagram
+  participant M as Manager
+  participant P as Platform
+  participant I as Investors
+  participant T as Trustee
+  participant C as Chain
+  M-&gt;&gt;P: Publish offer document, risk factors, KFS
+  P-&gt;&gt;I: Eligibility-filtered marketing (only to permitted categories)
+  I-&gt;&gt;P: KYC, suitability, e-sign subscription agreement
+  I-&gt;&gt;P: Fund virtual account (cash held in escrow)
+  P-&gt;&gt;P: Close, allocate (pro-rata or FCFS), refunds T+1
+  P-&gt;&gt;T: Allotment list for approval
+  T--&gt;&gt;P: Approved
+  P-&gt;&gt;C: Mint to verified wallets (asset Safe co-signs)
+  C--&gt;&gt;P: Finalised, register updated, lots tagged
+  P-&gt;&gt;I: Allotment advice, holding statement
+  P-&gt;&gt;M: Release funds to SPV
+</pre></figure>
+<p>Statutory filings follow: PAS-3 for Rail C, SEBI/IFSCA reports, and FIU-IND where applicable.</p>
+<p><strong>Gate 5:</strong> trustee allotment approval; escrow reconciliation shows zero breaks.</p>
+<h3>Phase 6 — Lifecycle servicing</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Process</th>
+<th>Frequency</th>
+<th>Control</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rent collection and waterfall</td>
+<td>Monthly</td>
+<td>Property manager reports, reconciled to the SPV bank</td>
+</tr>
+<tr>
+<td>Distributions</td>
+<td>Quarterly (or per trust deed)</td>
+<td>Record-date snapshot → TDS by residency → payout → tax certificates</td>
+</tr>
+<tr>
+<td>NAV / valuation</td>
+<td>Half-yearly (Rail A per SEBI) / quarterly</td>
+<td>Registered valuer; NAV drives price bands</td>
+</tr>
+<tr>
+<td>Investor reporting</td>
+<td>Quarterly + annual</td>
+<td>Occupancy, capex, financials, ESG</td>
+</tr>
+<tr>
+<td>Governance votes</td>
+<td>As needed</td>
+<td>Snapshot-based; trustee certifies result</td>
+</tr>
+<tr>
+<td>Secondary trading</td>
+<td>Per rail</td>
+<td>Auction / exchange / bulletin board</td>
+</tr>
+<tr>
+<td>Re-KYC and screening</td>
+<td>Risk-based (1–3 yrs); sanctions daily</td>
+<td>Expired claims auto-block transfers</td>
+</tr>
+<tr>
+<td>Corrections</td>
+<td>On event</td>
+<td>Forced transfer for court orders, succession, lost keys, with trustee approval and evidence</td>
+</tr>
+<tr>
+<td>Grievances</td>
+<td>Continuous</td>
+<td>SLA, escalation, regulator portal</td>
+</tr>
+<tr>
+<td>Regulatory reporting</td>
+<td>Per regulator</td>
+<td>Automated from the evidence store</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Phase 7 — Exit, redemption and burn</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Trigger</th>
+<th>Process</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Asset sale (vote or term expiry)</td>
+<td>Sale → final waterfall → final distribution → <strong>burn all tokens</strong> → deregister ISIN/DTI → close SPV or merge</td>
+</tr>
+<tr>
+<td>Buy-back window</td>
+<td>SPV reserves buy at NAV-linked price → burn → supply reduced</td>
+</tr>
+<tr>
+<td>Regulatory or forced wind-down</td>
+<td>Trustee-led; tokens frozen; distributions per court or regulator direction</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Gate 7:</strong> trustee certifies wind-down; records retained (PMLA: 5 years after the relationship ends; Propstock policy: 8 years); final evidence anchor.</p>
+
+</section><section><h2 id="s4"><span class="num">4</span>Rights-to-code matrix</h2>
+<p>Each row links a clause in the legal documents to a control and a test. This is the core artefact for Gate 2 and Gate 3.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Ctrl ID</th>
+<th>Legal source (example)</th>
+<th>Right / restriction</th>
+<th>Enforcement</th>
+<th>Mechanism</th>
+<th>Test</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RC-01</td>
+<td>Trust deed: eligible unitholders</td>
+<td>Only KYC-verified, eligible investors may hold</td>
+<td>On-chain</td>
+<td><code>IdentityRegistry.isVerified</code> + <code>KYC_APPROVED</code> claim</td>
+<td>Transfer to an unverified wallet reverts</td>
+</tr>
+<tr>
+<td>RC-02</td>
+<td>Offer doc: country restrictions</td>
+<td>No US persons (Reg S) / sanctioned countries</td>
+<td>On-chain</td>
+<td><code>CountryAllowList</code> module</td>
+<td>Transfer to a blocked country reverts</td>
+</tr>
+<tr>
+<td>RC-03</td>
+<td>Companies Act s.42 / AoA</td>
+<td>≤200 holders (Rail C)</td>
+<td>On-chain</td>
+<td><code>MaxHolders(200)</code> module</td>
+<td>201st holder reverts</td>
+</tr>
+<tr>
+<td>RC-04</td>
+<td>Subscription terms</td>
+<td>12-month lock-up per lot</td>
+<td>On-chain + off-chain lot ledger</td>
+<td><code>TimeLockUp</code> module keyed to lots</td>
+<td>Early sale rejected pre-trade and on-chain</td>
+</tr>
+<tr>
+<td>RC-05</td>
+<td>AoA: ROFR</td>
+<td>Existing holders get first refusal</td>
+<td>Off-chain workflow</td>
+<td>Bulletin board ROFR window (15 days)</td>
+<td>Listing not visible to the public before the window ends</td>
+</tr>
+<tr>
+<td>RC-06</td>
+<td>Trust deed: distributions</td>
+<td>Pro-rata income</td>
+<td>Off-chain calc, on-chain snapshot</td>
+<td>Snapshot at record block; ledger postings</td>
+<td>Σ entitlements = distributable amount</td>
+</tr>
+<tr>
+<td>RC-07</td>
+<td>Trust deed: votes</td>
+<td>One vote per unit on reserved matters</td>
+<td>Hybrid</td>
+<td>Snapshot voting; trustee certification</td>
+<td>Votes weighted by snapshot balance</td>
+</tr>
+<tr>
+<td>RC-08</td>
+<td>Law / court order</td>
+<td>Court-ordered transfer, succession</td>
+<td>On-chain admin</td>
+<td><code>forcedTransfer</code> by agent with trustee co-sign</td>
+<td>Executes only with a signed instruction</td>
+</tr>
+<tr>
+<td>RC-09</td>
+<td>Custody agreement</td>
+<td>Lost key recovery</td>
+<td>On-chain admin</td>
+<td><code>recoveryAddress</code> after identity re-verification</td>
+<td>Old wallet frozen, balance moved</td>
+</tr>
+<tr>
+<td>RC-10</td>
+<td>Regulation: market abuse</td>
+<td>Insider blackout</td>
+<td>Off-chain + pre-trade</td>
+<td>Insider list in compliance engine</td>
+<td>Insider order rejected in blackout</td>
+</tr>
+<tr>
+<td>RC-11</td>
+<td>Offer doc: max holding</td>
+<td>≤10% per investor (example)</td>
+<td>On-chain</td>
+<td><code>MaxBalance</code> module</td>
+<td>Over-cap reverts</td>
+</tr>
+<tr>
+<td>RC-12</td>
+<td>Emergency</td>
+<td>Halt on incident</td>
+<td>On-chain</td>
+<td><code>pause()</code> by incident Safe 2-of-3</td>
+<td>All transfers revert when paused</td>
+</tr>
+</tbody>
+</table></div>
+
+</section><section><h2 id="s5"><span class="num">5</span>Global regimes for tokenised assets</h2>
+<p>How the main financial centres recognise tokenised securities. Bold rows are the most relevant to Propstock's roadmap.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Jurisdiction</th>
+<th>Legal basis</th>
+<th>Is a DLT register legally recognised?</th>
+<th>Issuance / trading model</th>
+<th>Real estate relevance</th>
+<th>What Propstock takes from it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>India (onshore)</strong></td>
+<td>SEBI REIT Regs (SM REIT chapter, Mar 2024); CIS Regs; Companies Act; <strong>Asset Tokenisation Bill 2026 (private member's, pending)</strong></td>
+<td>No (depository is the register)</td>
+<td>SM REIT units listed on exchanges; public fractional offers outside SM REIT risk being an unregistered CIS</td>
+<td>Direct: SM REIT ₹50–500 cr, completed assets only</td>
+<td>Rail A; Bill-ready controls</td>
+</tr>
+<tr>
+<td><strong>India (GIFT IFSC)</strong></td>
+<td>IFSCA consultation on RWA tokenisation (Feb 2025); FinTech Sandbox (Limited Use Authorisation)</td>
+<td>Possible under authorisation</td>
+<td>Sandbox platform issuing and trading</td>
+<td>Real estate is the lead use case</td>
+<td>Rail B</td>
+</tr>
+<tr>
+<td><strong>UAE — Dubai</strong></td>
+<td>Dubai Land Department (DLD) Real Estate Tokenisation Project with VARA; <strong>Phase II enabled secondary resale from 20 Feb 2026</strong></td>
+<td>Land registry-linked</td>
+<td>Government-run pilot with licensed platforms</td>
+<td><strong>Direct: tokenised property linked to the land registry</strong></td>
+<td>Gulf NRI corridor; model for a land registry linked to the chain</td>
+</tr>
+<tr>
+<td>UAE — ADGM / DIFC</td>
+<td>FSRA / DFSA digital securities rules</td>
+<td>Yes (within the free zones)</td>
+<td>Licensed MTFs and custodians</td>
+<td>Funds, REITs</td>
+<td>Option for a USD hub</td>
+</tr>
+<tr>
+<td><strong>Singapore</strong></td>
+<td>Securities and Futures Act (tokens = capital markets products if they have securities features); MAS <strong>Project Guardian</strong> (2022→, moving to commercialisation; Guardian Wholesale Network)</td>
+<td>Through licensed operators</td>
+<td>Recognised market operators, CMS licences</td>
+<td>Funds, bonds; REIT-like structures</td>
+<td>Interoperability and fund tokenisation patterns</td>
+</tr>
+<tr>
+<td>Hong Kong</td>
+<td>SFC circulars (Nov 2023): <strong>"see-through" approach</strong>: regulate the underlying security; HKMA Project Ensemble (tokenised-money settlement sandbox, 2024)</td>
+<td>Through licensed intermediaries</td>
+<td>Primary dealing of tokenised SFC-authorised products; secondary trading more cautious</td>
+<td>First real estate STO reported in 2023</td>
+<td>"See-through" principle; tokenised deposits for settlement</td>
+</tr>
+<tr>
+<td><strong>EU</strong></td>
+<td>MiFID II (tokenised securities are financial instruments); <strong>DLT Pilot Regime</strong> (Reg. 2022/858), with reform proposed in the Dec 2025 Market Integration and Supervision Package (remove time limits and per-instrument caps, aggregate cap to €100 bn, CSDR changes); MiCA (non-security crypto-assets only)</td>
+<td>Yes, via DLT MTF / DLT SS / DLT TSS</td>
+<td>Authorised DLT market infrastructures</td>
+<td>Real estate funds / bonds</td>
+<td>Securities ≠ MiCA; DLT settlement model</td>
+</tr>
+<tr>
+<td>Germany</td>
+<td>eWpG (Electronic Securities Act, 2021): central registers and <strong>crypto securities registers</strong> run by a supervised registrar</td>
+<td>Yes</td>
+<td>Crypto securities registrar</td>
+<td>Bonds and fund units (scope later extended)</td>
+<td>Licensed "registrar" role, the model for the Rail C registrar</td>
+</tr>
+<tr>
+<td>Switzerland</td>
+<td>DLT Act (in force 1 Feb 2021): <strong>ledger-based securities</strong> in the Code of Obligations; DLT trading facility licence</td>
+<td>Yes (technology-neutral criteria)</td>
+<td>DLT trading facilities</td>
+<td>Real estate shares</td>
+<td>Legal criteria for a DLT register (holder control, integrity, transparency); CMTAT standard</td>
+</tr>
+<tr>
+<td>Luxembourg</td>
+<td>Blockchain Laws I–IV (2019→): DLT for holding and transferring securities; "control agent" role; extended to funds</td>
+<td>Yes</td>
+<td>Control agent + CSD / account keeper</td>
+<td>Funds</td>
+<td>Control-agent pattern</td>
+</tr>
+<tr>
+<td>UK</td>
+<td>Digital Securities Sandbox (FCA + BoE, PS24/12; live from 2024, 5 years); certain stablecoins accepted as settlement assets</td>
+<td>In sandbox</td>
+<td>DSS operators (DIGIT gilt pilot reported)</td>
+<td>—</td>
+<td>Sandbox-to-permanent-regime path</td>
+</tr>
+<tr>
+<td><strong>USA</strong></td>
+<td>Securities Act exemptions (Reg D 506(c), Reg S, Reg A+); SEC-registered transfer agents keep the record; ATS for secondary; <strong>SEC Project Crypto (Jul 2025)</strong> and a tokenisation "innovation exemption" process in 2026; GENIUS Act (Jul 2025) for payment stablecoins</td>
+<td>Yes, via transfer-agent records</td>
+<td>Broker-dealer / ATS</td>
+<td>Many real estate STOs under Reg D / A+</td>
+<td>Transfer-agent model; Reg S for NRI-in-US exclusions</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Pattern across regimes.</strong> Every mature regime does the same three things:</p>
+<ul>
+<li>(a) It treats tokenised securities as securities.</li>
+<li>(b) It names a <strong>responsible record-keeper</strong>: registrar, transfer agent, control agent or custodian.</li>
+<li>(c) It licenses the venue and custodian separately from the issuer.</li>
+</ul>
+<p>Propstock's three-rail design mirrors this structure.</p>
+
+</section><section><h2 id="s6"><span class="num">6</span>Global standards and norms</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Body / standard</th>
+<th>Scope</th>
+<th>Requirement for Propstock</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>IOSCO</strong> Final Report on Tokenisation of Financial Assets (11 Nov 2025)</td>
+<td>Market integrity, investor protection</td>
+<td>Apply "same activity, same risks, same regulatory outcomes"; apply IOSCO's crypto and DeFi recommendations. The report notes adoption is still limited and secondary-liquidity benefits are not yet proven, so be honest with investors about liquidity</td>
+</tr>
+<tr>
+<td><strong>FATF</strong> R.15 (virtual assets) and R.16 Travel Rule, revised June 2025 (generally effective end-2030)</td>
+<td>AML/CFT</td>
+<td>Originator and beneficiary data on transfers; VASP due diligence; sanctions screening; STRs to FIU-IND</td>
+</tr>
+<tr>
+<td>CPMI-IOSCO <strong>PFMI</strong></td>
+<td>Settlement systems</td>
+<td>Settlement finality, DvP, operational resilience for the settlement layer (Besu QBFT finality, DvP saga)</td>
+</tr>
+<tr>
+<td>BCBS crypto-asset prudential standard</td>
+<td>Bank exposures</td>
+<td>Banks treat tokenised traditional assets more favourably when they confer the same rights and legal enforceability as the underlying. This matters for bank investors and lenders, and supports the legal-equivalence design</td>
+</tr>
+<tr>
+<td><strong>ISO 6166 (ISIN)</strong></td>
+<td>Security identifier</td>
+<td>ISIN for Rail A units and, where issued, Rail B securities</td>
+</tr>
+<tr>
+<td><strong>ISO 24165 (DTI)</strong></td>
+<td>Digital token identifier</td>
+<td>Register a DTI for each token so regulators and data vendors can link token ↔ ISIN</td>
+</tr>
+<tr>
+<td><strong>ISO 17442 (LEI)</strong></td>
+<td>Legal entity identifier</td>
+<td>LEI for SPVs, manager, trustee, platform</td>
+</tr>
+<tr>
+<td>ISO 20022</td>
+<td>Payment messaging</td>
+<td>Bank payout and collection messages; reconciliation</td>
+</tr>
+<tr>
+<td>ISO/IEC 27001, SOC 2 Type II</td>
+<td>Information security</td>
+<td>Platform certification roadmap; required by custodians and banks</td>
+</tr>
+<tr>
+<td>ISO/TC 307</td>
+<td>Blockchain/DLT vocabulary, security, identity</td>
+<td>Terminology and architecture alignment</td>
+</tr>
+<tr>
+<td><strong>DPDP Act 2023 (India)</strong>, GDPR (EU investors)</td>
+<td>Data protection</td>
+<td>No personal data on-chain; consent; erasure subject to PMLA retention</td>
+</tr>
+<tr>
+<td>CRS / FATCA</td>
+<td>Tax reporting</td>
+<td>Self-certification at onboarding; annual reporting</td>
+</tr>
+<tr>
+<td>W3C Verifiable Credentials / DIDs</td>
+<td>Portable identity</td>
+<td>ONCHAINID claims can be backed by VCs for reusable KYC across platforms</td>
+</tr>
+</tbody>
+</table></div>
+
+</section><section><h2 id="s7"><span class="num">7</span>Token technical standards compared</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Standard</th>
+<th>Origin</th>
+<th>Compliance model</th>
+<th>Identity</th>
+<th>Strengths</th>
+<th>Weaknesses</th>
+<th>Fit for Propstock</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ERC-3643 (T-REX)</strong></td>
+<td>Tokeny → ERC-3643 Association; final EIP</td>
+<td>On-chain modular compliance checked on every transfer</td>
+<td>On-chain (ONCHAINID claims)</td>
+<td>Most mature permissioned standard; freeze, forced transfer, recovery built in; portable identity</td>
+<td>More complex; gas cost on public chains (not an issue on Besu)</td>
+<td><strong>Primary</strong></td>
+</tr>
+<tr>
+<td>ERC-1400 family</td>
+<td>Polymath et al.</td>
+<td>Partitions + off-chain certificate validation</td>
+<td>Off-chain</td>
+<td>Partitions (tranches), document management</td>
+<td>Still draft, less actively maintained</td>
+<td>Not chosen; borrow document-management ideas</td>
+</tr>
+<tr>
+<td>CMTAT</td>
+<td>Capital Markets and Technology Association (Switzerland)</td>
+<td>Rule engine, pause, freeze, snapshots</td>
+<td>Off-chain / pluggable</td>
+<td>Aligned with Swiss law; clean, audited</td>
+<td>Needs adaptation outside Switzerland</td>
+<td>Expose CMTAT-compatible function names for Swiss/EU interoperability</td>
+</tr>
+<tr>
+<td>ERC-7518 (DyCIST)</td>
+<td>Zoniqx</td>
+<td>Partition-aware, ERC-1155-style semi-fungible</td>
+<td>Pluggable</td>
+<td>Multiple classes in one contract</td>
+<td>Least documented; young</td>
+<td>Watch list</td>
+</tr>
+<tr>
+<td>Permissioned ERC-20 + transfer agent</td>
+<td>Used by large tokenised funds</td>
+<td>Allowlist; off-chain transfer agent is the legal record</td>
+<td>Off-chain</td>
+<td>Simple; widely supported</td>
+<td>Compliance mostly off-chain</td>
+<td>Acceptable for Rail C mirror if simplicity matters</td>
+</tr>
+<tr>
+<td>Canton / DAML</td>
+<td>Digital Asset</td>
+<td>Privacy-preserving smart contracts, sub-transaction privacy</td>
+<td>Party-based</td>
+<td>Strong privacy; used by banks</td>
+<td>Different stack (not EVM)</td>
+<td>Future option for institutional interoperability</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Decision:</strong> ERC-3643 on EVM (Besu QBFT), with a CMTAT-compatible interface layer. Contracts stay chain-agnostic so they can move to a public L2 or bridge into a bank network if a regulator later requires it.</p>
+
+</section><section><h2 id="s8"><span class="num">8</span>One control set, many regimes: the compliance control framework</h2>
+<p>Build each control once, then map it to every norm it satisfies. Auditors and regulators get one evidence trail.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>India (SEBI / IFSCA / PMLA / Bill)</th>
+<th>EU (MiFID / DLT PR / AMLR)</th>
+<th>UAE (DLD / VARA)</th>
+<th>Singapore (SFA / MAS)</th>
+<th>USA (SEC / FinCEN)</th>
+<th>FATF / IOSCO</th>
+<th>Implementation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C1 Customer due diligence (KYC, UBO)</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓ (CIP)</td>
+<td>R.10</td>
+<td>identity-svc + providers</td>
+</tr>
+<tr>
+<td>C2 Sanctions and PEP screening, daily</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓ (OFAC)</td>
+<td>R.6/7</td>
+<td>Screening API, <code>SANCTIONS_CLEAR</code> claim expiry</td>
+</tr>
+<tr>
+<td>C3 Investor eligibility / suitability</td>
+<td>SM REIT min ticket; IFSC accredited</td>
+<td>Appropriateness / suitability</td>
+<td>Per VARA category</td>
+<td>Accredited investor</td>
+<td>Accredited (Reg D)</td>
+<td>IOSCO</td>
+<td>compliance-svc policy</td>
+</tr>
+<tr>
+<td>C4 Transfer restrictions</td>
+<td>s.42 cap, lock-ups</td>
+<td>Per prospectus</td>
+<td>Per pilot rules</td>
+<td>Per offer</td>
+<td>Rule 144 / Reg S</td>
+<td>—</td>
+<td>ERC-3643 modules</td>
+</tr>
+<tr>
+<td>C5 Travel Rule data</td>
+<td>PMLA (if VDA SP)</td>
+<td>TFR (EU 2023/1113)</td>
+<td>VARA</td>
+<td>MAS PSN02</td>
+<td>FinCEN</td>
+<td>R.16</td>
+<td>Originator/beneficiary record per transfer, off-chain</td>
+</tr>
+<tr>
+<td>C6 Transaction monitoring + STR</td>
+<td>FIU-IND</td>
+<td>FIU</td>
+<td>UAE FIU (goAML)</td>
+<td>STRO</td>
+<td>FinCEN SAR</td>
+<td>R.20</td>
+<td>AML rules engine, case management</td>
+</tr>
+<tr>
+<td>C7 Disclosure and offer document</td>
+<td>Scheme / PPM</td>
+<td>Prospectus / KID</td>
+<td>Per DLD/VARA</td>
+<td>Prospectus or exemption</td>
+<td>Form D / Offering Circular</td>
+<td>IOSCO</td>
+<td>Document hashes on-chain</td>
+</tr>
+<tr>
+<td>C8 Asset segregation + custody</td>
+<td>Escrow, custodian</td>
+<td>Safekeeping</td>
+<td>Licensed custodian</td>
+<td>CMS custody</td>
+<td>Qualified custodian</td>
+<td>PFMI</td>
+<td>Escrow banks + MPC custodian</td>
+</tr>
+<tr>
+<td>C9 Register of record and reconciliation</td>
+<td>Depository / RTA</td>
+<td>DLT SS</td>
+<td>Land registry link</td>
+<td>Registrar</td>
+<td>Transfer agent</td>
+<td>PFMI</td>
+<td>Registry projection, daily recon</td>
+</tr>
+<tr>
+<td>C10 Market abuse surveillance</td>
+<td>SEBI PIT / PFUTP</td>
+<td>MAR</td>
+<td>VARA market conduct</td>
+<td>SFA Part XII</td>
+<td>Exchange Act 10b-5</td>
+<td>IOSCO</td>
+<td>Surveillance service</td>
+</tr>
+<tr>
+<td>C11 Settlement finality and DvP</td>
+<td>—</td>
+<td>SFD</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>PFMI Principles 8, 12</td>
+<td>Pre-funded DvP saga, QBFT finality</td>
+</tr>
+<tr>
+<td>C12 Operational resilience and cyber</td>
+<td>SEBI CSCRF</td>
+<td>DORA</td>
+<td>VARA tech rules</td>
+<td>MAS TRM</td>
+<td>Reg S-P / S-ID</td>
+<td>PFMI 17</td>
+<td>DR, incident response, VAPT</td>
+</tr>
+<tr>
+<td>C13 Data protection</td>
+<td>DPDP 2023</td>
+<td>GDPR</td>
+<td>UAE PDPL</td>
+<td>PDPA</td>
+<td>State laws</td>
+<td>—</td>
+<td>No PII on-chain, encryption, consent</td>
+</tr>
+<tr>
+<td>C14 Record retention</td>
+<td>PMLA 5 yrs+</td>
+<td>5–7 yrs</td>
+<td>5+ yrs</td>
+<td>5 yrs</td>
+<td>5–6 yrs</td>
+<td>R.11</td>
+<td>S3 Object Lock, 8 yrs</td>
+</tr>
+<tr>
+<td>C15 Tax reporting</td>
+<td>TDS, Form 16A, CRS</td>
+<td>DAC / CRS</td>
+<td>—</td>
+<td>CRS</td>
+<td>1099, FATCA</td>
+<td>—</td>
+<td>Tax module</td>
+</tr>
+<tr>
+<td>C16 Grievance redressal</td>
+<td>SCORES / Bill</td>
+<td>Complaints handling</td>
+<td>Per regulator</td>
+<td>FIDReC</td>
+<td>FINRA arbitration</td>
+<td>IOSCO</td>
+<td>Complaint workflow</td>
+</tr>
+</tbody>
+</table></div>
+
+</section><section><h2 id="s9"><span class="num">9</span>Jurisdiction packs: how the platform complies in many places at once</h2>
+<figure class="diagram"><pre class="mermaid">flowchart TB
+  PK[&quot;Versioned jurisdiction packs&lt;br/&gt;India onshore · IFSC · UAE&lt;br/&gt;Singapore · EU · US&quot;] --&gt; CE
+  CL[&quot;Security class config&lt;br/&gt;rail + allowed packs&quot;] --&gt; CE
+  INV[&quot;Investor profile&lt;br/&gt;residency, category, claims&quot;] --&gt; CE
+  CE[&quot;Compliance engine&lt;br/&gt;policy evaluation&quot;]
+  CE --&gt; G1[&quot;Onboarding gate&quot;]
+  CE --&gt; G2[&quot;Pre-trade gate&quot;]
+  CE --&gt; G3[&quot;On-chain modules&lt;br/&gt;generated from pack&quot;]
+  CE --&gt; G4[&quot;Reporting jobs&lt;br/&gt;per regulator&quot;]
+</pre></figure>
+<p><strong>What a pack contains:</strong></p>
+<ul>
+<li>eligibility rules</li>
+<li>KYC document requirements by investor type</li>
+<li>country allow and deny lists</li>
+<li>investor caps and minimum tickets</li>
+<li>lock-up rules</li>
+<li>disclosure templates</li>
+<li>tax treatment (withholding rates, forms)</li>
+<li>reporting schedules and formats</li>
+<li>data-retention periods</li>
+<li>the <strong>module configuration</strong> that is compiled and deployed to the ERC-3643 compliance contract</li>
+</ul>
+<p><strong>How a class uses packs.</strong> Each security class declares its home pack, plus any <em>inbound packs</em> for the investor residencies allowed to hold it. Example: an IFSC class with home pack IFSC and inbound packs UAE and SG lets Dubai- and Singapore-resident NRIs invest, with each investor checked against their own residency's rules.</p>
+<p><strong>Market expansion order</strong>, which follows the NRI investor base and regulatory readiness:</p>
+<ol>
+<li>India onshore (Rail C → Rail A)</li>
+<li>GIFT IFSC (Rail B, USD)</li>
+<li>UAE inbound (largest NRI corridor; DLD/VARA tokenisation is live)</li>
+<li>Singapore / Hong Kong inbound</li>
+<li>EU through a DLT Pilot Regime partner</li>
+<li>US persons excluded by default (Reg S) until a US-registered partner exists</li>
+</ol>
+
+</section><section><h2 id="s10"><span class="num">10</span>Review log</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Pass</th>
+<th>Lens</th>
+<th>Changes made</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Legal accuracy</strong></td>
+<td>Kept Bill provisions to what the cited analyses state; marked the Bill as pending and unlikely to pass as drafted; flagged the Legal500 article as background (it discusses the Bill only in passing); added Registration Act / Stamp Act reasoning for why tokens represent SPV interests, not land</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Global consistency</strong></td>
+<td>Separated securities regimes (MiFID / DLT PR) from MiCA, which excludes financial instruments; added the record-keeper pattern found in every mature regime; marked items supported only by secondary sources (DLD details, SEC exemption timing, DLT PR reform status) as such</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Implementability</strong></td>
+<td>Every phase lists the system that executes it; the rights-to-code matrix has tests; jurisdiction packs compile into on-chain modules, so one control set drives both off-chain and on-chain enforcement</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Still needs primary-source confirmation by counsel:</strong></p>
+<ul>
+<li>the Bill text, beyond secondary summaries</li>
+<li>the final status of the EU DLT Pilot Regime reform</li>
+<li>the final form of the SEC innovation exemption</li>
+<li>details of the DLD/VARA licensing</li>
+<li>FEMA treatment of SM REIT units for NRIs</li>
+<li>VDA tax treatment of security-mirroring tokens</li>
+</ul>
+
+</section><section><h2 id="s11"><span class="num">11</span>Sources</h2>
+<p>Secondary sources (law-firm and news analyses) are marked as such in the text. <strong>Not legal advice.</strong></p>
+<ul>
+<li>Asset Tokenisation (Regulation) Bill, 2026: <a href="https://corporate.cyrilamarchandblogs.com/2026/03/fig-paper-no-55-vda-series-10-indias-first-asset-tokenisation-bill-what-it-means-for-the-digital-assets-space/">Cyril Amarchand Mangaldas blog</a> · <a href="https://www.mondaq.com/india/commoditiesderivativesstock-exchanges/1764922/indias-asset-tokenisation-bill-2026a-landmark-proposal-a-fractured-legal-foundation-and-a-long-road-to-passage">Mondaq</a> · <a href="https://www.legal500.com/developments/thought-leadership/from-title-deeds-to-digital-tokens-parliaments-tryst-with-tokenization-bill/">Legal500 (Ahlawat &amp; Associates)</a></li>
+<li>IFSCA RWA tokenisation consultation paper (Feb 2025): <a href="https://ifsca.gov.in/Document/ReportandPublication/ifsca-consultation-paper-on-regulatory-approach-towards-tokenization-of-real-world-assets03032025111644.pdf">IFSCA PDF</a></li>
+<li>SEBI SM REIT framework: <a href="https://acuitylaw.co.in/regulatory-update-sebi-amends-reit-regulations-to-address-fractional-ownership-in-real-estate-assets/">Acuity Law</a></li>
+<li>EU DLT Pilot Regime reform: <a href="https://www.taylorwessing.com/en/insights-and-events/insights/2026/06/dlt-pilot-regime-reform">Taylor Wessing (Jun 2026)</a> · <a href="https://www.mondaq.com/ireland/financial-services/1741882/european-market-integration-dlt-in-the-eu">Mondaq / William Fry</a> · <a href="https://data.consilium.europa.eu/doc/document/WK-2365-2026-INIT/en/pdf">Council working paper</a> · <a href="https://www.dlapiperintelligence.com/investmentrules/blog/articles/2025/esma-suggests-amendments-to-the-dlt-pilot-regime">DLA Piper on ESMA review</a></li>
+<li>US SEC: <a href="https://www.theblock.co/post/390544/secs-peirce-atkins-incremental-path-tokenized-securities-agency-readies-innovation-exemption">The Block — innovation exemption</a> · <a href="https://www.theblock.co/post/393487/sec-working-on-narrower-exemption-for-tokenized-securities">The Block — narrower exemption</a> · <a href="https://www.bankingexchange.com/news-feed/item/10490-sec-confirms-2026-rollout-of-tokenization-innovation-exemption?Itemid=637">Banking Exchange</a></li>
+<li>UAE DLD tokenisation Phase II: <a href="https://dubailand.gov.ae/en/news-media/dubai-land-department-launches-phase-ii-of-the-real-estate-tokenisation-project-enabling-resale-in-the-secondary-market-from-20-february">Dubai Land Department</a> · <a href="https://www.mediaoffice.ae/en/news/2026/february/09-02/dubai-land-department-launches">Dubai Media Office</a></li>
+<li>Singapore Project Guardian: <a href="https://www.fca.org.uk/news/statements/fca-joins-forces-global-regulators-foster-digital-innovation-project-guardian">FCA statement</a></li>
+<li>Hong Kong SFC: <a href="https://www.gibsondunn.com/hong-kong-sfc-updates-guidance-on-tokenised-securities-related-activities/">Gibson Dunn</a> · <a href="https://www.sidley.com/ja/insights/newsupdates/2024/08/hong-kong-tokenization-buzz-2024-tokenized-real-world-assets-x-tokenized-deposits">Sidley</a></li>
+<li>UK Digital Securities Sandbox: <a href="https://cms.law/en/gbr/regulatory-news/boe-fca-digital-securities-sandbox">CMS</a> · <a href="https://www.lw.com/en/uk-cryptoasset-regulatory-tracker/fca-regulatory-sandboxes">Latham &amp; Watkins tracker</a></li>
+<li>Switzerland / Germany / Luxembourg: <a href="https://www.homburger.ch/en/insights/new-swiss-dlt-legislation-adopted-in-the-final-parliamentary-vote/">Homburger</a> · <a href="https://sites.duke.edu/thefinregblog/2021/01/05/a-wonderful-step-toward-fully-dematerialized-securities-germany-is-utterly-serious-about-carrying-out-its-blockchain-strategy-within-europe/">Duke FinReg blog (eWpG)</a> · <a href="https://www.ledgerinsights.com/luxembourg-passes-latest-blockchain-law-making-digital-fund-issuance-easier/">Ledger Insights (Luxembourg)</a></li>
+<li>IOSCO Final Report (Nov 2025): <a href="https://www.iosco.org/library/pubdocs/pdf/IOSCOPD809.pdf">IOSCO PDF</a> · <a href="https://finreg.aoshearman.com/iosco-final-report-on-tokenisation-of-financial-assets">A&amp;O Shearman summary</a></li>
+<li>FATF Travel Rule revision (Jun 2025): <a href="https://www.mayerbrown.com/en/insights/publications/2025/08/fatf-revises-aml-standards-for-certain-funds-transfers">Mayer Brown</a> · <a href="https://www.21analytics.ch/blog/2025-fatf-targeted-update-summarised">21 Analytics</a></li>
+<li>Token standards: <a href="https://eips.ethereum.org/EIPS/eip-3643">EIP-3643</a> · <a href="https://www.taurushq.com/blog/security-token-standards-compared-cmtat-solidity-code-vs-erc-1400-vs-erc-3643/">Taurus comparison (CMTAT / ERC-1400 / ERC-3643)</a> · <a href="https://protofire.io/guides/rwa-token-standards/">Protofire RWA standards guide</a></li>
+</ul></section></main>
+</div>
+
+<script>
+(() => {
+  const toc = document.getElementById('toc');
+  const mq = matchMedia('(max-width: 980px)');
+  const sync = () => { if (!mq.matches) toc.open = true; };
+  if (mq.matches && !matchMedia('print').matches && location.hash !== '#print') toc.open = false;
+  addEventListener('beforeprint', () => { toc.open = true; });
+  mq.addEventListener ? mq.addEventListener('change', sync) : mq.addListener(sync);
+  toc.querySelector('summary').addEventListener('click', e => { if (!mq.matches) e.preventDefault(); });
+  const links = [...toc.querySelectorAll('a')];
+  const byId = Object.fromEntries(links.map(a => [a.getAttribute('href').slice(1), a]));
+  if (!('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver(es => {
+    es.forEach(e => { if (e.isIntersecting) { links.forEach(l => l.classList.remove('on')); byId[e.target.id]?.classList.add('on'); } });
+  }, { rootMargin: '0px 0px -75% 0px' });
+  document.querySelectorAll('main h2[id]').forEach(h => io.observe(h));
+  links.forEach(a => a.addEventListener('click', () => { if (mq.matches) toc.open = false; }));
+})();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>
+(function () {
+  var root = document.documentElement;
+  if (location.hash === '#print') root.setAttribute('data-theme', 'light');
+  var forced = root.getAttribute('data-theme');
+  var dark = forced ? forced === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  var v = dark
+    ? { primaryColor: '#132b24', primaryBorderColor: '#e3c477', primaryTextColor: '#ebe4d6', lineColor: '#a6b6ad',
+        secondaryColor: '#0d1f1a', tertiaryColor: '#0d1f1a', clusterBkg: '#0d1f1a', clusterBorder: '#26453b',
+        textColor: '#ebe4d6', actorBkg: '#132b24', actorBorder: '#e3c477', actorTextColor: '#ebe4d6', noteBkgColor: '#26453b', noteTextColor: '#ebe4d6' }
+    : { primaryColor: '#fffdf8', primaryBorderColor: '#8a6a22', primaryTextColor: '#0c1f1a', lineColor: '#43574f',
+        secondaryColor: '#f6f1e7', tertiaryColor: '#ffffff', clusterBkg: '#ffffff', clusterBorder: '#d6ccb8',
+        textColor: '#0c1f1a', actorBkg: '#fffdf8', actorBorder: '#8a6a22', actorTextColor: '#0c1f1a', noteBkgColor: '#f1eadb', noteTextColor: '#0c1f1a' };
+  v.fontFamily = 'Archivo, system-ui, sans-serif'; v.fontSize = '14px';
+  mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'base', themeVariables: v,
+    flowchart: { htmlLabels: true, useMaxWidth: true, curve: 'basis' } });
+  document.fonts.ready.then(function () {
+    return mermaid.run({ querySelector: 'pre.mermaid' });
+  }).then(function () { root.setAttribute('data-diagrams', 'ready'); });
+})();
+</script>
+</body>
+</html>
