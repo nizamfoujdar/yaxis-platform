@@ -1,4 +1,5 @@
 import 'dotenv/config'
+import path from 'path'
 import express from 'express'
 import cors from 'cors'
 import { pingDb } from './db/pool.js'
@@ -34,7 +35,20 @@ import landingPagesRouter from './routes/landingPages.js'
 import socialRouter from './routes/social.js'
 import reportsRouter from './routes/reports.js'
 import auditRouter from './routes/audit.js'
+import kycSessionsRouter from './routes/kycSessions.js'
+import escrowRouter from './routes/escrow.js'
+import verificationRequestsRouter from './routes/verificationRequests.js'
+import utilityAccountsRouter from './routes/utilityAccounts.js'
+import societyVotesRouter from './routes/societyVotes.js'
+import insurancePoliciesRouter from './routes/insurancePolicies.js'
+import reviewsRouter from './routes/reviews.js'
+import repatriationTransfersRouter from './routes/repatriationTransfers.js'
+import lenderPartnersRouter from './routes/lenderPartners.js'
+import loanMarketplaceRouter from './routes/loanMarketplace.js'
+import resaleListingsRouter from './routes/resaleListings.js'
+import jobsRouter from './routes/jobs.js'
 import { auditLog } from './middleware/auditLog.js'
+import { startScheduler } from './lib/scheduler.js'
 
 const app = express()
 const PORT = process.env.PORT || 4000
@@ -42,6 +56,11 @@ const PORT = process.env.PORT || 4000
 app.use(cors({ origin: process.env.CORS_ORIGIN?.split(',') || '*' }))
 app.use(express.json())
 app.use(auditLog)
+
+// Serves project photos uploaded via lib/storage.js's local-disk fallback
+// (no-op in production once S3_BUCKET etc. are set — uploads go straight to
+// R2/S3 instead and this directory stays empty).
+app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')))
 
 app.get('/api/health', async (_req, res) => {
   const db = await pingDb()
@@ -80,6 +99,18 @@ app.use('/api/landing-pages', landingPagesRouter)
 app.use('/api/social-posts', socialRouter)
 app.use('/api/reports', reportsRouter)
 app.use('/api/audit-log', auditRouter)
+app.use('/api/kyc-sessions', kycSessionsRouter)
+app.use('/api/escrow', escrowRouter)
+app.use('/api/verification-requests', verificationRequestsRouter)
+app.use('/api/utility-accounts', utilityAccountsRouter)
+app.use('/api/society-votes', societyVotesRouter)
+app.use('/api/insurance-policies', insurancePoliciesRouter)
+app.use('/api/reviews', reviewsRouter)
+app.use('/api/repatriation-transfers', repatriationTransfersRouter)
+app.use('/api/lender-partners', lenderPartnersRouter)
+app.use('/api/loan-marketplace', loanMarketplaceRouter)
+app.use('/api/resale-listings', resaleListingsRouter)
+app.use('/api/jobs', jobsRouter)
 
 // central error handler
 app.use((err, _req, res, _next) => {
@@ -89,4 +120,5 @@ app.use((err, _req, res, _next) => {
 
 app.listen(PORT, () => {
   console.log(`Y-AXIS Proptech API listening on :${PORT}`)
+  startScheduler()
 })

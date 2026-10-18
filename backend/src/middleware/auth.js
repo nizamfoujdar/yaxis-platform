@@ -1,6 +1,13 @@
 import jwt from 'jsonwebtoken'
 
-const SECRET = process.env.JWT_SECRET || 'dev-only-secret'
+// No fallback: a default secret is a public one (it's in the repo), and anyone
+// holding it can sign an admin token. Refuse to boot instead of running with
+// a forgeable key. Generate one with:
+//   node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+const SECRET = process.env.JWT_SECRET
+if (!SECRET || SECRET.length < 32 || SECRET.startsWith('change-me')) {
+  throw new Error('JWT_SECRET is missing, too short (<32 chars), or still the .env.example placeholder — set a random value in backend/.env')
+}
 
 export function signToken(user) {
   return jwt.sign(

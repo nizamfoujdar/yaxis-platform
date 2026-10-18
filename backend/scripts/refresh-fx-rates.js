@@ -1,8 +1,8 @@
-// Live FX rate refresh — optional, for cron (e.g. `0 * * * * cd /path/to/backend && node scripts/refresh-fx-rates.js`).
+// Live FX rate refresh — manual / one-off runs.
 //
-// GET /api/rates already self-refreshes the cache when it's over an hour
-// stale, so this script isn't required for correctness — it just lets
-// production pre-warm the cache on a schedule instead of on a request.
+// Runs automatically every hour inside the API server (src/lib/scheduler.js),
+// and GET /api/rates also self-refreshes when the cache is over an hour old.
+// Use this script only to refresh by hand or where DISABLE_SCHEDULER=true.
 //
 // Usage: node scripts/refresh-fx-rates.js
 

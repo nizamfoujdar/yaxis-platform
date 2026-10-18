@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { q } from '../db/pool.js'
+import { onLeadCreated } from '../lib/leadIntake.js'
 
 const router = Router()
 
@@ -30,6 +31,7 @@ router.post('/request', async (req, res, next) => {
        VALUES ($1,$2,$3,$4,$5,$6,$7,'services') RETURNING id`,
       [full_name, email, phone || null, country || null, service_slug, detail || null, client_type || 'resident']
     )
+    await onLeadCreated(lead.rows[0].id)
     const sr = await q(
       `INSERT INTO service_requests (service_id, lead_id, detail)
        VALUES ($1,$2,$3) RETURNING id, created_at`,

@@ -10,14 +10,18 @@
     "fx:refresh": "node scripts/refresh-fx-rates.js"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1131.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.21.0",
     "jsonwebtoken": "^9.0.3",
+    "multer": "^2.3.0",
+    "node-cron": "^4.6.0",
     "nodemailer": "^6.10.1",
     "otplib": "^13.4.1",
     "pg": "^8.13.0",
-    "qrcode": "^1.5.4"
+    "qrcode": "^1.5.4",
+    "sharp": "^0.35.4"
   }
 }

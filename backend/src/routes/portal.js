@@ -2,8 +2,15 @@ import { Router } from 'express'
 import { q } from '../db/pool.js'
 import { requireAuth } from '../middleware/auth.js'
 import { scanAgreement } from '../lib/agreementScanner.js'
-import { chargeSubscription } from '../lib/billing.js'
+import { chargeSubscription, chargeEscrow, chargeInsurancePremium } from '../lib/billing.js'
 import { ESIGN_CONFIGURED } from '../lib/esign.js'
+import { generateContract, POA_POWER_KEYS } from '../lib/contractTemplates.js'
+import { calcPremiumInr, policyEndDate, POLICY_RATE_BPS } from '../lib/insurance.js'
+import { financialYearOf, currentFinancialYear, NRO_REPATRIATION_LIMIT_USD } from '../lib/repatriation.js'
+
+// Buyer self-serve is intentionally limited to templates that don't need staff
+// judgment to draft — the sale agreement stays admin-generated (units.js).
+const SELF_SERVE_TEMPLATE_KEYS = ['power_of_attorney']
 
 const router = Router()
 router.use(requireAuth())
@@ -83,7 +90,7 @@ router.get('/units/:id', async (req, res, next) => {
     const unit = await getOwnedUnit(req.params.id, req.user.sub)
     if (!unit) return res.status(404).json({ ok: false, error: 'Property not found' })
 
-    const [progress, documents, tenancy, healthSub, healthVisits, exitRequests, agreementReviews, signatureRequests, contracts] = await Promise.all([
+    const [progress, documents, tenancy, healthSub, healthVisits, exitRequests, agreementReviews, signatureRequests, contracts, nominees, succession, kycSessions, escrowTransactions, utilityAccounts, utilityBills, societyLiaison, societyVotes, insurancePolicies, myReviews, repatriationTransfers, resaleListing] = await Promise.all([
       q(`SELECT DISTINCT ON (stage) stage, pct, note, media, verified_by, created_at
            FROM progress_updates WHERE unit_id = $1 ORDER BY stage, created_at DESC`, [unit.id]),
       q(`SELECT d.id, d.doc_type, d.file_url, d.verified, d.verified_at, d.status, d.reviewer_note, d.uploaded_at, d.version
@@ -104,6 +111,28 @@ router.get('/units/:id', async (req, res, next) => {
            FROM signature_requests sr JOIN documents d ON d.id = sr.document_id
           WHERE sr.unit_id = $1 ORDER BY sr.created_at DESC`, [unit.id]),
       q(`SELECT id, template_key, created_at FROM generated_contracts WHERE unit_id = $1 ORDER BY created_at DESC`, [unit.id]),
+      q(`SELECT id, full_name, relationship, share_pct, contact_email, contact_phone, note, created_at
+           FROM unit_nominees WHERE unit_id = $1 ORDER BY created_at ASC`, [unit.id]),
+      q(`SELECT unit_id, will_registered, registration_note, updated_at FROM unit_succession WHERE unit_id = $1`, [unit.id]),
+      q(`SELECT id, method, status, preferred_note, scheduled_at, meeting_link, verifier_name, admin_note, created_at
+           FROM kyc_sessions WHERE unit_id = $1 ORDER BY created_at DESC`, [unit.id]),
+      q(`SELECT id, amount_inr, milestone, status, provider, charged, held_at, released_at, release_note, created_at
+           FROM escrow_transactions WHERE unit_id = $1 ORDER BY created_at DESC`, [unit.id]),
+      q(`SELECT id, utility_type, provider_name, account_number, autopay_enabled, created_at
+           FROM utility_accounts WHERE unit_id = $1 ORDER BY created_at ASC`, [unit.id]),
+      q(`SELECT id, utility_account_id, amount_inr, due_date, status, provider, charged, paid_at, created_at
+           FROM utility_bills WHERE unit_id = $1 ORDER BY created_at DESC`, [unit.id]),
+      q(`SELECT unit_id, status, started_at, cancelled_at FROM society_liaison_subscriptions WHERE unit_id = $1`, [unit.id]),
+      q(`SELECT id, agenda_title, agenda_detail, meeting_date, buyer_instruction, buyer_note, status, voted_by, outcome_note, created_at
+           FROM society_votes WHERE unit_id = $1 ORDER BY created_at DESC`, [unit.id]),
+      q(`SELECT id, policy_type, coverage_inr, premium_inr, status, provider, charged, start_date, end_date, created_at
+           FROM insurance_policies WHERE unit_id = $1 ORDER BY created_at DESC`, [unit.id]),
+      q(`SELECT id, reviewer_name, reviewer_city, reviewer_country, rating, review_text, status, admin_note, created_at
+           FROM buyer_reviews WHERE unit_id = $1 ORDER BY created_at DESC`, [unit.id]),
+      q(`SELECT id, amount_usd, transfer_date, financial_year, purpose, note, created_at
+           FROM repatriation_transfers WHERE unit_id = $1 ORDER BY transfer_date DESC`, [unit.id]),
+      q(`SELECT id, asking_price_inr, reason, available_from, description, status, admin_note, created_at, updated_at
+           FROM resale_listings WHERE unit_id = $1 ORDER BY created_at DESC LIMIT 1`, [unit.id]),
     ])
 
     res.json({
@@ -119,7 +148,406 @@ router.get('/units/:id', async (req, res, next) => {
       signatureRequests: signatureRequests.rows,
       contracts: contracts.rows,
       esignConfigured: ESIGN_CONFIGURED,
+      nominees: nominees.rows,
+      succession: succession.rows[0] || { unit_id: unit.id, will_registered: false, registration_note: null, updated_at: null },
+      poaPowerKeys: POA_POWER_KEYS,
+      kycSessions: kycSessions.rows,
+      escrowTransactions: escrowTransactions.rows,
+      utilityAccounts: utilityAccounts.rows,
+      utilityBills: utilityBills.rows,
+      societyLiaison: societyLiaison.rows[0] || { unit_id: unit.id, status: 'cancelled', started_at: null, cancelled_at: null },
+      societyVotes: societyVotes.rows,
+      insurancePolicies: insurancePolicies.rows,
+      insuranceRateBps: POLICY_RATE_BPS,
+      myReviews: myReviews.rows,
+      repatriationTransfers: repatriationTransfers.rows,
+      repatriationCurrentFyTotalUsd: repatriationTransfers.rows
+        .filter((t) => t.financial_year === currentFinancialYear())
+        .reduce((sum, t) => sum + Number(t.amount_usd), 0),
+      repatriationLimitUsd: NRO_REPATRIATION_LIMIT_USD,
+      repatriationCurrentFy: currentFinancialYear(),
+      resaleListing: resaleListing.rows[0] || null,
     })
+  } catch (e) { next(e) }
+})
+
+// POST /api/portal/units/:id/contracts  { template_key: 'power_of_attorney', ... }
+// Buyer self-serve draft generation — see contractTemplates.js. Restricted to
+// SELF_SERVE_TEMPLATE_KEYS; the sale agreement stays admin-generated.
+router.post('/units/:id/contracts', async (req, res, next) => {
+  try {
+    const unit = await getOwnedUnit(req.params.id, req.user.sub)
+    if (!unit) return res.status(404).json({ ok: false, error: 'Property not found' })
+    const { template_key, attorney_name, attorney_relationship, attorney_address, execution_country, powers } = req.body || {}
+    if (!SELF_SERVE_TEMPLATE_KEYS.includes(template_key)) {
+      return res.status(400).json({ ok: false, error: `template_key must be one of ${SELF_SERVE_TEMPLATE_KEYS.join(', ')}` })
+    }
+    if (template_key === 'power_of_attorney' && (!attorney_name || !attorney_relationship || !attorney_address)) {
+      return res.status(400).json({ ok: false, error: 'attorney_name, attorney_relationship and attorney_address are required' })
+    }
+
+    const full = await q(
+      `SELECT un.unit_label, p.name AS project_name, p.micro_market, p.city,
+              u.full_name AS owner_name, u.email AS owner_email, u.country AS owner_country
+         FROM units un JOIN projects p ON p.id = un.project_id
+         LEFT JOIN users u ON u.id = un.owner_id
+        WHERE un.id = $1`,
+      [unit.id]
+    )
+    const content = generateContract(template_key, {
+      ...full.rows[0],
+      attorney_name, attorney_relationship, attorney_address,
+      execution_country, powers,
+    })
+    const { rows } = await q(
+      `INSERT INTO generated_contracts (unit_id, template_key, content, generated_by)
+       VALUES ($1,$2,$3,$4) RETURNING id, template_key, created_at`,
+      [unit.id, template_key, content, req.user.name || req.user.email]
+    )
+    res.status(201).json({ ok: true, contract: rows[0] })
+  } catch (e) { next(e) }
+})
+
+// GET /api/portal/units/:id/nominees
+router.get('/units/:id/nominees', async (req, res, next) => {
+  try {
+    const unit = await getOwnedUnit(req.params.id, req.user.sub)
+    if (!unit) return res.status(404).json({ ok: false, error: 'Property not found' })
+    const { rows } = await q(
+      `SELECT id, full_name, relationship, share_pct, contact_email, contact_phone, note, created_at
+         FROM unit_nominees WHERE unit_id = $1 ORDER BY created_at ASC`,
+      [unit.id]
+    )
+    res.json({ ok: true, nominees: rows })
+  } catch (e) { next(e) }
+})
+
+// POST /api/portal/units/:id/nominees  { full_name, relationship, share_pct?, contact_email?, contact_phone?, note? }
+router.post('/units/:id/nominees', async (req, res, next) => {
+  try {
+    const unit = await getOwnedUnit(req.params.id, req.user.sub)
+    if (!unit) return res.status(404).json({ ok: false, error: 'Property not found' })
+    const { full_name, relationship, share_pct, contact_email, contact_phone, note } = req.body || {}
+    if (!full_name || !relationship) {
+      return res.status(400).json({ ok: false, error: 'full_name and relationship are required' })
+    }
+    const { rows } = await q(
+      `INSERT INTO unit_nominees (unit_id, full_name, relationship, share_pct, contact_email, contact_phone, note)
+       VALUES ($1,$2,$3,$4,$5,$6,$7)
+       RETURNING id, full_name, relationship, share_pct, contact_email, contact_phone, note, created_at`,
+      [unit.id, full_name, relationship, share_pct || null, contact_email || null, contact_phone || null, note || null]
+    )
+    res.status(201).json({ ok: true, nominee: rows[0] })
+  } catch (e) { next(e) }
+})
+
+// DELETE /api/portal/units/:id/nominees/:nomineeId
+router.delete('/units/:id/nominees/:nomineeId', async (req, res, next) => {
+  try {
+    const unit = await getOwnedUnit(req.params.id, req.user.sub)
+    if (!unit) return res.status(404).json({ ok: false, error: 'Property not found' })
+    await q('DELETE FROM unit_nominees WHERE id = $1 AND unit_id = $2', [req.params.nomineeId, unit.id])
+    res.json({ ok: true })
+  } catch (e) { next(e) }
+})
+
+// PUT /api/portal/units/:id/succession  { will_registered, registration_note? }
+router.put('/units/:id/succession', async (req, res, next) => {
+  try {
+    const unit = await getOwnedUnit(req.params.id, req.user.sub)
+    if (!unit) return res.status(404).json({ ok: false, error: 'Property not found' })
+    const { will_registered, registration_note } = req.body || {}
+    const { rows } = await q(
+      `INSERT INTO unit_succession (unit_id, will_registered, registration_note, updated_at)
+       VALUES ($1,$2,$3,now())
+       ON CONFLICT (unit_id) DO UPDATE SET will_registered = $2, registration_note = $3, updated_at = now()
+       RETURNING unit_id, will_registered, registration_note, updated_at`,
+      [unit.id, !!will_registered, registration_note || null]
+    )
+    res.json({ ok: true, succession: rows[0] })
+  } catch (e) { next(e) }
+})
+
+const UTILITY_TYPES = ['electricity', 'water', 'rwa_maintenance']
+
+// POST /api/portal/units/:id/utility-accounts  { utility_type, provider_name?, account_number?, autopay_enabled? }
+// Registers (or updates) a biller for this unit — one row per utility type.
+router.post('/units/:id/utility-accounts', async (req, res, next) => {
+  try {
+    const unit = await getOwnedUnit(req.params.id, req.user.sub)
+    if (!unit) return res.status(404).json({ ok: false, error: 'Property not found' })
+    const { utility_type, provider_name, account_number, autopay_enabled } = req.body || {}
+    if (!UTILITY_TYPES.includes(utility_type)) {
+      return res.status(400).json({ ok: false, error: `utility_type must be one of ${UTILITY_TYPES.join(', ')}` })
+    }
+    const { rows } = await q(
+      `INSERT INTO utility_accounts (unit_id, utility_type, provider_name, account_number, autopay_enabled)
+       VALUES ($1,$2,$3,$4,$5)
+       ON CONFLICT (unit_id, utility_type) DO UPDATE SET
+         provider_name = $3, account_number = $4, autopay_enabled = $5
+       RETURNING id, utility_type, provider_name, account_number, autopay_enabled, created_at`,
+      [unit.id, utility_type, provider_name || null, account_number || null, !!autopay_enabled]
+    )
+    res.status(201).json({ ok: true, account: rows[0] })
+  } catch (e) { next(e) }
+})
+
+// PATCH /api/portal/units/:id/utility-accounts/:accountId  { autopay_enabled }
+router.patch('/units/:id/utility-accounts/:accountId', async (req, res, next) => {
+  try {
+    const unit = await getOwnedUnit(req.params.id, req.user.sub)
+    if (!unit) return res.status(404).json({ ok: false, error: 'Property not found' })
+    const { autopay_enabled } = req.body || {}
+    const { rows } = await q(
+      `UPDATE utility_accounts SET autopay_enabled = $1 WHERE id = $2 AND unit_id = $3
+       RETURNING id, utility_type, provider_name, account_number, autopay_enabled, created_at`,
+      [!!autopay_enabled, req.params.accountId, unit.id]
+    )
+    if (!rows.length) return res.status(404).json({ ok: false, error: 'Utility account not found' })
+    res.json({ ok: true, account: rows[0] })
+  } catch (e) { next(e) }
+})
+
+// POST /api/portal/units/:id/society-liaison — subscribe (or resubscribe)
+router.post('/units/:id/society-liaison', async (req, res, next) => {
+  try {
+    const unit = await getOwnedUnit(req.params.id, req.user.sub)
+    if (!unit) return res.status(404).json({ ok: false, error: 'Property not found' })
+    const { rows } = await q(
+      `INSERT INTO society_liaison_subscriptions (unit_id, status, started_at, cancelled_at)
+       VALUES ($1, 'active', now(), NULL)
+       ON CONFLICT (unit_id) DO UPDATE SET status = 'active', started_at = now(), cancelled_at = NULL
+       RETURNING unit_id, status, started_at, cancelled_at`,
+      [unit.id]
+    )
+    res.status(201).json({ ok: true, liaison: rows[0] })
+  } catch (e) { next(e) }
+})
+
+// DELETE /api/portal/units/:id/society-liaison — cancel
+router.delete('/units/:id/society-liaison', async (req, res, next) => {
+  try {
+    const unit = await getOwnedUnit(req.params.id, req.user.sub)
+    if (!unit) return res.status(404).json({ ok: false, error: 'Property not found' })
+    const { rows } = await q(
+      `UPDATE society_liaison_subscriptions SET status = 'cancelled', cancelled_at = now()
+       WHERE unit_id = $1 RETURNING unit_id, status, started_at, cancelled_at`,
+      [unit.id]
+    )
+    res.json({ ok: true, liaison: rows[0] || null })
+  } catch (e) { next(e) }
+})
+
+// POST /api/portal/units/:id/society-votes  { agenda_title, agenda_detail?, meeting_date?, buyer_instruction, buyer_note? }
+// Buyer states how they want their proxy vote cast — the liaison casts it
+// at the meeting and records the outcome (see societyVotes.js).
+router.post('/units/:id/society-votes', async (req, res, next) => {
+  try {
+    const unit = await getOwnedUnit(req.params.id, req.user.sub)
+    if (!unit) return res.status(404).json({ ok: false, error: 'Property not found' })
+    const { agenda_title, agenda_detail, meeting_date, buyer_instruction, buyer_note } = req.body || {}
+    if (!agenda_title || !agenda_title.trim()) return res.status(400).json({ ok: false, error: 'agenda_title is required' })
+    if (!['for', 'against', 'abstain'].includes(buyer_instruction)) {
+      return res.status(400).json({ ok: false, error: 'buyer_instruction must be for, against or abstain' })
+    }
+    const { rows } = await q(
+      `INSERT INTO society_votes (unit_id, agenda_title, agenda_detail, meeting_date, buyer_instruction, buyer_note)
+       VALUES ($1,$2,$3,$4,$5,$6)
+       RETURNING id, agenda_title, agenda_detail, meeting_date, buyer_instruction, buyer_note, status, voted_by, outcome_note, created_at`,
+      [unit.id, agenda_title.trim(), agenda_detail || null, meeting_date || null, buyer_instruction, buyer_note || null]
+    )
+    res.status(201).json({ ok: true, vote: rows[0] })
+  } catch (e) { next(e) }
+})
+
+// POST /api/portal/units/:id/insurance  { policy_type, coverage_inr }
+// Binds a policy at a transparent, disclosed rate — see insurance.js. This
+// is an illustrative model, not a real insurer's quote.
+router.post('/units/:id/insurance', async (req, res, next) => {
+  try {
+    const unit = await getOwnedUnit(req.params.id, req.user.sub)
+    if (!unit) return res.status(404).json({ ok: false, error: 'Property not found' })
+    const { policy_type, coverage_inr } = req.body || {}
+    if (!['title', 'property', 'bundled'].includes(policy_type)) {
+      return res.status(400).json({ ok: false, error: 'policy_type must be title, property or bundled' })
+    }
+    const coverage = Number(coverage_inr)
+    if (!coverage || coverage <= 0) return res.status(400).json({ ok: false, error: 'coverage_inr must be a positive number' })
+
+    const premium = calcPremiumInr(policy_type, coverage)
+    const charge = await chargeInsurancePremium({ email: req.user.email, amountInr: premium, policyType: policy_type })
+    const { rows } = await q(
+      `INSERT INTO insurance_policies (unit_id, policy_type, coverage_inr, premium_inr, provider, charged, start_date, end_date)
+       VALUES ($1,$2,$3,$4,$5,$6,CURRENT_DATE,$7)
+       RETURNING id, policy_type, coverage_inr, premium_inr, status, provider, charged, start_date, end_date, created_at`,
+      [unit.id, policy_type, Math.round(coverage), premium, charge.provider, charge.charged, policyEndDate()]
+    )
+    res.status(201).json({ ok: true, policy: rows[0] })
+  } catch (e) { next(e) }
+})
+
+// POST /api/portal/units/:id/reviews  { rating, review_text, reviewer_city, reviewer_name? }
+// A verified-buyer review — starts 'pending' until admin moderates it into
+// public view (reviews.js). reviewer_city is the whole point: it's what
+// lets another NRI find a review from someone in their own city.
+router.post('/units/:id/reviews', async (req, res, next) => {
+  try {
+    const unit = await getOwnedUnit(req.params.id, req.user.sub)
+    if (!unit) return res.status(404).json({ ok: false, error: 'Property not found' })
+    const { rating, review_text, reviewer_city, reviewer_name } = req.body || {}
+    const ratingNum = Number(rating)
+    if (!ratingNum || ratingNum < 1 || ratingNum > 5) return res.status(400).json({ ok: false, error: 'rating must be 1-5' })
+    if (!review_text || !review_text.trim()) return res.status(400).json({ ok: false, error: 'review_text is required' })
+    if (!reviewer_city || !reviewer_city.trim()) return res.status(400).json({ ok: false, error: 'reviewer_city is required' })
+
+    const buyer = await q('SELECT country FROM users WHERE id = $1', [req.user.sub])
+    const { rows } = await q(
+      `INSERT INTO buyer_reviews (unit_id, project_id, reviewer_name, reviewer_city, reviewer_country, rating, review_text)
+       VALUES ($1,$2,$3,$4,$5,$6,$7)
+       RETURNING id, reviewer_name, reviewer_city, reviewer_country, rating, review_text, status, created_at`,
+      [unit.id, unit.project_id, (reviewer_name || req.user.name || 'A Y-AXIS buyer').trim(), reviewer_city.trim(),
+       buyer.rows[0]?.country || null, Math.round(ratingNum), review_text.trim()]
+    )
+    res.status(201).json({ ok: true, review: rows[0] })
+  } catch (e) { next(e) }
+})
+
+// PATCH /api/portal/units/:id/funding-account  { funding_account_type }
+// Which account funded the purchase — matters later for repatriation, so we
+// let the buyer confirm/correct it themselves if ops didn't capture it at closing.
+router.patch('/units/:id/funding-account', async (req, res, next) => {
+  try {
+    const unit = await getOwnedUnit(req.params.id, req.user.sub)
+    if (!unit) return res.status(404).json({ ok: false, error: 'Property not found' })
+    const { funding_account_type } = req.body || {}
+    if (!['NRE', 'NRO', 'Both'].includes(funding_account_type)) {
+      return res.status(400).json({ ok: false, error: 'funding_account_type must be NRE, NRO or Both' })
+    }
+    const { rows } = await q(
+      `UPDATE units SET funding_account_type = $1 WHERE id = $2 RETURNING id, funding_account_type`,
+      [funding_account_type, unit.id]
+    )
+    res.json({ ok: true, unit: rows[0] })
+  } catch (e) { next(e) }
+})
+
+// POST /api/portal/units/:id/repatriation-transfers  { amount_usd, transfer_date, purpose?, note? }
+// Self-reported — there's no bank integration, so this is a running-total
+// tool against the FEMA NRO limit (see repatriation.js), not a record of
+// what a bank has actually cleared.
+router.post('/units/:id/repatriation-transfers', async (req, res, next) => {
+  try {
+    const unit = await getOwnedUnit(req.params.id, req.user.sub)
+    if (!unit) return res.status(404).json({ ok: false, error: 'Property not found' })
+    const { amount_usd, transfer_date, purpose, note } = req.body || {}
+    const amount = Number(amount_usd)
+    if (!amount || amount <= 0) return res.status(400).json({ ok: false, error: 'amount_usd must be a positive number' })
+    if (!transfer_date) return res.status(400).json({ ok: false, error: 'transfer_date is required' })
+
+    const { rows } = await q(
+      `INSERT INTO repatriation_transfers (unit_id, amount_usd, transfer_date, financial_year, purpose, note)
+       VALUES ($1,$2,$3,$4,$5,$6)
+       RETURNING id, amount_usd, transfer_date, financial_year, purpose, note, created_at`,
+      [unit.id, amount, transfer_date, financialYearOf(transfer_date), purpose || null, note || null]
+    )
+    res.status(201).json({ ok: true, transfer: rows[0] })
+  } catch (e) { next(e) }
+})
+
+// POST /api/portal/units/:id/resale-listing  { asking_price_inr, reason?, available_from?, description }
+// Creates (or, if the last one is still pending/published, replaces) a
+// resale listing for this unit — starts 'pending' until ops moderates it
+// into public view. Editing a published listing sends it back to pending.
+router.post('/units/:id/resale-listing', async (req, res, next) => {
+  try {
+    const unit = await getOwnedUnit(req.params.id, req.user.sub)
+    if (!unit) return res.status(404).json({ ok: false, error: 'Property not found' })
+    const { asking_price_inr, reason, available_from, description } = req.body || {}
+    const price = Number(asking_price_inr)
+    if (!price || price <= 0) return res.status(400).json({ ok: false, error: 'asking_price_inr must be a positive number' })
+    if (!description || !description.trim()) return res.status(400).json({ ok: false, error: 'description is required' })
+
+    const existing = await q(
+      `SELECT id, status FROM resale_listings WHERE unit_id = $1 ORDER BY created_at DESC LIMIT 1`, [unit.id]
+    )
+    let row
+    if (existing.rows.length && ['pending', 'published'].includes(existing.rows[0].status)) {
+      const updated = await q(
+        `UPDATE resale_listings SET asking_price_inr = $1, reason = $2, available_from = $3, description = $4,
+                status = 'pending', updated_at = now()
+         WHERE id = $5
+         RETURNING id, asking_price_inr, reason, available_from, description, status, admin_note, created_at, updated_at`,
+        [Math.round(price), reason || null, available_from || null, description.trim(), existing.rows[0].id]
+      )
+      row = updated.rows[0]
+    } else {
+      const created = await q(
+        `INSERT INTO resale_listings (unit_id, asking_price_inr, reason, available_from, description)
+         VALUES ($1,$2,$3,$4,$5)
+         RETURNING id, asking_price_inr, reason, available_from, description, status, admin_note, created_at, updated_at`,
+        [unit.id, Math.round(price), reason || null, available_from || null, description.trim()]
+      )
+      row = created.rows[0]
+    }
+    res.status(201).json({ ok: true, listing: row })
+  } catch (e) { next(e) }
+})
+
+// DELETE /api/portal/units/:id/resale-listing — withdraw the current listing
+router.delete('/units/:id/resale-listing', async (req, res, next) => {
+  try {
+    const unit = await getOwnedUnit(req.params.id, req.user.sub)
+    if (!unit) return res.status(404).json({ ok: false, error: 'Property not found' })
+    const { rows } = await q(
+      `UPDATE resale_listings SET status = 'withdrawn', updated_at = now()
+       WHERE unit_id = $1 AND status IN ('pending', 'published')
+       RETURNING id, status`,
+      [unit.id]
+    )
+    res.json({ ok: true, listing: rows[0] || null })
+  } catch (e) { next(e) }
+})
+
+// POST /api/portal/units/:id/kyc-sessions  { method?, preferred_note? }
+// Buyer requests a video (or, once wired, biometric) KYC call instead of
+// needing to visit a physical KYC center — admin schedules it from here.
+router.post('/units/:id/kyc-sessions', async (req, res, next) => {
+  try {
+    const unit = await getOwnedUnit(req.params.id, req.user.sub)
+    if (!unit) return res.status(404).json({ ok: false, error: 'Property not found' })
+    const { method, preferred_note } = req.body || {}
+    const { rows } = await q(
+      `INSERT INTO kyc_sessions (unit_id, method, preferred_note)
+       VALUES ($1,$2,$3)
+       RETURNING id, method, status, preferred_note, scheduled_at, meeting_link, verifier_name, admin_note, created_at`,
+      [unit.id, method === 'biometric' ? 'biometric' : 'video', preferred_note || null]
+    )
+    res.status(201).json({ ok: true, session: rows[0] })
+  } catch (e) { next(e) }
+})
+
+// POST /api/portal/units/:id/escrow  { amount_inr, milestone }
+// Places token money into escrow rather than paying a seller/developer
+// directly — held until an admin confirms the named milestone and releases
+// it. Charging runs through the same log-until-configured scaffold as
+// membership billing (see billing.js) — no real gateway is wired in yet.
+router.post('/units/:id/escrow', async (req, res, next) => {
+  try {
+    const unit = await getOwnedUnit(req.params.id, req.user.sub)
+    if (!unit) return res.status(404).json({ ok: false, error: 'Property not found' })
+    const { amount_inr, milestone } = req.body || {}
+    const amount = Number(amount_inr)
+    if (!amount || amount <= 0) return res.status(400).json({ ok: false, error: 'amount_inr must be a positive number' })
+    if (!milestone || !milestone.trim()) return res.status(400).json({ ok: false, error: 'milestone is required — what should this release be conditional on?' })
+
+    const charge = await chargeEscrow({ email: req.user.email, amountInr: amount, milestone: milestone.trim() })
+    const { rows } = await q(
+      `INSERT INTO escrow_transactions (unit_id, amount_inr, milestone, provider, charged)
+       VALUES ($1,$2,$3,$4,$5)
+       RETURNING id, amount_inr, milestone, status, provider, charged, held_at, released_at, release_note, created_at`,
+      [unit.id, Math.round(amount), milestone.trim(), charge.provider, charge.charged]
+    )
+    res.status(201).json({ ok: true, transaction: rows[0] })
   } catch (e) { next(e) }
 })
 
