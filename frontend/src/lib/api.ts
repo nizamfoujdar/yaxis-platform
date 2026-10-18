@@ -1941,12 +1941,22 @@ export async function fetchMyPartnerCommissions(): Promise<PartnerCommission[]> 
 
 // ---------- live chat ----------
 
-export type ChatSender = 'visitor' | 'staff' | 'bot'
+export type ChatSender = 'visitor' | 'staff' | 'bot' | 'ai'
+export type ChatMode = 'ai' | 'human'
 export interface ChatMessage {
   id: string; sender: ChatSender; body: string; staff_name: string | null; created_at: string
+  meta?: { model?: string; actions?: { tool: string; [k: string]: unknown }[]; error?: string } | null
 }
 
-export async function sendChatMessage(payload: { session_id: string; body: string; visitor_name?: string; visitor_email?: string }): Promise<{ ok: boolean; conversation_id?: string; message?: ChatMessage; error?: string }> {
+export async function fetchChatConfig(): Promise<{ ai: boolean }> {
+  try {
+    const res = await fetch('/api/chat/config')
+    const d = await res.json()
+    return { ai: !!d.ai }
+  } catch { return { ai: false } }
+}
+
+export async function sendChatMessage(payload: { session_id: string; body: string; visitor_name?: string; visitor_email?: string; page?: string }): Promise<{ ok: boolean; conversation_id?: string; message?: ChatMessage; replies?: ChatMessage[]; mode?: ChatMode; error?: string }> {
   try {
     const res = await fetch('/api/chat/messages', {
       method: 'POST',
@@ -1957,7 +1967,7 @@ export async function sendChatMessage(payload: { session_id: string; body: strin
   } catch { return { ok: false, error: 'Network error' } }
 }
 
-export async function fetchMyChatThread(sessionId: string): Promise<{ conversation: { id: string; status: string } | null; messages: ChatMessage[] }> {
+export async function fetchMyChatThread(sessionId: string): Promise<{ conversation: { id: string; status: string; mode: ChatMode } | null; messages: ChatMessage[] }> {
   try {
     const res = await fetch(`/api/chat/conversations/session/${sessionId}`)
     const d = await res.json()
@@ -1966,8 +1976,10 @@ export async function fetchMyChatThread(sessionId: string): Promise<{ conversati
 }
 
 export interface AdminChatConversation {
-  id: string; session_id: string; visitor_name: string | null; visitor_email: string | null
+  id: string; session_id: string; visitor_name: string | null; visitor_email: string | null; visitor_phone: string | null
   status: 'open' | 'closed'; created_at: string; last_message: string | null; last_activity: string | null
+  last_sender?: ChatSender | null
+  mode: ChatMode; lead_id: string | null; page_path: string | null; handoff_reason: string | null; handoff_at: string | null
 }
 
 export async function fetchChatConversations(): Promise<AdminChatConversation[]> {
@@ -1999,6 +2011,17 @@ export async function closeChatConversation(id: string): Promise<{ ok: boolean }
     })
     return await res.json()
   } catch { return { ok: false } }
+}
+
+export async function setChatMode(id: string, mode: ChatMode): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch(`/api/chat/conversations/${id}/mode`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify({ mode }),
+    })
+    return await res.json()
+  } catch { return { ok: false, error: 'Network error' } }
 }
 
 // ---------- landing page builder ----------

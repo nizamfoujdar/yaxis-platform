@@ -21,7 +21,7 @@ import {
   type AdminHealthVisit, type AdminExitRequest, type ExitRequestStatus, type AdminSubscription,
   type StaffMember, type LeadActivity, type LeadTask, type UpcomingTask,
   type AdminContract, type Offer, type OfferParty, type AdminCommission, type CommissionStatus,
-  fetchChatConversations, fetchChatThread, replyToChat, closeChatConversation,
+  fetchChatConversations, fetchChatThread, replyToChat, closeChatConversation, setChatMode,
   fetchLandingPages, createLandingPage, updateLandingPage,
   fetchSocialPosts, createSocialPost, publishSocialPost,
   type AdminChatConversation, type ChatMessage, type AdminLandingPage, type LandingPageInput, type SocialPost, type SocialPlatform,
@@ -3439,6 +3439,16 @@ function MarketingTab() {
   )
 }
 
+// What a concierge reply did, in words, for the team reading the thread.
+function describeAction(a: { tool: string; [k: string]: unknown }) {
+  switch (a.tool) {
+    case 'save_contact': return a.created ? 'Created a lead' : 'Updated the lead'
+    case 'request_tour': return `Requested a tour${a.project ? ` of ${a.project}` : ''}`
+    case 'handoff_to_team': return `Handed off${a.reason ? `: ${a.reason}` : ''}`
+    default: return a.tool
+  }
+}
+
 function ChatInboxSection() {
   const [conversations, setConversations] = useState<AdminChatConversation[]>([])
   const [loading, setLoading] = useState(true)
@@ -3446,18 +3456,30 @@ function ChatInboxSection() {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [reply, setReply] = useState('')
   const [busy, setBusy] = useState(false)
+  const [modeErr, setModeErr] = useState('')
 
   async function load() {
     const c = await fetchChatConversations()
     setConversations(c)
     setLoading(false)
   }
-  useEffect(() => { load() }, [])
+
+  async function refreshThread(id: string) {
+    const { messages: m } = await fetchChatThread(id)
+    setMessages(m)
+  }
+
+  // Concierge chats move on their own, so keep the inbox and open thread fresh.
+  useEffect(() => {
+    load()
+    const t = setInterval(() => { load(); if (selectedId) refreshThread(selectedId) }, 10_000)
+    return () => clearInterval(t)
+  }, [selectedId])
 
   async function openThread(id: string) {
     setSelectedId(id)
-    const { messages: m } = await fetchChatThread(id)
-    setMessages(m)
+    setModeErr('')
+    await refreshThread(id)
   }
 
   async function submitReply() {
@@ -3472,6 +3494,14 @@ function ChatInboxSection() {
     }
   }
 
+  async function changeMode(mode: 'ai' | 'human') {
+    if (!selectedId) return
+    setModeErr('')
+    const res = await setChatMode(selectedId, mode)
+    if (!res.ok) setModeErr(res.error || 'Could not change mode')
+    load()
+  }
+
   async function closeThread() {
     if (!selectedId) return
     await closeChatConversation(selectedId)
@@ -3480,49 +3510,80 @@ function ChatInboxSection() {
   }
 
   const selected = conversations.find((c) => c.id === selectedId) || null
+  // With the team and the last word isn't staff's — includes handoffs, where the
+  // last message is the AI saying a person will reply.
+  const needsReply = (c: AdminChatConversation) => c.mode === 'human' && !!c.last_sender && c.last_sender !== 'staff'
+  const muted = 'text-[color-mix(in_srgb,var(--ink)_50%,transparent)]'
+  const badge = 'text-[10px] tracking-[0.12em] uppercase px-1.5 py-px border'
 
   return (
     <section>
-      <h2 className="font-display text-xl mb-4">Live chat</h2>
+      <h2 className="font-display text-xl mb-1">Live chat</h2>
+      <p className={`text-sm mb-4 ${muted}`}>The AI concierge answers new chats when it's configured. It hands a chat to you when the visitor asks for a person or needs something only the team can do, and replying here takes over from it.</p>
       {loading ? (
-        <p className="text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">Loading…</p>
+        <p className={`text-sm ${muted}`}>Loading…</p>
       ) : (
         <div className="grid md:grid-cols-[320px_1fr] gap-px bg-[color-mix(in_srgb,var(--ink)_15%,transparent)] border border-[color-mix(in_srgb,var(--ink)_15%,transparent)]">
-          <div className="bg-[var(--cream)] max-h-[480px] overflow-y-auto">
+          <div className="bg-[var(--cream)] max-h-[520px] overflow-y-auto">
             {conversations.map((c) => (
               <button
                 key={c.id} onClick={() => openThread(c.id)}
                 className={`w-full text-left px-4 py-3 border-b border-[color-mix(in_srgb,var(--ink)_10%,transparent)] ${selectedId === c.id ? 'bg-[var(--cream-2)]' : 'hover:bg-[color-mix(in_srgb,var(--cream-2)_60%,transparent)]'}`}
               >
-                <div className="text-sm font-medium">{c.visitor_name || c.visitor_email || `Visitor ${c.session_id.slice(0, 8)}`}</div>
-                <div className="text-[14px] text-[color-mix(in_srgb,var(--ink)_50%,transparent)] truncate">{c.last_message || '—'}</div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium truncate">{c.visitor_name || c.visitor_email || `Visitor ${c.session_id.slice(0, 8)}`}</span>
+                  {c.mode === 'ai' && <span className={`${badge} border-[color-mix(in_srgb,var(--ink)_30%,transparent)]`}>AI</span>}
+                  {needsReply(c) && <span className={`${badge} border-[var(--terra)] text-[var(--terra)]`}>Needs reply</span>}
+                  {c.lead_id && <span className={`${badge} border-[color-mix(in_srgb,var(--ink)_30%,transparent)]`}>Lead</span>}
+                </div>
+                <div className={`text-[14px] truncate ${muted}`}>{c.last_message || '—'}</div>
               </button>
             ))}
-            {!conversations.length && <p className="px-4 py-10 text-center text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)]">No open conversations.</p>}
+            {!conversations.length && <p className={`px-4 py-10 text-center text-sm ${muted}`}>No open conversations.</p>}
           </div>
-          <div className="bg-[var(--cream)] p-4 flex flex-col min-h-[300px]">
+          <div className="bg-[var(--cream)] p-4 flex flex-col min-h-[320px]">
             {selected ? (
               <>
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-sm font-medium">{selected.visitor_name || selected.visitor_email || 'Visitor'}</span>
-                  <button onClick={closeThread} className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)]">Close thread</button>
+                <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium">{selected.visitor_name || selected.visitor_email || 'Visitor'}</div>
+                    <div className={`text-[13px] ${muted}`}>
+                      {[selected.visitor_email, selected.visitor_phone, selected.page_path && `from ${selected.page_path}`].filter(Boolean).join(' · ') || 'No contact details yet'}
+                    </div>
+                    {selected.mode === 'human' && selected.handoff_reason && (
+                      <div className="text-[13px] text-[var(--terra)] mt-0.5">With the team: {selected.handoff_reason}</div>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-4 shrink-0">
+                    {selected.mode === 'ai'
+                      ? <button onClick={() => changeMode('human')} className="text-[12px] tracking-[0.15em] uppercase underline">Take over</button>
+                      : <button onClick={() => changeMode('ai')} className="text-[12px] tracking-[0.15em] uppercase underline">Hand back to AI</button>}
+                    <button onClick={closeThread} className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)]">Close thread</button>
+                  </div>
                 </div>
+                {modeErr && <p className="text-[13px] text-[var(--terra)] mb-2">{modeErr}</p>}
                 <div className="flex-1 overflow-y-auto space-y-2 mb-3">
                   {messages.map((m) => (
-                    <div key={m.id} className={`flex ${m.sender === 'visitor' ? 'justify-start' : 'justify-end'}`}>
-                      <div className={`max-w-[80%] px-3 py-2 text-[15px] ${m.sender === 'visitor' ? 'bg-[var(--cream-2)]' : 'bg-[var(--ink)] text-[var(--cream)]'}`}>
+                    <div key={m.id} className={`flex flex-col ${m.sender === 'visitor' ? 'items-start' : 'items-end'}`}>
+                      <span className={`text-[11px] mb-0.5 ${muted}`}>
+                        {m.sender === 'visitor' ? 'Visitor' : m.sender === 'ai' ? `AI concierge${m.meta?.model ? ` · ${m.meta.model}` : ''}` : m.sender === 'staff' ? (m.staff_name || 'Staff') : 'Automated'}
+                      </span>
+                      <div className={`max-w-[80%] px-3 py-2 text-[15px] whitespace-pre-line ${m.sender === 'visitor' ? 'bg-[var(--cream-2)]' : m.sender === 'staff' ? 'bg-[var(--ink)] text-[var(--cream)]' : 'border border-[color-mix(in_srgb,var(--ink)_25%,transparent)]'}`}>
                         {m.body}
                       </div>
+                      {!!m.meta?.actions?.length && (
+                        <span className="text-[11px] mt-0.5 text-[var(--terra)]">{m.meta.actions.map(describeAction).join(' · ')}</span>
+                      )}
                     </div>
                   ))}
                 </div>
                 <div className="flex gap-2">
-                  <input value={reply} onChange={(e) => setReply(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submitReply()} placeholder="Reply…" className={inputCls} />
+                  <input value={reply} onChange={(e) => setReply(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submitReply()} placeholder={selected.mode === 'ai' ? 'Reply (takes over from the AI)…' : 'Reply…'} className={inputCls} />
                   <button onClick={submitReply} disabled={busy || !reply.trim()} className="px-4 py-2 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.15em] uppercase disabled:opacity-40 shrink-0">Send</button>
                 </div>
               </>
             ) : (
-              <p className="text-sm text-[color-mix(in_srgb,var(--ink)_50%,transparent)] m-auto">Select a conversation.</p>
+              <p className={`text-sm m-auto ${muted}`}>Select a conversation.</p>
             )}
           </div>
         </div>
