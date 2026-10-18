@@ -6,17 +6,17 @@ import { forwardRef } from 'react'
 const HeroClassic = forwardRef<HTMLDivElement>((_props, ref) => {
   return (
     <header ref={ref} className="relative max-w-7xl mx-auto px-6 pt-16 md:pt-24 pb-20">
-      <div className="absolute right-0 top-10 hidden lg:block font-display text-[26rem] leading-none text-[var(--ink)]/[0.045] select-none pointer-events-none">
+      <div className="absolute right-0 top-10 hidden lg:block font-display text-[26rem] leading-none text-[color-mix(in_srgb,var(--ink)_4.5%,transparent)] select-none pointer-events-none">
         Y
       </div>
-      <p className="rise d1 text-[11px] tracking-[0.35em] uppercase text-[var(--terra)] mb-6">
+      <p className="rise d1 text-[12px] tracking-[0.35em] uppercase text-[var(--terra)] mb-6">
         Bengaluru · For the Indian diaspora, worldwide
       </p>
       <h1 className="rise d2 font-display font-light text-5xl md:text-7xl lg:text-[5.6rem] leading-[1.02] max-w-4xl">
         Own Indian real estate <em className="font-medium text-[var(--ink-3)]">without flying home</em> to trust it.
       </h1>
       <div className="rise d3 mt-10 max-w-xl">
-        <p className="text-lg leading-relaxed text-[var(--ink)]/75">
+        <p className="text-lg leading-relaxed text-[color-mix(in_srgb,var(--ink)_75%,transparent)]">
           Y-AXIS Proptech is the NRI real-estate intelligence platform — verified projects,
           on-ground due diligence, remote paperwork, and lifetime property care. One login,
           every time zone.
@@ -30,7 +30,7 @@ const HeroClassic = forwardRef<HTMLDivElement>((_props, ref) => {
           Explore the platform
         </a>
       </div>
-      <div className="rise d5 mt-16 grid grid-cols-2 md:grid-cols-4 gap-px bg-[var(--ink)]/15 border border-[var(--ink)]/15 max-w-3xl">
+      <div className="rise d5 mt-16 grid grid-cols-2 md:grid-cols-4 gap-px bg-[color-mix(in_srgb,var(--ink)_15%,transparent)] border border-[color-mix(in_srgb,var(--ink)_15%,transparent)] max-w-3xl">
         {[
           ['25 yrs', 'of client trust since 2001'],
           ['100%', 'RERA-verified inventory'],
@@ -39,7 +39,7 @@ const HeroClassic = forwardRef<HTMLDivElement>((_props, ref) => {
         ].map(([n, l]) => (
           <div key={l} className="bg-[var(--cream)] p-5">
             <div className="font-display text-3xl">{n}</div>
-            <div className="text-[11px] tracking-wide text-[var(--ink)]/60 mt-1">{l}</div>
+            <div className="text-[14px] tracking-wide text-[color-mix(in_srgb,var(--ink)_60%,transparent)] mt-1">{l}</div>
           </div>
         ))}
       </div>

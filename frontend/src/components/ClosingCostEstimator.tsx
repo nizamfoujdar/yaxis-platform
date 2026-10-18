@@ -35,7 +35,7 @@ export default function ClosingCostEstimator({ liveRates, currency, setCurrency 
         <div className="flex flex-wrap gap-2 mb-10">
           {Object.keys(CURRENCY_META).map((c) => (
             <button key={c} onClick={() => setCurrency(c)}
-              className={`px-4 py-2 text-xs tracking-[0.15em] border transition-colors ${currency === c ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[var(--ink)]/30 text-[var(--ink)] hover:border-[var(--ink)]'}`}>
+              className={`px-4 py-2 text-xs tracking-[0.15em] border transition-colors ${currency === c ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[color-mix(in_srgb,var(--ink)_30%,transparent)] text-[var(--ink)] hover:border-[var(--ink)]'}`}>
               {c}
             </button>
           ))}
@@ -43,31 +43,31 @@ export default function ClosingCostEstimator({ liveRates, currency, setCurrency 
 
         <div className="mb-8">
           <div className="flex justify-between items-baseline mb-2">
-            <span className="text-[11px] tracking-[0.2em] uppercase text-[var(--ink)]/60">Property value</span>
+            <span className="text-[12px] tracking-[0.2em] uppercase text-[color-mix(in_srgb,var(--ink)_60%,transparent)]">Property value</span>
             <span className="font-display text-xl">₹ {fmt(priceL)} L</span>
           </div>
           <input type="range" min={40} max={1000} step={5} value={priceL} onChange={(e) => setPriceL(Number(e.target.value))} className="w-full" />
         </div>
 
         <div className="mb-8">
-          <span className="text-[11px] tracking-[0.2em] uppercase text-[var(--ink)]/60 block mb-3">Property status</span>
+          <span className="text-[12px] tracking-[0.2em] uppercase text-[color-mix(in_srgb,var(--ink)_60%,transparent)] block mb-3">Property status</span>
           <div className="flex gap-2">
             {[{ v: 'ready' as const, l: 'Ready to move / resale' }, { v: 'under_construction' as const, l: 'Under construction' }].map((s) => (
               <button key={s.v} onClick={() => setStatus(s.v)}
-                className={`flex-1 px-3 py-2.5 text-xs tracking-[0.1em] border transition-colors ${status === s.v ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[var(--ink)]/30 hover:border-[var(--ink)]'}`}>
+                className={`flex-1 px-3 py-2.5 text-xs tracking-[0.1em] border transition-colors ${status === s.v ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[color-mix(in_srgb,var(--ink)_30%,transparent)] hover:border-[var(--ink)]'}`}>
                 {s.l}
               </button>
             ))}
           </div>
         </div>
 
-        <p className="text-[11px] text-[var(--ink)]/45 leading-relaxed">
+        <p className="text-[14px] text-[color-mix(in_srgb,var(--ink)_45%,transparent)] leading-relaxed">
           Indicative for Karnataka only — stamp duty, registration and GST rates change and vary by transaction value and state. Confirm exact figures with your sub-registrar's office or CA before budgeting closing costs.
         </p>
       </div>
 
       <div className="p-8 md:p-12 bg-[var(--ink)] text-[var(--cream)]">
-        <div className="text-[11px] tracking-[0.25em] uppercase text-[var(--gold)] mb-8">Estimated closing costs</div>
+        <div className="text-[12px] tracking-[0.25em] uppercase text-[var(--gold)] mb-8">Estimated closing costs</div>
         <div className="space-y-4">
           {[
             ['Stamp duty', STAMP_DUTY_PCT, out.stampDutyHome],
@@ -85,8 +85,8 @@ export default function ClosingCostEstimator({ liveRates, currency, setCurrency 
             <span className="text-sm">Total closing costs</span>
             <span className="font-display text-2xl text-[var(--gold-bright)]">{r.symbol}{fmt(out.totalCostHome, 0)}</span>
           </div>
-          <div className="flex items-baseline justify-between pt-4 border-t border-[var(--cream)]/15">
-            <span className="text-[11px] tracking-[0.2em] uppercase opacity-50">All-in price</span>
+          <div className="flex items-baseline justify-between pt-4 border-t border-[color-mix(in_srgb,var(--cream)_15%,transparent)]">
+            <span className="text-[12px] tracking-[0.2em] uppercase opacity-50">All-in price</span>
             <div className="text-right">
               <div className="font-display text-3xl">{r.symbol}{fmt(out.allInHome, 0)}</div>
               <div className="text-xs opacity-50 mt-1">₹ {fmt(out.allInInr / 10000000, 2)} crore</div>

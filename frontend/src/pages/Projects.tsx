@@ -84,8 +84,8 @@ function cardImages(p: Project): string[] {
 
 function AuthorRow({ p }: { p: Project }) {
   return (
-    <div className="flex items-center gap-1.5 text-[10px] text-[var(--ink)]/40 mt-2">
-      <span className="w-5 h-5 rounded-full bg-[var(--ink)] text-[var(--gold-bright)] flex items-center justify-center text-[9px] font-semibold shrink-0">Y</span>
+    <div className="flex items-center gap-1.5 text-[12px] text-[color-mix(in_srgb,var(--ink)_40%,transparent)] mt-2">
+      <span className="w-5 h-5 rounded-full bg-[var(--ink)] text-[var(--gold-bright)] flex items-center justify-center text-[11px] font-semibold shrink-0">Y</span>
       <span>Listed by Y-AXIS</span>
       <span aria-hidden>·</span>
       <ClockIcon />
@@ -98,15 +98,15 @@ function RecentStrip({ recent }: { recent: RecentProject[] }) {
   if (!recent.length) return null
   return (
     <div className="mb-10">
-      <p className="text-[10px] tracking-[0.3em] uppercase text-[var(--ink)]/45 mb-3">Recently viewed</p>
+      <p className="text-[12px] tracking-[0.3em] uppercase text-[color-mix(in_srgb,var(--ink)_45%,transparent)] mb-3">Recently viewed</p>
       <div className="flex gap-3 overflow-x-auto pb-1">
         {recent.map((r) => (
           <Link
             key={r.slug} to={`/projects/${r.slug}`}
-            className="shrink-0 border border-[var(--ink)]/20 px-4 py-2.5 text-[12px] hover:bg-[var(--cream-2)] transition-colors whitespace-nowrap"
+            className="shrink-0 border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] px-4 py-2.5 text-[14px] hover:bg-[var(--cream-2)] transition-colors whitespace-nowrap"
           >
             <span className="font-medium">{r.name}</span>
-            <span className="text-[var(--ink)]/45"> · {r.micro_market}</span>
+            <span className="text-[color-mix(in_srgb,var(--ink)_45%,transparent)]"> · {r.micro_market}</span>
           </Link>
         ))}
       </div>
@@ -118,7 +118,7 @@ function FeaturedStrip({ projects, audience, usd }: { projects: Project[]; audie
   if (!projects.length) return null
   return (
     <div className="mb-10">
-      <p className="text-[10px] tracking-[0.3em] uppercase text-[var(--terra)] mb-3">Featured listings</p>
+      <p className="text-[12px] tracking-[0.3em] uppercase text-[var(--terra)] mb-3">Featured listings</p>
       <div className="flex gap-4 overflow-x-auto pb-1">
         {projects.map((p) => {
           const accent = p.presentation?.accent || 'var(--gold)'
@@ -126,7 +126,7 @@ function FeaturedStrip({ projects, audience, usd }: { projects: Project[]; audie
           return (
             <Link
               key={p.id} to={`/projects/${p.slug}`}
-              className="shrink-0 w-72 border border-[var(--ink)]/20 bg-[var(--cream)] hover:bg-[var(--cream-2)] transition-colors flex flex-col"
+              className="shrink-0 w-72 border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] bg-[var(--cream)] hover:bg-[var(--cream-2)] transition-colors flex flex-col"
             >
               {images.length ? (
                 <img src={images[0]} alt={p.name} loading="lazy" className="w-full h-32 object-cover" />
@@ -134,9 +134,9 @@ function FeaturedStrip({ projects, audience, usd }: { projects: Project[]; audie
                 <div className="h-2" style={{ background: accent }} />
               )}
               <div className="p-4">
-                <div className="text-[10px] tracking-[0.15em] uppercase text-[var(--ink)]/50 mb-1">{p.micro_market}</div>
+                <div className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-1">{p.micro_market}</div>
                 <div className="font-display text-lg mb-2 truncate">{p.name}</div>
-                <div className="text-[12px] flex justify-between items-baseline">
+                <div className="text-[14px] flex justify-between items-baseline">
                   <span>{priceLabel(p, audience, usd)}</span>
                 </div>
               </div>
@@ -157,7 +157,7 @@ function FilterSelect({ value, onChange, options, ariaLabel }: {
       value={value}
       onChange={(e) => onChange(e.target.value)}
       aria-label={ariaLabel}
-      className="min-h-11 border border-[var(--ink)]/30 bg-transparent px-3 py-2.5 text-[11px] tracking-[0.1em] uppercase focus:outline-none focus:border-[var(--ink)]"
+      className="min-h-11 border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-3 py-2.5 text-[12px] tracking-[0.1em] uppercase focus:outline-none focus:border-[var(--ink)]"
     >
       {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
     </select>
@@ -170,17 +170,17 @@ function ChipGroup({ label, value, onChange, options }: {
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-[10px] tracking-[0.2em] uppercase text-[var(--ink)]/45 mr-1 w-full sm:w-auto">{label}</span>
+      <span className="text-[12px] tracking-[0.2em] uppercase text-[color-mix(in_srgb,var(--ink)_45%,transparent)] mr-1 w-full sm:w-auto">{label}</span>
       <button
         onClick={() => onChange('all')}
-        className={`min-h-9 px-3 py-1.5 text-[11px] tracking-[0.1em] uppercase border transition-colors ${value === 'all' ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[var(--ink)]/25 hover:border-[var(--ink)]/50'}`}
+        className={`min-h-9 px-3 py-1.5 text-[12px] tracking-[0.1em] uppercase border transition-colors ${value === 'all' ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[color-mix(in_srgb,var(--ink)_25%,transparent)] hover:border-[color-mix(in_srgb,var(--ink)_50%,transparent)]'}`}
       >
         All
       </button>
       {options.map((o) => (
         <button
           key={o.value} onClick={() => onChange(o.value)}
-          className={`min-h-9 px-3 py-1.5 text-[11px] tracking-[0.1em] uppercase border transition-colors ${value === o.value ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[var(--ink)]/25 hover:border-[var(--ink)]/50'}`}
+          className={`min-h-9 px-3 py-1.5 text-[12px] tracking-[0.1em] uppercase border transition-colors ${value === o.value ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[color-mix(in_srgb,var(--ink)_25%,transparent)] hover:border-[color-mix(in_srgb,var(--ink)_50%,transparent)]'}`}
         >
           {o.label}
         </button>
@@ -196,13 +196,13 @@ function MultiChipGroup({ label, values, onToggle, options }: {
   if (!options.length) return null
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-[10px] tracking-[0.2em] uppercase text-[var(--ink)]/45 mr-1 w-full sm:w-auto">{label}</span>
+      <span className="text-[12px] tracking-[0.2em] uppercase text-[color-mix(in_srgb,var(--ink)_45%,transparent)] mr-1 w-full sm:w-auto">{label}</span>
       {options.map((o) => {
         const active = values.includes(o)
         return (
           <button
             key={o} onClick={() => onToggle(o)} aria-pressed={active}
-            className={`min-h-9 px-3 py-1.5 text-[11px] tracking-[0.1em] uppercase border transition-colors ${active ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[var(--ink)]/25 hover:border-[var(--ink)]/50'}`}
+            className={`min-h-9 px-3 py-1.5 text-[12px] tracking-[0.1em] uppercase border transition-colors ${active ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[color-mix(in_srgb,var(--ink)_25%,transparent)] hover:border-[color-mix(in_srgb,var(--ink)_50%,transparent)]'}`}
           >
             {o}
           </button>
@@ -215,7 +215,7 @@ function MultiChipGroup({ label, values, onToggle, options }: {
 function PossessionBadge({ p }: { p: Project }) {
   const meta = POSSESSION_META[possessionStatus(p)]
   return (
-    <span className="px-2 py-1 border border-[var(--ink)]/25 inline-flex items-center gap-1.5">
+    <span className="px-2 py-1 border border-[color-mix(in_srgb,var(--ink)_25%,transparent)] inline-flex items-center gap-1.5">
       <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: meta.dot }} aria-hidden />
       {meta.label}
     </span>
@@ -224,7 +224,7 @@ function PossessionBadge({ p }: { p: Project }) {
 
 function FeaturedRibbon() {
   return (
-    <span className="px-2 py-1 bg-[var(--terra)] text-[var(--cream)] text-[10px] tracking-[0.2em] uppercase">
+    <span className="px-2 py-1 bg-[var(--terra)] text-[var(--cream)] text-[12px] tracking-[0.2em] uppercase">
       Featured
     </span>
   )
@@ -233,7 +233,7 @@ function FeaturedRibbon() {
 export default function Projects() {
   const { audience, rates } = useApp()
   const sessionId = useMemo(() => getSessionId(), [])
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [projects, setProjects] = useState<Project[]>([])
   const [loaded, setLoaded] = useState(false)
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set())
@@ -243,20 +243,45 @@ export default function Projects() {
   const [lightbox, setLightbox] = useState<{ images: string[]; name: string; index: number } | null>(null)
   const recent = useMemo(() => getRecentlyViewed(), [])
 
-  // deep-linked from footer/external links, e.g. /projects?market=Hebbal or ?propertyType=villa
-  const [search, setSearch] = useState('')
+  // Every filter below is seeded from the URL and written back to it (see the
+  // sync effect further down) — so a filtered view can be reloaded, bookmarked,
+  // or shared (e.g. by an advisor sending a buyer "here's what I mean") and the
+  // exact same set of projects comes back.
+  const [search, setSearch] = useState(searchParams.get('q') || '')
   const [market, setMarket] = useState(searchParams.get('market') || 'all')
   const [propertyType, setPropertyType] = useState(searchParams.get('propertyType') || 'all')
-  const [developer, setDeveloper] = useState('all')
-  const [goal, setGoal] = useState('all')
-  const [config, setConfig] = useState('all')
-  const [budget, setBudget] = useState('any')
-  const [area, setArea] = useState('any')
-  const [possession, setPossession] = useState<PossessionKey>('any')
-  const [amenities, setAmenities] = useState<string[]>([])
-  const [reraOnly, setReraOnly] = useState(false)
-  const [featuredOnly, setFeaturedOnly] = useState(false)
-  const [sort, setSort] = useState<SortKey>('recommended')
+  const [developer, setDeveloper] = useState(searchParams.get('developer') || 'all')
+  const [goal, setGoal] = useState(searchParams.get('goal') || 'all')
+  const [config, setConfig] = useState(searchParams.get('config') || 'all')
+  const [budget, setBudget] = useState(searchParams.get('budget') || 'any')
+  const [area, setArea] = useState(searchParams.get('area') || 'any')
+  const [possession, setPossession] = useState<PossessionKey>((searchParams.get('possession') as PossessionKey) || 'any')
+  const [amenities, setAmenities] = useState<string[]>(searchParams.get('amenities')?.split(',').filter(Boolean) || [])
+  const [reraOnly, setReraOnly] = useState(searchParams.get('rera') === '1')
+  const [featuredOnly, setFeaturedOnly] = useState(searchParams.get('featured') === '1')
+  const [sort, setSort] = useState<SortKey>((searchParams.get('sort') as SortKey) || 'recommended')
+
+  // Keep the URL in sync with the filter state (replace, not push, so every
+  // keystroke/toggle doesn't add a back-button stop) — defaults are omitted
+  // entirely so the unfiltered page keeps a clean /projects URL.
+  useEffect(() => {
+    const next = new URLSearchParams()
+    if (search) next.set('q', search)
+    if (market !== 'all') next.set('market', market)
+    if (propertyType !== 'all') next.set('propertyType', propertyType)
+    if (developer !== 'all') next.set('developer', developer)
+    if (goal !== 'all') next.set('goal', goal)
+    if (config !== 'all') next.set('config', config)
+    if (budget !== 'any') next.set('budget', budget)
+    if (area !== 'any') next.set('area', area)
+    if (possession !== 'any') next.set('possession', possession)
+    if (amenities.length) next.set('amenities', amenities.join(','))
+    if (reraOnly) next.set('rera', '1')
+    if (featuredOnly) next.set('featured', '1')
+    if (sort !== 'recommended') next.set('sort', sort)
+    setSearchParams(next, { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, market, propertyType, developer, goal, config, budget, area, possession, amenities, reraOnly, featuredOnly, sort])
 
   useEffect(() => {
     fetchProjects().then((p) => { setProjects(p); setLoaded(true) })
@@ -372,13 +397,13 @@ export default function Projects() {
 
   return (
     <main className={`max-w-7xl mx-auto px-6 py-20 ${compareIds.length >= 2 && !compareOpen ? 'pb-32' : ''}`}>
-      <p className="text-[11px] tracking-[0.35em] uppercase text-[var(--terra)] mb-4">
+      <p className="text-[12px] tracking-[0.35em] uppercase text-[var(--terra)] mb-4">
         Channel partner · Curated inventory
       </p>
       <h1 className="font-display font-light text-4xl md:text-6xl mb-4">
         Every project, <em className="font-medium">verified before showcased.</em>
       </h1>
-      <p className="max-w-xl text-[15px] text-[var(--ink)]/70 mb-14">
+      <p className="max-w-xl text-[15px] text-[color-mix(in_srgb,var(--ink)_70%,transparent)] mb-14">
         {audience === 'nri'
           ? 'Each listing below has been site-visited by our team, RERA-checked, and priced in your currency. Video walkthroughs available in your time zone.'
           : 'Each listing below has been site-visited by our team and RERA-checked. Book a site visit at your convenience.'}
@@ -388,13 +413,13 @@ export default function Projects() {
       <FeaturedStrip projects={featuredProjects} audience={audience} usd={rates.USD ?? 90} />
 
       {/* toolbar */}
-      <div className="border border-[var(--ink)]/20 p-5 mb-4 space-y-4">
+      <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-5 mb-4 space-y-4">
         <div className="flex flex-wrap items-center gap-3">
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name or micro-market…"
-            className="min-h-11 flex-1 min-w-[200px] border border-[var(--ink)]/30 bg-transparent px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]"
+            className="min-h-11 flex-1 min-w-[200px] border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--ink)]"
           />
           <FilterSelect ariaLabel="Micro-market" value={market} onChange={setMarket}
             options={[{ value: 'all', label: 'All micro-markets' }, ...markets.map((m) => ({ value: m, label: m }))]} />
@@ -422,16 +447,16 @@ export default function Projects() {
         <MultiChipGroup label="Amenities" values={amenities} onToggle={toggleAmenity} options={amenityOptions} />
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className="min-h-9 flex items-center gap-2 px-3 py-1.5 text-[11px] tracking-[0.1em] uppercase border border-[var(--ink)]/25 cursor-pointer">
+          <label className="min-h-9 flex items-center gap-2 px-3 py-1.5 text-[12px] tracking-[0.1em] uppercase border border-[color-mix(in_srgb,var(--ink)_25%,transparent)] cursor-pointer">
             <input type="checkbox" checked={reraOnly} onChange={(e) => setReraOnly(e.target.checked)} className="accent-[var(--ink)]" />
             RERA verified only
           </label>
-          <label className="min-h-9 flex items-center gap-2 px-3 py-1.5 text-[11px] tracking-[0.1em] uppercase border border-[var(--ink)]/25 cursor-pointer">
+          <label className="min-h-9 flex items-center gap-2 px-3 py-1.5 text-[12px] tracking-[0.1em] uppercase border border-[color-mix(in_srgb,var(--ink)_25%,transparent)] cursor-pointer">
             <input type="checkbox" checked={featuredOnly} onChange={(e) => setFeaturedOnly(e.target.checked)} className="accent-[var(--ink)]" />
             Featured only
           </label>
           {!!activeChips.length && (
-            <button onClick={clearFilters} className="min-h-9 px-3 py-1.5 text-[11px] tracking-[0.1em] uppercase text-[var(--terra)] hover:underline ml-auto">
+            <button onClick={clearFilters} className="min-h-9 px-3 py-1.5 text-[12px] tracking-[0.1em] uppercase text-[var(--terra)] hover:underline ml-auto">
               Clear all filters
             </button>
           )}
@@ -444,7 +469,7 @@ export default function Projects() {
           {activeChips.map((c) => (
             <button
               key={c.key} onClick={c.onRemove}
-              className="min-h-9 flex items-center gap-2 pl-3 pr-2 py-1.5 text-[11px] bg-[var(--ink)] text-[var(--gold-bright)]"
+              className="min-h-9 flex items-center gap-2 pl-3 pr-2 py-1.5 text-[14px] bg-[var(--ink)] text-[var(--gold-bright)]"
             >
               {c.label}
               <span aria-hidden className="text-[14px] leading-none">×</span>
@@ -454,10 +479,10 @@ export default function Projects() {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
-        <p className="text-[11px] text-[var(--ink)]/45">
+        <p className="text-[14px] text-[color-mix(in_srgb,var(--ink)_45%,transparent)]">
           Showing {filtered.length} of {projects.length} project{projects.length === 1 ? '' : 's'}
         </p>
-        <div className="flex gap-px bg-[var(--ink)]/20 border border-[var(--ink)]/20 text-[10px] tracking-[0.15em] uppercase">
+        <div className="flex gap-px bg-[color-mix(in_srgb,var(--ink)_20%,transparent)] border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] text-[12px] tracking-[0.15em] uppercase">
           {(['grid', 'list', 'map'] as const).map((v) => (
             <button
               key={v} onClick={() => setView(v)} aria-pressed={view === v} aria-label={`${v} view`}
@@ -470,12 +495,12 @@ export default function Projects() {
       </div>
 
       {loaded && projects.length === 0 && (
-        <div className="border border-[var(--ink)]/25 p-10 text-center text-[var(--ink)]/60">
+        <div className="border border-[color-mix(in_srgb,var(--ink)_25%,transparent)] p-10 text-center text-[color-mix(in_srgb,var(--ink)_60%,transparent)]">
           Inventory is being updated. Speak to an advisor for current availability.
         </div>
       )}
       {loaded && projects.length > 0 && filtered.length === 0 && (
-        <div className="border border-[var(--ink)]/25 p-10 text-center text-[var(--ink)]/60">
+        <div className="border border-[color-mix(in_srgb,var(--ink)_25%,transparent)] p-10 text-center text-[color-mix(in_srgb,var(--ink)_60%,transparent)]">
           No projects match these filters.{' '}
           <button onClick={clearFilters} className="text-[var(--terra)] underline">Clear filters</button>
         </div>
@@ -495,7 +520,7 @@ export default function Projects() {
         </div>
       )}
       {view === 'list' && (
-        <div className="border border-[var(--ink)]/20 divide-y divide-[var(--ink)]/15 mb-16">
+        <div className="border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] divide-y divide-[color-mix(in_srgb,var(--ink)_15%,transparent)] mb-16">
           {filtered.map((p) => (
             <ListRow
               key={p.id} p={p} audience={audience} usd={rates.USD ?? 90}
@@ -519,12 +544,12 @@ export default function Projects() {
           <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
             <span className="text-sm">{compareIds.length} projects selected to compare</span>
             <div className="flex gap-3">
-              <button onClick={() => setCompareIds([])} className="text-[11px] tracking-[0.15em] uppercase text-[var(--cream)]/60 hover:text-[var(--cream)]">
+              <button onClick={() => setCompareIds([])} className="text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--cream)_60%,transparent)] hover:text-[var(--cream)]">
                 Clear
               </button>
               <button
                 onClick={() => setCompareOpen(true)}
-                className="min-h-11 px-5 py-2.5 bg-[var(--gold)] text-[var(--ink)] text-[11px] tracking-[0.2em] uppercase hover:bg-[var(--gold-bright)] transition-colors"
+                className="min-h-11 px-5 py-2.5 bg-[var(--gold)] text-[var(--ink)] text-[12px] tracking-[0.2em] uppercase hover:bg-[var(--gold-bright)] transition-colors"
               >
                 Compare now
               </button>
@@ -566,7 +591,7 @@ function CardCarousel({ images, name, idx, setIdx, heightClass, onPreview }: {
       <button
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); onPreview() }}
         aria-label={`Preview photos of ${name}`}
-        className="absolute top-2 left-2 z-10 w-8 h-8 flex items-center justify-center bg-[var(--ink)]/55 text-[var(--cream)] hover:bg-[var(--ink)]/80 transition-colors"
+        className="absolute top-2 left-2 z-10 w-8 h-8 flex items-center justify-center bg-[color-mix(in_srgb,var(--ink)_55%,transparent)] text-[var(--cream)] hover:bg-[color-mix(in_srgb,var(--ink)_80%,transparent)] transition-colors"
       >
         <ExpandIcon />
       </button>
@@ -575,12 +600,12 @@ function CardCarousel({ images, name, idx, setIdx, heightClass, onPreview }: {
           <button
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); setIdx((i) => (i - 1 + images.length) % images.length) }}
             aria-label="Previous photo"
-            className="absolute left-1.5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 flex items-center justify-center bg-[var(--ink)]/45 text-[var(--cream)] hover:bg-[var(--ink)]/70 transition-colors text-lg leading-none"
+            className="absolute left-1.5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 flex items-center justify-center bg-[color-mix(in_srgb,var(--ink)_45%,transparent)] text-[var(--cream)] hover:bg-[color-mix(in_srgb,var(--ink)_70%,transparent)] transition-colors text-lg leading-none"
           >‹</button>
           <button
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); setIdx((i) => (i + 1) % images.length) }}
             aria-label="Next photo"
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 flex items-center justify-center bg-[var(--ink)]/45 text-[var(--cream)] hover:bg-[var(--ink)]/70 transition-colors text-lg leading-none"
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 flex items-center justify-center bg-[color-mix(in_srgb,var(--ink)_45%,transparent)] text-[var(--cream)] hover:bg-[color-mix(in_srgb,var(--ink)_70%,transparent)] transition-colors text-lg leading-none"
           >›</button>
           <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-10 flex gap-1">
             {images.map((_, i) => (
@@ -602,12 +627,12 @@ function GridCard({ p, audience, usd, isSaved, isComparing, compareFull, onSave,
   const showImage = images.length > 0
 
   return (
-    <div className="sr relative border border-[var(--ink)]/25 bg-[var(--cream)] hover:bg-[var(--cream-2)] transition-colors flex flex-col group">
+    <div className="sr relative border border-[color-mix(in_srgb,var(--ink)_25%,transparent)] bg-[var(--cream)] hover:bg-[var(--cream-2)] transition-colors flex flex-col group">
       <button
         onClick={onSave}
         aria-label={isSaved ? `Remove ${p.name} from saved` : `Save ${p.name}`}
         aria-pressed={isSaved}
-        className={`absolute z-10 w-10 h-10 flex items-center justify-center bg-[var(--cream)]/90 border border-[var(--ink)]/20 backdrop-blur hover:border-[var(--ink)] transition-colors ${showImage ? 'top-40 right-4' : 'top-4 right-4'}`}
+        className={`absolute z-10 w-10 h-10 flex items-center justify-center bg-[color-mix(in_srgb,var(--cream)_90%,transparent)] border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] backdrop-blur hover:border-[var(--ink)] transition-colors ${showImage ? 'top-40 right-4' : 'top-4 right-4'}`}
         style={{ color: isSaved ? 'var(--terra)' : 'var(--ink)' }}
       >
         <HeartIcon filled={isSaved} />
@@ -620,31 +645,31 @@ function GridCard({ p, audience, usd, isSaved, isComparing, compareFull, onSave,
           <div className="h-2" style={{ background: accent }} />
         )}
         <div className="p-7 flex flex-col flex-1">
-          <div className="flex flex-wrap items-center gap-2 mb-4 text-[10px] tracking-[0.25em] uppercase pr-10">
+          <div className="flex flex-wrap items-center gap-2 mb-4 text-[12px] tracking-[0.25em] uppercase pr-10">
             {p.featured && <FeaturedRibbon />}
-            <span className="px-2 py-1 border border-[var(--ink)]/25 text-[var(--ink)]/60">{p.micro_market}</span>
-            {p.property_type && <span className="px-2 py-1 border border-[var(--ink)]/25 text-[var(--ink)]/60">{PROPERTY_TYPE_META[p.property_type] || p.property_type}</span>}
-            {p.developer_name && <span className="px-2 py-1 border border-[var(--ink)]/25 text-[var(--ink)]/60">{p.developer_name}</span>}
+            <span className="px-2 py-1 border border-[color-mix(in_srgb,var(--ink)_25%,transparent)] text-[color-mix(in_srgb,var(--ink)_60%,transparent)]">{p.micro_market}</span>
+            {p.property_type && <span className="px-2 py-1 border border-[color-mix(in_srgb,var(--ink)_25%,transparent)] text-[color-mix(in_srgb,var(--ink)_60%,transparent)]">{PROPERTY_TYPE_META[p.property_type] || p.property_type}</span>}
+            {p.developer_name && <span className="px-2 py-1 border border-[color-mix(in_srgb,var(--ink)_25%,transparent)] text-[color-mix(in_srgb,var(--ink)_60%,transparent)]">{p.developer_name}</span>}
             {p.rera_verified && <span className="px-2 py-1 bg-[var(--ink)] text-[var(--gold-bright)]">RERA ✓</span>}
           </div>
           <h2 className="font-display text-2xl mb-1 group-hover:text-[var(--ink-3)]">{p.name}</h2>
           <p className="font-display text-sm italic mb-4" style={{ color: accent }}>
             {p.presentation?.tagline}
           </p>
-          <p className="text-[13px] text-[var(--ink)]/65 leading-relaxed mb-4 flex-1">{p.summary}</p>
+          <p className="text-[15px] text-[color-mix(in_srgb,var(--ink)_65%,transparent)] leading-relaxed mb-4 flex-1">{p.summary}</p>
 
           <div className="mb-4"><PossessionBadge p={p} /></div>
 
-          <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] text-[var(--ink)]/55 mb-4">
+          <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-[14px] text-[color-mix(in_srgb,var(--ink)_55%,transparent)] mb-4">
             {goalMeta && <span>{goalMeta.short}</span>}
             {!!p.configs?.length && <span className="inline-flex items-center gap-1"><BedIcon />{p.configs.join(' / ')}</span>}
             {!!p.expected_yield && <span className="inline-flex items-center gap-1"><TrendUpIcon />{Number(p.expected_yield)}% yield</span>}
             {psf && <span className="inline-flex items-center gap-1"><RulerIcon />₹{fmt(psf)}/sq ft</span>}
           </div>
 
-          <div className="text-[13px] border-t border-[var(--ink)]/15 pt-4 flex justify-between items-baseline">
+          <div className="text-[15px] border-t border-[color-mix(in_srgb,var(--ink)_15%,transparent)] pt-4 flex justify-between items-baseline">
             <span className="font-display">{priceLabel(p, audience, usd)}</span>
-            <span className="text-[var(--terra)] text-[11px] tracking-[0.2em] uppercase">View →</span>
+            <span className="text-[var(--terra)] text-[12px] tracking-[0.2em] uppercase">View →</span>
           </div>
           <AuthorRow p={p} />
         </div>
@@ -654,15 +679,15 @@ function GridCard({ p, audience, usd, isSaved, isComparing, compareFull, onSave,
         <button
           onClick={onCompare}
           disabled={!isComparing && compareFull}
-          className={`min-h-9 px-3 py-1.5 text-[11px] tracking-[0.1em] uppercase border transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${
-            isComparing ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[var(--ink)]/25 hover:border-[var(--ink)]/50'
+          className={`min-h-9 px-3 py-1.5 text-[12px] tracking-[0.1em] uppercase border transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${
+            isComparing ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[color-mix(in_srgb,var(--ink)_25%,transparent)] hover:border-[color-mix(in_srgb,var(--ink)_50%,transparent)]'
           }`}
         >
           {isComparing ? '✓ Comparing' : '+ Compare'}
         </button>
         <a
           href={mapUrl(p)} target="_blank" rel="noreferrer"
-          className="min-h-9 flex items-center px-3 py-1.5 text-[11px] tracking-[0.1em] uppercase text-[var(--ink)]/55 hover:text-[var(--ink)] transition-colors"
+          className="min-h-9 flex items-center px-3 py-1.5 text-[12px] tracking-[0.1em] uppercase text-[color-mix(in_srgb,var(--ink)_55%,transparent)] hover:text-[var(--ink)] transition-colors"
         >
           Map ↗
         </a>
@@ -695,53 +720,53 @@ function ListRow({ p, audience, usd, isSaved, isComparing, compareFull, onSave, 
       )}
       <Link to={`/projects/${p.slug}`} className="flex-1 flex flex-col md:flex-row md:items-center gap-4 p-6">
         <div className="md:w-64 shrink-0">
-          <div className="flex flex-wrap items-center gap-2 mb-2 text-[10px] tracking-[0.2em] uppercase">
+          <div className="flex flex-wrap items-center gap-2 mb-2 text-[12px] tracking-[0.2em] uppercase">
             {p.featured && <FeaturedRibbon />}
-            <span className="text-[var(--ink)]/55">{p.micro_market}</span>
-            {p.property_type && <span className="text-[var(--ink)]/55">· {PROPERTY_TYPE_META[p.property_type] || p.property_type}</span>}
+            <span className="text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">{p.micro_market}</span>
+            {p.property_type && <span className="text-[color-mix(in_srgb,var(--ink)_55%,transparent)]">· {PROPERTY_TYPE_META[p.property_type] || p.property_type}</span>}
             {p.rera_verified && <span className="px-1.5 py-0.5 bg-[var(--ink)] text-[var(--gold-bright)]">RERA ✓</span>}
           </div>
           <h2 className="font-display text-xl">{p.name}</h2>
           <p className="font-display text-sm italic" style={{ color: accent }}>{p.presentation?.tagline}</p>
           <AuthorRow p={p} />
         </div>
-        <div className="flex-1 flex flex-wrap gap-x-8 gap-y-2 text-[12px]">
+        <div className="flex-1 flex flex-wrap gap-x-8 gap-y-2 text-[14px]">
           <div>
-            <div className="text-[var(--ink)]/45 text-[10px] uppercase tracking-[0.15em] mb-0.5">Price</div>
+            <div className="text-[color-mix(in_srgb,var(--ink)_45%,transparent)] text-[12px] uppercase tracking-[0.15em] mb-0.5">Price</div>
             <div className="font-display text-base">{priceLabel(p, audience, usd)}</div>
           </div>
           {!!p.configs?.length && (
             <div>
-              <div className="text-[var(--ink)]/45 text-[10px] uppercase tracking-[0.15em] mb-0.5">Config</div>
+              <div className="text-[color-mix(in_srgb,var(--ink)_45%,transparent)] text-[12px] uppercase tracking-[0.15em] mb-0.5">Config</div>
               <div className="inline-flex items-center gap-1"><BedIcon />{p.configs.join(' / ')}</div>
             </div>
           )}
           {!!p.expected_yield && (
             <div>
-              <div className="text-[var(--ink)]/45 text-[10px] uppercase tracking-[0.15em] mb-0.5">Yield</div>
+              <div className="text-[color-mix(in_srgb,var(--ink)_45%,transparent)] text-[12px] uppercase tracking-[0.15em] mb-0.5">Yield</div>
               <div className="inline-flex items-center gap-1"><TrendUpIcon />{Number(p.expected_yield)}%</div>
             </div>
           )}
           {psf && (
             <div>
-              <div className="text-[var(--ink)]/45 text-[10px] uppercase tracking-[0.15em] mb-0.5">Rate</div>
+              <div className="text-[color-mix(in_srgb,var(--ink)_45%,transparent)] text-[12px] uppercase tracking-[0.15em] mb-0.5">Rate</div>
               <div className="inline-flex items-center gap-1"><RulerIcon />₹{fmt(psf)}/sq ft</div>
             </div>
           )}
           {p.developer_name && (
             <div>
-              <div className="text-[var(--ink)]/45 text-[10px] uppercase tracking-[0.15em] mb-0.5">Developer</div>
+              <div className="text-[color-mix(in_srgb,var(--ink)_45%,transparent)] text-[12px] uppercase tracking-[0.15em] mb-0.5">Developer</div>
               <div>{p.developer_name}</div>
             </div>
           )}
           {goalMeta && (
             <div>
-              <div className="text-[var(--ink)]/45 text-[10px] uppercase tracking-[0.15em] mb-0.5">Goal</div>
+              <div className="text-[color-mix(in_srgb,var(--ink)_45%,transparent)] text-[12px] uppercase tracking-[0.15em] mb-0.5">Goal</div>
               <div>{goalMeta.short}</div>
             </div>
           )}
           <div>
-            <div className="text-[var(--ink)]/45 text-[10px] uppercase tracking-[0.15em] mb-0.5">Status</div>
+            <div className="text-[color-mix(in_srgb,var(--ink)_45%,transparent)] text-[12px] uppercase tracking-[0.15em] mb-0.5">Status</div>
             <PossessionBadge p={p} />
           </div>
         </div>
@@ -752,7 +777,7 @@ function ListRow({ p, audience, usd, isSaved, isComparing, compareFull, onSave, 
             onClick={onSave}
             aria-label={isSaved ? `Remove ${p.name} from saved` : `Save ${p.name}`}
             aria-pressed={isSaved}
-            className="w-10 h-10 flex items-center justify-center border border-[var(--ink)]/20 hover:border-[var(--ink)] transition-colors"
+            className="w-10 h-10 flex items-center justify-center border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] hover:border-[var(--ink)] transition-colors"
             style={{ color: isSaved ? 'var(--terra)' : 'var(--ink)' }}
           >
             <HeartIcon filled={isSaved} />
@@ -760,7 +785,7 @@ function ListRow({ p, audience, usd, isSaved, isComparing, compareFull, onSave, 
           <a
             href={whatsappUrl(p, audience)} target="_blank" rel="noreferrer"
             aria-label={`WhatsApp about ${p.name}`}
-            className="w-10 h-10 flex items-center justify-center border border-[var(--ink)]/20 text-[#25D366] hover:border-[var(--ink)] transition-colors"
+            className="w-10 h-10 flex items-center justify-center border border-[color-mix(in_srgb,var(--ink)_20%,transparent)] text-[#25D366] hover:border-[var(--ink)] transition-colors"
           >
             <WhatsAppIcon />
           </a>
@@ -768,8 +793,8 @@ function ListRow({ p, audience, usd, isSaved, isComparing, compareFull, onSave, 
         <button
           onClick={onCompare}
           disabled={!isComparing && compareFull}
-          className={`min-h-9 px-3 py-1.5 text-[11px] tracking-[0.1em] uppercase border whitespace-nowrap transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${
-            isComparing ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[var(--ink)]/25 hover:border-[var(--ink)]/50'
+          className={`min-h-9 px-3 py-1.5 text-[12px] tracking-[0.1em] uppercase border whitespace-nowrap transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${
+            isComparing ? 'bg-[var(--ink)] text-[var(--gold-bright)] border-[var(--ink)]' : 'border-[color-mix(in_srgb,var(--ink)_25%,transparent)] hover:border-[color-mix(in_srgb,var(--ink)_50%,transparent)]'
           }`}
         >
           {isComparing ? '✓ Comparing' : '+ Compare'}
@@ -792,7 +817,7 @@ function Lightbox({ images, name, startIndex, onClose }: { images: string[]; nam
   }, [onClose, images.length])
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--ink)]/90 p-6" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[color-mix(in_srgb,var(--ink)_90%,transparent)] p-6" onClick={onClose}>
       <button onClick={onClose} aria-label="Close preview" className="absolute top-4 right-4 sm:top-6 sm:right-6 w-11 h-11 flex items-center justify-center text-[var(--cream)] text-3xl leading-none">
         ×
       </button>
@@ -815,7 +840,7 @@ function Lightbox({ images, name, startIndex, onClose }: { images: string[]; nam
         >›</button>
       )}
       {images.length > 1 && (
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 text-[var(--cream)]/70 text-xs tracking-[0.15em]">
+        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 text-[color-mix(in_srgb,var(--cream)_70%,transparent)] text-xs tracking-[0.15em]">
           {idx + 1} / {images.length}
         </div>
       )}
@@ -849,23 +874,23 @@ function CompareModal({ projects, audience, usd, onClose, onRemove }: {
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
-      <div className="absolute inset-0 bg-[var(--ink)]/60" onClick={onClose} />
-      <div className="relative bg-[var(--cream)] w-full sm:max-w-4xl max-h-[85vh] overflow-auto border border-[var(--ink)]/20">
-        <div className="flex items-center justify-between px-6 py-5 border-b border-[var(--ink)]/15 sticky top-0 bg-[var(--cream)]">
+      <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--ink)_60%,transparent)]" onClick={onClose} />
+      <div className="relative bg-[var(--cream)] w-full sm:max-w-4xl max-h-[85vh] overflow-auto border border-[color-mix(in_srgb,var(--ink)_20%,transparent)]">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-[color-mix(in_srgb,var(--ink)_15%,transparent)] sticky top-0 bg-[var(--cream)]">
           <h2 className="font-display text-2xl">Compare projects</h2>
-          <button onClick={onClose} aria-label="Close comparison" className="min-w-11 min-h-11 flex items-center justify-center text-[var(--ink)]/60 hover:text-[var(--ink)] text-2xl leading-none">
+          <button onClick={onClose} aria-label="Close comparison" className="min-w-11 min-h-11 flex items-center justify-center text-[color-mix(in_srgb,var(--ink)_60%,transparent)] hover:text-[var(--ink)] text-2xl leading-none">
             ×
           </button>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-[13px]">
+          <table className="w-full text-[15px]">
             <thead>
               <tr>
-                <th className="text-left px-6 py-4 text-[10px] tracking-[0.2em] uppercase text-[var(--ink)]/45 w-32">&nbsp;</th>
+                <th className="text-left px-6 py-4 text-[12px] tracking-[0.2em] uppercase text-[color-mix(in_srgb,var(--ink)_45%,transparent)] w-32">&nbsp;</th>
                 {projects.map((p) => (
                   <th key={p.id} className="text-left px-6 py-4 min-w-[220px] align-top">
                     <div className="font-display text-lg mb-2">{p.name}</div>
-                    <button onClick={() => onRemove(p)} className="text-[10px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline">
+                    <button onClick={() => onRemove(p)} className="text-[12px] tracking-[0.15em] uppercase text-[var(--terra)] hover:underline">
                       Remove
                     </button>
                   </th>
@@ -874,18 +899,18 @@ function CompareModal({ projects, audience, usd, onClose, onRemove }: {
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.label} className="border-t border-[var(--ink)]/10">
-                  <td className="px-6 py-4 text-[10px] tracking-[0.15em] uppercase text-[var(--ink)]/45">{row.label}</td>
+                <tr key={row.label} className="border-t border-[color-mix(in_srgb,var(--ink)_10%,transparent)]">
+                  <td className="px-6 py-4 text-[12px] tracking-[0.15em] uppercase text-[color-mix(in_srgb,var(--ink)_45%,transparent)]">{row.label}</td>
                   {projects.map((p) => (
                     <td key={p.id} className="px-6 py-4">{row.render(p)}</td>
                   ))}
                 </tr>
               ))}
-              <tr className="border-t border-[var(--ink)]/10">
+              <tr className="border-t border-[color-mix(in_srgb,var(--ink)_10%,transparent)]">
                 <td className="px-6 py-4" />
                 {projects.map((p) => (
                   <td key={p.id} className="px-6 py-4">
-                    <Link to={`/projects/${p.slug}`} className="inline-block px-4 py-2 border border-[var(--ink)] text-[11px] tracking-[0.15em] uppercase hover:bg-[var(--ink)] hover:text-[var(--cream)] transition-colors">
+                    <Link to={`/projects/${p.slug}`} className="inline-block px-4 py-2 border border-[var(--ink)] text-[12px] tracking-[0.15em] uppercase hover:bg-[var(--ink)] hover:text-[var(--cream)] transition-colors">
                       View →
                     </Link>
                   </td>

@@ -2,41 +2,44 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ============ THEME: Heritage Ink & Gold ============
-   Deep ink-emerald base · champagne gold accents
-   Display: Fraunces (editorial serif)
-   Body: Archivo (refined grotesque)
+/* ============ THEME: LV-inspired heritage (Malletier) ============
+   Deep espresso-leather base · antique brass hardware · oxblood accent ·
+   vachetta-tan paper. Aesthetic reference only — no trademarked monogram
+   or logo reproduced anywhere in this codebase.
+   Display: Bodoni Moda (structured, high-contrast fashion-house serif)
+   Body: Jost (geometric, architectural sans — boutique signage register)
 ==================================================== */
 :root {
-  --ink: #0c1f1a;          /* deep ink-emerald */
-  --ink-2: #122b24;
-  --ink-3: #1a3a31;
-  --gold: #c9a24b;         /* champagne gold */
-  --gold-bright: #e3c477;
-  --cream: #f5f0e6;        /* warm paper */
-  --cream-2: #ece4d4;
-  --sage: #7fa08f;
-  --terra: #b3603f;
+  --ink: #2a1a10;          /* deep espresso leather */
+  --ink-2: #372315;
+  --ink-3: #45301f;
+  --gold: #a9803f;         /* antique brass hardware — for text on ink/dark only */
+  --gold-bright: #d4b06a;
+  --gold-deep: #7a5a26;    /* darkened brass for text/icons on cream — 5.2:1, AA */
+  --cream: #f3e8d6;        /* vachetta tan paper */
+  --cream-2: #e9d9bb;
+  --sage: #5c6640;         /* deep olive-bronze — "verified/active" semantic only */
+  --terra: #6d2a35;        /* oxblood accent — 8.5:1 on cream (AA), 10.3:1 under white button text */
 
-  --background: 44 33% 93%;
-  --foreground: 165 33% 8%;
-  --card: 44 33% 96%;
-  --card-foreground: 165 33% 8%;
-  --popover: 44 33% 96%;
-  --popover-foreground: 165 33% 8%;
-  --primary: 165 33% 10%;
-  --primary-foreground: 44 33% 93%;
-  --secondary: 42 45% 54%;
-  --secondary-foreground: 165 33% 8%;
-  --muted: 44 20% 85%;
-  --muted-foreground: 165 15% 30%;
-  --accent: 42 45% 54%;
-  --accent-foreground: 165 33% 8%;
-  --destructive: 14 48% 47%;
-  --destructive-foreground: 44 33% 93%;
-  --border: 44 20% 80%;
-  --input: 44 20% 80%;
-  --ring: 42 45% 54%;
+  --background: 37 55% 90%;
+  --foreground: 23 45% 11%;
+  --card: 37 55% 93%;
+  --card-foreground: 23 45% 11%;
+  --popover: 37 55% 93%;
+  --popover-foreground: 23 45% 11%;
+  --primary: 23 45% 13%;
+  --primary-foreground: 37 55% 90%;
+  --secondary: 35 45% 45%;
+  --secondary-foreground: 23 45% 11%;
+  --muted: 37 30% 82%;
+  --muted-foreground: 23 20% 30%;
+  --accent: 35 45% 45%;
+  --accent-foreground: 23 45% 11%;
+  --destructive: 350 44% 30%;
+  --destructive-foreground: 37 55% 90%;
+  --border: 37 30% 75%;
+  --input: 37 30% 75%;
+  --ring: 35 45% 45%;
   --radius: 0.25rem;
 }
 
@@ -46,13 +49,50 @@ html { scroll-behavior: smooth; }
 
 body {
   margin: 0;
-  font-family: 'Archivo', sans-serif;
+  font-family: 'Jost', sans-serif;
+  font-size: 15px;          /* sane default for any unclassed text */
+  line-height: 1.55;
   background: var(--cream);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
 }
 
-.font-display { font-family: 'Fraunces', serif; }
+.font-display { font-family: 'Bodoni Moda', serif; }
+
+/* ============ Keyboard focus indicators ============
+   No :focus-visible existed anywhere — keyboard users had no position cue.
+   :root / .hp prefixes lift specificity above Tailwind's focus:outline-none. */
+:root a:focus-visible,
+:root button:focus-visible,
+:root [role="button"]:focus-visible,
+:root input:focus-visible,
+:root select:focus-visible,
+:root textarea:focus-visible,
+:root [tabindex]:focus-visible {
+  outline: 2px solid var(--terra);
+  outline-offset: 2px;
+}
+.hp a:focus-visible,
+.hp button:focus-visible,
+.hp [role="button"]:focus-visible,
+.hp input:focus-visible,
+.hp select:focus-visible,
+.hp textarea:focus-visible {
+  outline-color: var(--hp-teal-bright);
+}
+
+/* ============ Theme-switch fade ============
+   The homepage's Ocean Depths chrome (ticker/nav/footer) and the site-wide
+   Heritage Ink & Gold chrome are structurally different elements — a plain
+   CSS transition can't morph between a floating teal pill and a flat ink bar.
+   Instead, App.tsx keys these elements so they remount at the exact moment
+   the theme boundary is crossed (not on every route change), and this class
+   fades that remount in instead of letting it pop. */
+@keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+.fade-in { animation: fadeIn 320ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .fade-in { animation: none; }
+}
 
 /* ============ Hero v2 (homepage split hero) ============
    Editorial/architectural: one sans face, no dark luxury panel, no gold —
@@ -67,6 +107,52 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .rise, .sr { animation: none !important; transition: none !important; opacity: 1 !important; transform: none !important; }
+}
+
+/* ============ Hero Apple (homepage hero, Apple.com-referenced) ============
+   Centered, no cards/icons/borders — scale and whitespace carry the page.
+   System font stack so it renders in real San Francisco on Apple devices.
+   Independent of .hero-v2/.hero-vibrant — pick via HERO_VARIANT in Home.tsx.
+==================================================== */
+.hero-apple {
+  --a-bg: #f5f5f7;    /* Apple's actual light-gray section background */
+  --a-ink: #1d1d1f;   /* Apple's actual near-black text color */
+  --a-gray: #6e6e73;  /* Apple's actual secondary-text gray — 4.66:1 on --a-bg */
+  --a-blue: #0066cc;  /* classic Apple link blue — 5.11:1 on --a-bg */
+  background: var(--a-bg);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif;
+  position: relative;
+}
+
+/* Parallax cityscape — three SkylineLayer SVGs (CityscapeBackground.tsx), each
+   200% wide and drifting exactly one repeat-width via translateX(-50%), so
+   the loop is seamless regardless of duration. Transform-only, GPU-cheap. */
+@keyframes cityDrift {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+.city-drift { animation: cityDrift linear infinite; }
+
+/* ============ Hero Ocean (homepage hero, Ocean Depths theme) ============
+   Same structure as .hero-apple (theme-factory palette applied to the
+   existing layout/font system, not the deck's DejaVu Sans) — deep navy in
+   place of Apple's light gray, so the cityscape becomes a night skyline.
+   Pick via HERO_VARIANT in Home.tsx.
+==================================================== */
+.hero-ocean {
+  --o-navy: #1c0f08;       /* near-black espresso — matches .hp's hero ground */
+  --o-teal: #a9803f;       /* antique brass — used for the CTA button fill only */
+  --o-teal-deep: #7a5a26;  /* darkened brass — AA under cream button text */
+  --o-teal-bright: #d4b06a; /* brightened brass — AA for link text directly on the dark ground */
+  --o-seafoam: #c9a875;    /* secondary accent — captions, skyline */
+  --o-cream: #f3e8d6;      /* text color, same vachetta tan as --cream */
+  background: var(--o-navy);
+  font-family: 'Jost', sans-serif; /* base/body; the H1 opts into .font-display itself */
+  position: relative;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .city-drift { animation: none; }
 }
 
 /* ============ Hero vibrant (alternate homepage hero, for comparison) ============
@@ -125,6 +211,53 @@ body {
   .hero-vibrant-bg::before, .hero-vibrant-bg::after { animation: none; }
 }
 
+/* ============ Homepage color architecture (below-hero sections + nav) ============
+   Two layers, scoped to .hp so nothing else on the site is touched:
+     primitive  → raw values, mostly aliased from the existing brand tokens
+     semantic   → what components actually reach for (surface/text/accent/elevation)
+   Replaces the old hairline-border-grid language with soft rounded surfaces
+   and shadow-based elevation — no borders-as-structure below the hero.
+==================================================== */
+/* ============ Homepage — Ocean Depths (theme-factory) ============
+   Whole page, not just the hero: navy is now the page ground (not an
+   occasional dark panel), cream is the elevated "card" surface, teal is
+   the accent — in two AA-checked variants depending on what it sits on.
+   Text set on a card must use the *-on-surface tokens explicitly; nothing
+   should rely on inheriting --hp-text (cream) onto a cream card.
+==================================================== */
+.hp {
+  /* primitive — same brass/oxblood/vachetta family as the rest of the site,
+     arranged for a darker, richer "hero" moment rather than a separate
+     identity (was a navy/teal "Ocean Depths" theme, now unified). */
+  --hp-navy: #1c0f08;         /* near-black espresso — the homepage hero/nav ground */
+  --hp-panel: #2c1a10;        /* lighter espresso, for inset panels distinct from the page */
+  --hp-cream: #f3e8d6;        /* same vachetta tan as the site-wide --cream */
+  --hp-seafoam: #c9a875;      /* warm tan secondary accent */
+  --hp-teal: #a9803f;         /* antique brass, raw */
+  --hp-teal-deep: #7a5a26;    /* AA-safe brass for text/icons on cream cards — 5.2:1 */
+  --hp-teal-bright: #d4b06a;  /* AA-safe brass for text/links directly on the dark ground — 8:1+ */
+  --hp-error: #e8998d;        /* warm coral — deliberate complementary accent for validation states only */
+
+  /* semantic — page-level (text sitting directly on the dark ground) */
+  --hp-text: var(--hp-cream);
+  --hp-text-muted: var(--hp-seafoam);
+  --hp-accent: var(--hp-teal-bright);
+
+  /* semantic — surface-level (text/icons inside a cream card) */
+  --hp-surface: var(--hp-cream);
+  --hp-surface-text: var(--hp-navy);
+  --hp-surface-text-muted: rgb(28 15 8 / 65%);
+  --hp-accent-on-surface: var(--hp-teal-deep);
+
+  --hp-shadow-sm: 0 1px 2px rgb(0 0 0 / 20%), 0 10px 28px -12px rgb(0 0 0 / 45%);
+  --hp-shadow-lg: 0 24px 64px -20px rgb(0 0 0 / 55%);
+  --hp-radius: 1.75rem;
+  --hp-radius-sm: 1.125rem;
+
+  background: var(--hp-navy);
+  color: var(--hp-text);
+}
+
 /* grain overlay */
 .grain::before {
   content: "";
@@ -162,13 +295,20 @@ body {
   height: 1px;
   background: linear-gradient(90deg, transparent, var(--gold) 30%, var(--gold) 70%, transparent);
 }
+/* Ocean Depths sections reuse the same ornament with the palette's own accent */
+.hp .gold-rule {
+  background: linear-gradient(90deg, transparent, var(--hp-teal-bright) 30%, var(--hp-teal-bright) 70%, transparent);
+}
 
-/* scroll-reveal via JS observer */
-.sr { opacity: 0; transform: translateY(30px); transition: opacity 0.9s cubic-bezier(0.2,0.7,0.2,1), transform 0.9s cubic-bezier(0.2,0.7,0.2,1); }
+/* scroll-reveal via JS observer — 0.45s (was 0.9s): at the old duration, content
+   kept animating well after the scroll gesture that triggered it had stopped,
+   so it read as lag rather than a reveal. Same easing, just half the travel time. */
+.sr { opacity: 0; transform: translateY(30px); transition: opacity 0.45s cubic-bezier(0.2,0.7,0.2,1), transform 0.45s cubic-bezier(0.2,0.7,0.2,1); }
 .sr.in { opacity: 1; transform: translateY(0); }
 
 /* number input cleanup */
 input[type=range] { accent-color: var(--gold); }
+.hp input[type=range] { accent-color: var(--hp-teal-deep); }
 
 ::selection { background: var(--gold); color: var(--ink); }
 

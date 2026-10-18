@@ -34,13 +34,13 @@ export default function CalculatorPage() {
 
   return (
     <main className="max-w-7xl mx-auto px-6 py-20">
-      <p className="sr text-[11px] tracking-[0.35em] uppercase text-[var(--terra)] mb-4">
+      <p className="sr text-[12px] tracking-[0.35em] uppercase text-[var(--terra)] mb-4">
         Free tool · No account required
       </p>
       <h1 className="sr font-display font-light text-4xl md:text-6xl max-w-3xl leading-[1.05]">
         What would this property actually cost you<em className="font-medium text-[var(--ink-3)]"> — in your currency, after every fee?</em>
       </h1>
-      <p className="sr mt-6 max-w-xl text-[15px] text-[var(--ink)]/70 leading-relaxed">
+      <p className="sr mt-6 max-w-xl text-[15px] text-[color-mix(in_srgb,var(--ink)_70%,transparent)] leading-relaxed">
         {audience === 'nri'
           ? 'Most return projections you’ll see are in rupees, optimistic, and built by the person selling you the property. This one is yours — model rental yield, capital appreciation and holding period independently, priced in your own currency.'
           : 'Model rental yield, capital appreciation and holding period independently before you commit — priced against live currency rates and grounded in RERA-verified inventory.'}
@@ -49,7 +49,7 @@ export default function CalculatorPage() {
       <div className="sr mt-14">
         <Calculator liveRates={rates} />
       </div>
-      <p className="sr mt-6 text-sm text-[var(--ink)]/60">
+      <p className="sr mt-6 text-sm text-[color-mix(in_srgb,var(--ink)_60%,transparent)]">
         This models the return on a purchase — for what you could afford, monthly EMI, or closing costs, see the{' '}
         <Link to="/financial-tools" className="text-[var(--terra)] hover:underline">financial tools</Link>.
       </p>
@@ -59,16 +59,16 @@ export default function CalculatorPage() {
           <h2 className="font-display text-3xl mb-8">Before you ask an advisor</h2>
           <div className="space-y-6">
             {FAQS.map((f) => (
-              <div key={f.q} className="border-b border-[var(--ink)]/10 pb-6">
+              <div key={f.q} className="border-b border-[color-mix(in_srgb,var(--ink)_10%,transparent)] pb-6">
                 <div className="font-display text-lg mb-2">{f.q}</div>
-                <p className="text-sm text-[var(--ink)]/65 leading-relaxed">{f.a}</p>
+                <p className="text-sm text-[color-mix(in_srgb,var(--ink)_65%,transparent)] leading-relaxed">{f.a}</p>
               </div>
             ))}
           </div>
         </div>
 
         <div className="sr">
-          <div className="text-[10px] tracking-[0.3em] uppercase text-[var(--ink)]/50 mb-2">Next step</div>
+          <div className="text-[12px] tracking-[0.3em] uppercase text-[color-mix(in_srgb,var(--ink)_50%,transparent)] mb-2">Next step</div>
           <h2 className="font-display text-2xl mb-6">Match this to a real, verified property</h2>
           <EnquiryForm source="calculator" defaultInterest="explorer" />
         </div>

@@ -87,18 +87,18 @@ export default function ChatWidget() {
       {open && (
         <div className="mb-3 w-[340px] max-w-[calc(100vw-3rem)] h-[440px] flex flex-col border border-[var(--ink)] bg-[var(--cream)] shadow-xl">
           <div className="flex items-center justify-between px-4 py-3 bg-[var(--ink)] text-[var(--cream)]">
-            <span className="text-[11px] tracking-[0.2em] uppercase text-[var(--gold-bright)]">Y-AXIS chat</span>
-            <button onClick={() => setOpen(false)} className="text-[var(--cream)]/60 hover:text-[var(--cream)]" aria-label="Close chat">✕</button>
+            <span className="text-[12px] tracking-[0.2em] uppercase text-[var(--gold-bright)]">Y-AXIS chat</span>
+            <button onClick={() => setOpen(false)} className="text-[color-mix(in_srgb,var(--cream)_60%,transparent)] hover:text-[var(--cream)]" aria-label="Close chat">✕</button>
           </div>
           <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
             {messages.map((m) => (
               <div key={m.id} className={`flex ${m.sender === 'visitor' ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-[85%] px-3 py-2 text-[13px] leading-relaxed ${
+                <div className={`max-w-[85%] px-3 py-2 text-[15px] leading-relaxed ${
                   m.sender === 'visitor' ? 'bg-[var(--ink)] text-[var(--cream)]' : 'bg-[var(--cream-2)] text-[var(--ink)]'
                 }`}>
                   {m.body}
                   {m.linkTo && (
-                    <Link to={m.linkTo} onClick={() => setOpen(false)} className="block mt-1.5 text-[var(--terra)] underline text-[12px]">
+                    <Link to={m.linkTo} onClick={() => setOpen(false)} className="block mt-1.5 text-[var(--terra)] underline text-[14px]">
                       {m.linkLabel || 'Learn more'} →
                     </Link>
                   )}
@@ -106,14 +106,14 @@ export default function ChatWidget() {
               </div>
             ))}
           </div>
-          <div className="flex gap-2 p-3 border-t border-[var(--ink)]/15">
+          <div className="flex gap-2 p-3 border-t border-[color-mix(in_srgb,var(--ink)_15%,transparent)]">
             <input
               value={input} onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && send()}
               placeholder="Ask a question…"
-              className="flex-1 border border-[var(--ink)]/30 bg-transparent px-3 py-2 text-sm focus:outline-none focus:border-[var(--ink)]"
+              className="flex-1 border border-[color-mix(in_srgb,var(--ink)_30%,transparent)] bg-transparent px-3 py-2 text-sm focus:outline-none focus:border-[var(--ink)]"
             />
-            <button onClick={send} disabled={sending || !input.trim()} className="px-4 py-2 bg-[var(--ink)] text-[var(--gold-bright)] text-[11px] tracking-[0.15em] uppercase disabled:opacity-40">
+            <button onClick={send} disabled={sending || !input.trim()} className="px-4 py-2 bg-[var(--ink)] text-[var(--gold-bright)] text-[12px] tracking-[0.15em] uppercase disabled:opacity-40">
               Send
             </button>
           </div>

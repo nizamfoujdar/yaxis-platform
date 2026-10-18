@@ -10,10 +10,13 @@ import AssetImage, { type AssetStatus } from '../components/AssetImage'
 import HeroSplit from '../components/HeroSplit'
 import HeroClassic from '../components/HeroClassic'
 import HeroVibrant from '../components/HeroVibrant'
+import HeroApple from '../components/HeroApple'
+import HeroOcean from '../components/HeroOcean'
 
-// 'split' = calm editorial (current default) · 'classic' = original ghost-Y hero
-// 'vibrant' = Union Jack gradient-mesh hero, Stripe-referenced, for comparison
-const HERO_VARIANT: 'split' | 'classic' | 'vibrant' = 'split'
+// 'ocean' = Ocean Depths theme, same layout as HeroApple (current default)
+// 'apple' = centered Apple.com-referenced hero · 'split' = calm editorial
+// 'classic' = original ghost-Y hero · 'vibrant' = Union Jack gradient-mesh hero, for comparison
+const HERO_VARIANT: 'split' | 'classic' | 'vibrant' | 'apple' | 'ocean' = 'ocean'
 
 const PILLAR_LINKS: Record<string, string> = {
   'Goal-matched project shortlists — yield, growth or return home': '/advisor',
@@ -121,19 +124,19 @@ export default function Home() {
   const [bannerStatus, setBannerStatus] = useState<AssetStatus>('loading')
 
   return (
-    <>
+    <div className="hp">
       {/* hero */}
-      {HERO_VARIANT === 'split' ? <HeroSplit ref={heroRef} />
+      {HERO_VARIANT === 'ocean' ? <HeroOcean ref={heroRef} />
+        : HERO_VARIANT === 'apple' ? <HeroApple ref={heroRef} />
+        : HERO_VARIANT === 'split' ? <HeroSplit ref={heroRef} />
         : HERO_VARIANT === 'vibrant' ? <HeroVibrant ref={heroRef} />
         : <HeroClassic ref={heroRef} />}
-
-      <div className="gold-rule max-w-7xl mx-auto" />
 
       {/* marketing banner — drop an image at frontend/public/marketing/homepage-hero.jpg
           (e.g. a Higgsfield export) and this section appears automatically */}
       {bannerStatus !== 'missing' && (
         <section className="max-w-7xl mx-auto px-6 py-16">
-          <div className="relative overflow-hidden border border-[var(--ink)]/15">
+          <div className="relative overflow-hidden rounded-[var(--hp-radius)] shadow-[var(--hp-shadow-lg)]">
             <AssetImage
               src="/marketing/homepage-hero.jpg"
               alt="Y-AXIS Proptech — Bengaluru real estate for the Indian diaspora"
@@ -144,33 +147,38 @@ export default function Home() {
         </section>
       )}
 
-      {/* pillars */}
-      <section id="platform" className="max-w-7xl mx-auto px-6 py-24">
-        <div className="sr flex flex-col md:flex-row md:items-end justify-between gap-6 mb-16">
+      {/* pillars — stacked, alternating-offset surfaces instead of a bordered grid */}
+      <section id="platform" className="max-w-7xl mx-auto px-6 py-24 md:py-32">
+        <div className="sr flex flex-col md:flex-row md:items-end justify-between gap-6 mb-16 md:mb-20">
           <h2 className="font-display font-light text-4xl md:text-6xl max-w-2xl">
             Five instruments.<br /><em className="font-medium">One platform.</em>
           </h2>
-          <p className="max-w-sm text-sm leading-relaxed text-[var(--ink)]/65">
+          <p className="max-w-sm text-sm leading-relaxed text-[var(--hp-text-muted)]">
             Not another listings portal. A full-stack operating system for cross-border property
             ownership — built on 25 years of channel-partner relationships.
           </p>
         </div>
 
-        <div className="space-y-px bg-[var(--ink)]/15 border-y border-[var(--ink)]/15">
-          {PILLARS.map((p) => (
-            <div key={p.num} className="sr bg-[var(--cream)] grid md:grid-cols-12 gap-6 py-10 px-2 md:px-6 group hover:bg-[var(--cream-2)] transition-colors">
-              <div className="md:col-span-2 flex md:block items-baseline gap-4">
-                <span className="font-display text-5xl text-[var(--ink)]/15 group-hover:text-[var(--gold)] transition-colors">{p.num}</span>
-                <span className="text-[10px] tracking-[0.3em] uppercase text-[var(--terra)] md:mt-3 md:block">{p.tag}</span>
+        <div className="space-y-5 md:space-y-6">
+          {PILLARS.map((p, i) => (
+            <div
+              key={p.num}
+              className={`sr bg-[var(--hp-surface)] text-[var(--hp-surface-text)] rounded-[var(--hp-radius)] shadow-[var(--hp-shadow-sm)] hover:shadow-[var(--hp-shadow-lg)] transition-shadow duration-300 p-8 md:p-10 md:grid md:grid-cols-12 md:gap-8 md:items-start ${
+                i % 2 === 1 ? 'md:mr-0 md:ml-12' : 'md:ml-0 md:mr-12'
+              }`}
+            >
+              <div className="md:col-span-2 flex md:block items-center gap-4 mb-5 md:mb-0">
+                <span className="font-display text-3xl text-[var(--hp-accent-on-surface)]">{p.num}</span>
+                <span className="text-[12px] tracking-[0.3em] uppercase text-[var(--hp-surface-text-muted)]">{p.tag}</span>
               </div>
-              <div className="md:col-span-4">
+              <div className="md:col-span-4 mb-4 md:mb-0">
                 <h3 className="font-display text-2xl md:text-3xl">{p.title}</h3>
               </div>
               <ul className="md:col-span-6 space-y-2.5 list-none m-0 p-0">
                 {p.points.map((pt) => (
-                  <li key={pt} className="flex gap-3 text-[15px] text-[var(--ink)]/75 leading-snug">
-                    <span className="text-[var(--gold)] mt-0.5">◆</span>
-                    {PILLAR_LINKS[pt] ? <Link to={PILLAR_LINKS[pt]} className="hover:text-[var(--terra)] underline underline-offset-2">{pt}</Link> : pt}
+                  <li key={pt} className="flex gap-3 text-[15px] text-[var(--hp-surface-text-muted)] leading-snug">
+                    <span className="text-[var(--hp-accent-on-surface)] mt-0.5">→</span>
+                    {PILLAR_LINKS[pt] ? <Link to={PILLAR_LINKS[pt]} className="hover:text-[var(--hp-accent-on-surface)] underline underline-offset-2">{pt}</Link> : pt}
                   </li>
                 ))}
               </ul>
@@ -179,95 +187,104 @@ export default function Home() {
         </div>
       </section>
 
-      {/* calculator */}
-      <section id="calculator" className="max-w-7xl mx-auto px-6 py-24">
+      {/* calculator — rounded frame around the shared Calculator component (its own
+          internals are untouched since it's also embedded on /calculator) */}
+      <section id="calculator" className="max-w-7xl mx-auto px-6 py-24 md:py-32">
         <div className="sr mb-12 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-[11px] tracking-[0.35em] uppercase text-[var(--terra)] mb-4">The Command Center · Live preview</p>
+            <p className="text-[12px] tracking-[0.35em] uppercase text-[var(--hp-accent)] mb-4">The Command Center · Live preview</p>
             <h2 className="font-display font-light text-4xl md:text-6xl">
               Think in <em className="font-medium">your</em> currency.
             </h2>
           </div>
-          <Link to="/calculator" className="text-[11px] tracking-[0.2em] uppercase text-[var(--terra)] hover:underline whitespace-nowrap">
+          <Link to="/calculator" className="text-[12px] tracking-[0.2em] uppercase text-[var(--hp-accent)] hover:underline whitespace-nowrap">
             Open full calculator ↗
           </Link>
         </div>
-        <div className="sr"><Calculator liveRates={rates} /></div>
+        <div className="sr rounded-[var(--hp-radius)] overflow-hidden shadow-[var(--hp-shadow-sm)]">
+          <Calculator liveRates={rates} theme="ocean" />
+        </div>
       </section>
 
-      {/* dark band: journey + tracker */}
-      <section id="journey" className="bg-[var(--ink)] text-[var(--cream)] py-24">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="sr mb-16">
-            <p className="text-[11px] tracking-[0.35em] uppercase text-[var(--gold)] mb-4">The NRI ownership journey</p>
+      {/* journey + tracker — inset rounded panel, timeline nodes instead of a bordered grid */}
+      <section id="journey" className="max-w-7xl mx-auto px-4 md:px-6 py-8">
+        <div className="sr bg-[var(--hp-panel)] text-[var(--hp-cream)] rounded-[2.5rem] px-6 md:px-14 py-16 md:py-20 shadow-[var(--hp-shadow-lg)]">
+          <div className="mb-16">
+            <p className="text-[12px] tracking-[0.35em] uppercase text-[var(--hp-seafoam)] mb-4">The NRI ownership journey</p>
             <h2 className="font-display font-light text-4xl md:text-6xl">
               From shortlist to sale proceeds —<br />
-              <em className="font-medium text-[var(--gold-bright)]">we stay accountable.</em>
+              <em className="font-medium text-[var(--hp-teal-bright)]">we stay accountable.</em>
             </h2>
           </div>
 
-          <div className="sr grid md:grid-cols-5 gap-px bg-[var(--cream)]/15 border border-[var(--cream)]/15 mb-20">
-            {JOURNEY.map((j, i) => (
-              <div key={j.step} className="bg-[var(--ink)] p-6 hover:bg-[var(--ink-2)] transition-colors">
-                <div className="font-display text-[var(--gold)] text-lg mb-3">{String(i + 1).padStart(2, '0')}</div>
-                <div className="font-display text-2xl mb-2">{j.step}</div>
-                <p className="text-[13px] leading-relaxed text-[var(--cream)]/60">{j.desc}</p>
-              </div>
-            ))}
+          <div className="relative mb-20">
+            <div className="hidden md:block absolute top-6 left-[10%] right-[10%] h-px bg-[color-mix(in_srgb,var(--hp-seafoam)_25%,transparent)]" aria-hidden />
+            <div className="grid md:grid-cols-5 gap-y-8 gap-x-4">
+              {JOURNEY.map((j, i) => (
+                <div key={j.step} className="relative">
+                  <div className="hidden md:flex w-12 h-12 rounded-full bg-[var(--hp-navy)] border border-[color-mix(in_srgb,var(--hp-seafoam)_40%,transparent)] items-center justify-center font-display text-[var(--hp-seafoam)] mb-5">
+                    {i + 1}
+                  </div>
+                  <div className="md:hidden font-display text-[var(--hp-seafoam)] text-lg mb-3">{String(i + 1).padStart(2, '0')}</div>
+                  <div className="font-display text-2xl mb-2">{j.step}</div>
+                  <p className="text-[15px] leading-relaxed text-[color-mix(in_srgb,var(--hp-cream)_60%,transparent)]">{j.desc}</p>
+                </div>
+              ))}
+            </div>
           </div>
 
           <div className="grid lg:grid-cols-2 gap-10 items-center">
-            <div className="sr">
-              <p className="text-[11px] tracking-[0.35em] uppercase text-[var(--gold)] mb-4">Due Diligence Suite · Live preview</p>
+            <div>
+              <p className="text-[12px] tracking-[0.35em] uppercase text-[var(--hp-seafoam)] mb-4">Due Diligence Suite · Live preview</p>
               <h3 className="font-display font-light text-3xl md:text-4xl mb-5">
                 Watch your walls rise from 13,000 km away.
               </h3>
-              <p className="text-[15px] leading-relaxed text-[var(--cream)]/65 max-w-md">
+              <p className="text-[15px] leading-relaxed text-[color-mix(in_srgb,var(--hp-cream)_65%,transparent)] max-w-md">
                 Every tracked unit gets scheduled site visits, geo-tagged photo evidence, drone
                 surveys and a downloadable report — timestamped and archived in your legal vault.
                 No more "trust me, it's on schedule" phone calls.
               </p>
             </div>
-            <div className="sr"><Tracker /></div>
+            <Tracker />
           </div>
         </div>
       </section>
 
       {/* pricing */}
-      <section id="pricing" className="max-w-7xl mx-auto px-6 py-24">
+      <section id="pricing" className="max-w-7xl mx-auto px-6 py-24 md:py-32">
         <div className="sr mb-14">
-          <p className="text-[11px] tracking-[0.35em] uppercase text-[var(--terra)] mb-4">Access</p>
+          <p className="text-[12px] tracking-[0.35em] uppercase text-[var(--hp-accent)] mb-4">Access</p>
           <h2 className="font-display font-light text-4xl md:text-6xl">
             Priced for <em className="font-medium">long relationships</em>, not transactions.
           </h2>
         </div>
-        <div className="grid md:grid-cols-3 gap-6">
+        <div className="grid md:grid-cols-3 gap-6 md:gap-8">
           {TIERS.map((t) => (
             <div
               key={t.name}
-              className={`sr border p-8 flex flex-col ${
+              className={`sr bg-[var(--hp-surface)] text-[var(--hp-surface-text)] rounded-[var(--hp-radius-sm)] p-8 flex flex-col transition-shadow duration-300 ${
                 t.dark
-                  ? 'bg-[var(--ink)] text-[var(--cream)] border-[var(--ink)] md:-my-4 md:py-12 shadow-2xl'
-                  : 'bg-[var(--cream)] border-[var(--ink)]/25'
+                  ? 'md:-my-4 md:py-12 ring-2 ring-[var(--hp-teal)] shadow-[var(--hp-shadow-lg)]'
+                  : 'shadow-[var(--hp-shadow-sm)] hover:shadow-[var(--hp-shadow-lg)]'
               }`}
             >
-              {t.dark && <div className="text-[10px] tracking-[0.3em] uppercase text-[var(--gold-bright)] mb-4">Most chosen</div>}
+              {t.dark && <div className="text-[12px] tracking-[0.3em] uppercase text-[var(--hp-accent-on-surface)] mb-4">Most chosen</div>}
               <h3 className="font-display text-3xl mb-1">{t.name}</h3>
-              <div className={`font-display text-xl mb-2 ${t.dark ? 'text-[var(--gold-bright)]' : 'text-[var(--terra)]'}`}>{t.price}</div>
-              <p className={`text-[13px] mb-8 ${t.dark ? 'text-[var(--cream)]/60' : 'text-[var(--ink)]/60'}`}>{t.sub}</p>
+              <div className="font-display text-xl mb-2 text-[var(--hp-accent-on-surface)]">{t.price}</div>
+              <p className="text-[15px] mb-8 text-[var(--hp-surface-text-muted)]">{t.sub}</p>
               <ul className="space-y-3 mb-10 flex-1 list-none m-0 p-0">
                 {t.features.map((f) => (
                   <li key={f} className="flex gap-3 text-[14px] leading-snug">
-                    <span className="text-[var(--gold)]">◆</span>
-                    <span className={t.dark ? 'text-[var(--cream)]/80' : 'text-[var(--ink)]/80'}>{f}</span>
+                    <span className="text-[var(--hp-accent-on-surface)]">→</span>
+                    <span className="text-[color-mix(in_srgb,var(--hp-surface-text)_80%,transparent)]">{f}</span>
                   </li>
                 ))}
               </ul>
               <button
-                className={`py-3.5 text-[12px] tracking-[0.2em] uppercase transition-colors ${
+                className={`py-3.5 rounded-full text-[12px] tracking-[0.2em] uppercase transition-colors ${
                   t.dark
-                    ? 'bg-[var(--gold)] text-[var(--ink)] hover:bg-[var(--gold-bright)]'
-                    : 'border border-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--cream)]'
+                    ? 'bg-[var(--hp-teal-deep)] text-[var(--hp-cream)] hover:bg-[var(--hp-teal)]'
+                    : 'bg-transparent border border-[color-mix(in_srgb,var(--hp-surface-text)_30%,transparent)] text-[var(--hp-surface-text)] hover:border-[var(--hp-surface-text)]'
                 }`}
               >
                 {t.cta}
@@ -275,23 +292,23 @@ export default function Home() {
             </div>
           ))}
         </div>
-        <p className="sr text-center text-[12px] text-[var(--ink)]/50 mt-12">
+        <p className="sr text-center text-[14px] text-[var(--hp-text-muted)] mt-12">
           Concierge fee fully adjusted against brokerage on your first acquisition through Y-AXIS.
         </p>
       </section>
 
-      {/* closing CTA */}
-      <section className="bg-[var(--ink-2)] text-[var(--cream)]">
-        <div className="max-w-7xl mx-auto px-6 py-24 text-center">
-          <p className="sr text-[11px] tracking-[0.35em] uppercase text-[var(--gold)] mb-6">Y-AXIS Ventures · Est. 2001</p>
-          <h2 className="sr font-display font-light text-4xl md:text-6xl max-w-3xl mx-auto leading-tight">
-            Your homeland investment deserves an <em className="font-medium text-[var(--gold-bright)]">institution's diligence</em> and a <em className="font-medium text-[var(--gold-bright)]">family's care</em>.
+      {/* closing CTA — inset rounded panel, matching the journey band's language */}
+      <section className="max-w-7xl mx-auto px-4 md:px-6 py-8 pb-20 md:pb-28">
+        <div className="sr bg-[var(--hp-panel)] text-[var(--hp-cream)] rounded-[2.5rem] px-6 md:px-16 py-20 md:py-28 text-center shadow-[var(--hp-shadow-lg)]">
+          <p className="text-[12px] tracking-[0.35em] uppercase text-[var(--hp-seafoam)] mb-6">Y-AXIS Ventures · Est. 2001</p>
+          <h2 className="font-display font-light text-4xl md:text-6xl max-w-3xl mx-auto leading-tight">
+            Your homeland investment deserves an <em className="font-medium text-[var(--hp-teal-bright)]">institution's diligence</em> and a <em className="font-medium text-[var(--hp-teal-bright)]">family's care</em>.
           </h2>
-          <div className="sr mt-14 max-w-2xl mx-auto text-left">
-            <EnquiryForm />
+          <div className="mt-14 max-w-2xl mx-auto text-left">
+            <EnquiryForm theme="ocean" />
           </div>
         </div>
       </section>
-    </>
+    </div>
   )
 }
