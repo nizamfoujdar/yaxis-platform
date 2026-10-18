@@ -698,9 +698,32 @@ export interface ProgressEntry {
 }
 export type DocumentStatus = 'submitted' | 'under_review' | 'approved' | 'rejected'
 export interface PortalDocument {
-  id: string; doc_type: string; file_url: string; verified: boolean; verified_at: string | null
+  id: string; doc_type: string; file_url: string | null; verified: boolean; verified_at: string | null
   status: DocumentStatus; reviewer_note: string | null; uploaded_at: string; version?: number
+  // Stored in private storage (opened via a short-lived link) vs a saved URL
+  has_file?: boolean; file_name?: string | null; mime_type?: string | null; size_bytes?: number | null
 }
+
+export type DocumentLinkResult = { ok: boolean; url?: string | null; expires_in?: number | null; error?: string }
+
+// Open a document in a new tab via a link fetched on click. The tab is opened
+// synchronously (inside the click) so popup blockers allow it, then pointed at
+// the short-lived link once it arrives.
+export async function openDocument(getLink: () => Promise<DocumentLinkResult>): Promise<string | null> {
+  const win = window.open('', '_blank')
+  try {
+    const res = await getLink()
+    if (!res.ok || !res.url) { win?.close(); return res.error || 'Could not open this document.' }
+    if (win) { win.opener = null; win.location.href = res.url } else window.location.href = res.url
+    return null
+  } catch {
+    win?.close()
+    return 'Could not open this document.'
+  }
+}
+
+export const DOCUMENT_ACCEPT = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png'
+export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024
 export interface Tenancy {
   id: string; tenant_name: string; rent_inr: number | null; lease_start: string | null; lease_end: string | null; status: string
 }
@@ -1047,9 +1070,22 @@ export async function fileMaintenanceRequest(unitId: string, title: string, deta
   return portalPost(`/api/portal/units/${unitId}/maintenance`, { title, detail })
 }
 
-// Buyer-side submission for the KYC/PoA workflow tracker — lands as 'submitted', reviewed by admin.
-export async function submitPortalDocument(unitId: string, doc_type: 'kyc' | 'poa', file_url: string): Promise<{ ok: boolean; document?: PortalDocument; error?: string }> {
-  return portalPost(`/api/portal/units/${unitId}/documents`, { doc_type, file_url })
+// Buyer-side submission for the KYC/PoA workflow tracker — uploaded into
+// private storage, lands as 'submitted', reviewed by admin.
+export async function submitPortalDocument(unitId: string, doc_type: 'kyc' | 'poa', file: File): Promise<{ ok: boolean; document?: PortalDocument; error?: string }> {
+  const fd = new FormData()
+  fd.append('doc_type', doc_type)
+  fd.append('file', file)
+  try {
+    // No Content-Type header — the browser sets multipart/form-data with the boundary.
+    const res = await fetch(`/api/portal/units/${unitId}/documents`, { method: 'POST', headers: { Authorization: `Bearer ${getClientToken()}` }, body: fd })
+    if (res.status === 401) { clientLogout(); return { ok: false, error: 'Your session expired — please sign in again.' } }
+    return await res.json()
+  } catch { return { ok: false, error: 'Upload failed — check your connection and try again.' } }
+}
+
+export async function getPortalDocumentLink(id: string): Promise<DocumentLinkResult> {
+  try { return await portalGet(`/api/portal/documents/${id}/link`) } catch { return { ok: false } }
 }
 
 export interface PortalTour {
@@ -1114,15 +1150,36 @@ export async function fetchDocuments(): Promise<AdminDocument[]> {
   return d.documents || []
 }
 
-export async function createDocument(payload: { unit_id: string; doc_type: string; file_url: string; verified?: boolean }): Promise<{ ok: boolean; error?: string }> {
+// Upload a file into private storage, or (for public references only) save a link.
+export async function createDocument(payload: { unit_id: string; doc_type: string; file?: File | null; file_url?: string; verified?: boolean }): Promise<{ ok: boolean; error?: string }> {
   try {
-    const res = await fetch('/api/documents', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
-      body: JSON.stringify(payload),
-    })
+    let init: RequestInit
+    if (payload.file) {
+      const fd = new FormData()
+      fd.append('unit_id', payload.unit_id)
+      fd.append('doc_type', payload.doc_type)
+      fd.append('verified', String(!!payload.verified))
+      fd.append('file', payload.file)
+      init = { method: 'POST', headers: { Authorization: `Bearer ${getToken()}` }, body: fd }
+    } else {
+      init = {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+        body: JSON.stringify({ unit_id: payload.unit_id, doc_type: payload.doc_type, file_url: payload.file_url, verified: !!payload.verified }),
+      }
+    }
+    const res = await fetch('/api/documents', init)
     return await res.json()
   } catch { return { ok: false, error: 'Network error' } }
+}
+
+export async function getDocumentLink(id: string): Promise<DocumentLinkResult> {
+  try { return await authedGet(`/api/documents/${id}/link`) } catch { return { ok: false } }
+}
+
+export interface DocumentAccessEntry { accessed_at: string; role: string | null; ip: string | null; full_name: string | null; email: string | null }
+export async function fetchDocumentAccessLog(id: string): Promise<DocumentAccessEntry[]> {
+  try { const d = await authedGet(`/api/documents/${id}/access-log`); return d.entries || [] } catch { return [] }
 }
 
 export async function setDocumentStatus(id: string, status: DocumentStatus, reviewer_note?: string): Promise<{ ok: boolean; document?: AdminDocument; error?: string }> {

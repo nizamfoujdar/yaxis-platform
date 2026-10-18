@@ -47,10 +47,11 @@ import lenderPartnersRouter from './routes/lenderPartners.js'
 import loanMarketplaceRouter from './routes/loanMarketplace.js'
 import resaleListingsRouter from './routes/resaleListings.js'
 import jobsRouter from './routes/jobs.js'
+import filesRouter from './routes/files.js'
 import { auditLog } from './middleware/auditLog.js'
 import {
   apiLimiter, loginPerIpLimiter, loginPerAccountLimiter, signupLimiter,
-  formLimiter, chatLimiter, trackingLimiter,
+  formLimiter, chatLimiter, trackingLimiter, uploadLimiter,
 } from './middleware/rateLimit.js'
 import { startScheduler } from './lib/scheduler.js'
 
@@ -86,6 +87,7 @@ app.post([
 ], formLimiter)
 app.post('/api/chat/messages', chatLimiter)
 app.post(['/api/events', '/api/saved/:projectId'], trackingLimiter)
+app.post(['/api/portal/units/:id/documents', '/api/documents'], uploadLimiter)
 
 // Serves project photos uploaded via lib/storage.js's local-disk fallback
 // (no-op in production once S3_BUCKET etc. are set — uploads go straight to
@@ -141,6 +143,8 @@ app.use('/api/lender-partners', lenderPartnersRouter)
 app.use('/api/loan-marketplace', loanMarketplaceRouter)
 app.use('/api/resale-listings', resaleListingsRouter)
 app.use('/api/jobs', jobsRouter)
+// Private document files (local-disk fallback only) — see lib/privateStorage.js
+app.use('/api/files', filesRouter)
 
 // central error handler
 app.use((err, _req, res, _next) => {

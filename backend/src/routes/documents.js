@@ -3,6 +3,8 @@ import { q } from '../db/pool.js'
 import { requireAuth } from '../middleware/auth.js'
 import { notifyUnitOwner } from '../lib/notify.js'
 import { ESIGN_CONFIGURED, esignProviderName } from '../lib/esign.js'
+import { prepareDocument, putPrivateDocument } from '../lib/privateStorage.js'
+import { documentUpload, issueDocumentLink, DOC_PUBLIC_COLS } from '../lib/documentAccess.js'
 
 const router = Router()
 router.use(requireAuth('admin', 'staff'))
@@ -21,8 +23,7 @@ const STATUS_LABELS = {
 router.get('/', async (_req, res, next) => {
   try {
     const { rows } = await q(
-      `SELECT d.id, d.doc_type, d.file_url, d.verified, d.verified_at, d.status, d.reviewer_note, d.uploaded_at,
-              d.version, d.previous_version_id,
+      `SELECT ${DOC_PUBLIC_COLS}, d.previous_version_id,
               (EXISTS (SELECT 1 FROM documents nxt WHERE nxt.previous_version_id = d.id)) AS superseded,
               un.id AS unit_id, un.unit_label, p.name AS project_name
          FROM documents d
@@ -49,9 +50,10 @@ router.get('/:id/versions', async (req, res, next) => {
     }
     const { rows } = await q(
       `WITH RECURSIVE chain AS (
-         SELECT id, doc_type, file_url, version, previous_version_id, uploaded_at FROM documents WHERE id = $1
+         SELECT id, doc_type, file_url, version, previous_version_id, uploaded_at, file_name, (storage_key IS NOT NULL) AS has_file
+           FROM documents WHERE id = $1
          UNION ALL
-         SELECT d.id, d.doc_type, d.file_url, d.version, d.previous_version_id, d.uploaded_at
+         SELECT d.id, d.doc_type, d.file_url, d.version, d.previous_version_id, d.uploaded_at, d.file_name, (d.storage_key IS NOT NULL)
            FROM documents d JOIN chain c ON d.previous_version_id = c.id
        )
        SELECT * FROM chain ORDER BY version ASC`,
@@ -61,16 +63,36 @@ router.get('/:id/versions', async (req, res, next) => {
   } catch (e) { next(e) }
 })
 
-// POST /api/documents  { unit_id, project_id?, doc_type, file_url, verified? }
+// Identity and authority documents must be uploaded into private storage —
+// a pasted share link is exactly the exposure this replaced.
+const UPLOAD_ONLY = new Set(['kyc', 'poa', 'sale_agreement', 'title_deed', 'ec'])
+
+// POST /api/documents  multipart: file + unit_id, project_id?, doc_type, verified?
+//                      or JSON { ..., file_url } for a public reference (e.g. an approval on a govt site)
 // `verified: true` is a shortcut for admin adding an already-approved document —
 // it seeds status='approved' directly instead of starting the review workflow.
 // Uploading a doc_type that already exists (and isn't itself superseded) for
 // this unit creates a new version linked to it, rather than an unrelated row.
-router.post('/', async (req, res, next) => {
+router.post('/', documentUpload, async (req, res, next) => {
   try {
-    const { unit_id, project_id, doc_type, file_url, verified } = req.body || {}
-    if (!unit_id || !doc_type || !file_url) {
-      return res.status(400).json({ ok: false, error: 'unit_id, doc_type and file_url are required' })
+    const { unit_id, project_id, doc_type, file_url } = req.body || {}
+    const verified = req.body?.verified === true || req.body?.verified === 'true'
+    if (!unit_id || !doc_type) return res.status(400).json({ ok: false, error: 'unit_id and doc_type are required' })
+    if (!DOC_LABELS[doc_type]) return res.status(400).json({ ok: false, error: 'Unknown document type' })
+    if (!req.file && !file_url) return res.status(400).json({ ok: false, error: 'Attach a file' })
+    if (!req.file && UPLOAD_ONLY.has(doc_type)) {
+      return res.status(400).json({ ok: false, error: `${DOC_LABELS[doc_type]} must be uploaded as a file, not linked` })
+    }
+    if (!req.file && !/^https:\/\/\S+$/i.test(file_url)) return res.status(400).json({ ok: false, error: 'Links must start with https://' })
+    const unit = await q('SELECT id FROM units WHERE id = $1', [unit_id])
+    if (!unit.rows.length) return res.status(404).json({ ok: false, error: 'Unit not found' })
+
+    let stored = null
+    if (req.file) {
+      let prepared
+      try { prepared = await prepareDocument({ buffer: req.file.buffer, originalName: req.file.originalname }) }
+      catch (e) { return res.status(400).json({ ok: false, error: e.message }) }
+      stored = { ...prepared, key: await putPrivateDocument({ prepared, unitId: unit_id }) }
     }
     const status = verified ? 'approved' : 'submitted'
 
@@ -85,16 +107,39 @@ router.post('/', async (req, res, next) => {
     const nextVersion = existing.rows[0] ? existing.rows[0].version + 1 : 1
 
     const { rows } = await q(
-      `INSERT INTO documents (unit_id, project_id, doc_type, file_url, verified, verified_at, status, version, previous_version_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
-       RETURNING id, doc_type, file_url, verified, verified_at, status, reviewer_note, uploaded_at, version, previous_version_id`,
-      [unit_id, project_id || null, doc_type, file_url, !!verified, verified ? new Date() : null, status, nextVersion, previousVersionId]
+      `INSERT INTO documents (unit_id, project_id, doc_type, file_url, verified, verified_at, status, version, previous_version_id,
+                              storage_key, file_name, mime_type, size_bytes, sha256, uploaded_by)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+       RETURNING id, doc_type, file_url, verified, verified_at, status, reviewer_note, uploaded_at, version, previous_version_id,
+                 file_name, mime_type, size_bytes, (storage_key IS NOT NULL) AS has_file`,
+      [unit_id, project_id || null, doc_type, stored ? null : file_url, verified, verified ? new Date() : null, status, nextVersion, previousVersionId,
+       stored?.key || null, stored?.fileName || null, stored?.mimeType || null, stored?.sizeBytes || null, stored?.sha256 || null, req.user.sub || null]
     )
     await notifyUnitOwner(unit_id, {
       subject: previousVersionId ? `An updated document is ready in your Y-AXIS portal` : `A new document is ready in your Y-AXIS portal`,
       text: `Hi {{name}},\n\n${previousVersionId ? `An updated version (v${nextVersion})` : 'A new document'} — ${DOC_LABELS[doc_type] || doc_type} — has been added to your property's document vault. Log in to your portal to view it.\n\n— Y-AXIS`,
     })
     res.status(201).json({ ok: true, document: rows[0] })
+  } catch (e) { next(e) }
+})
+
+// GET /api/documents/:id/link — a short-lived link to open the document (logged)
+router.get('/:id/link', async (req, res, next) => {
+  try {
+    const { rows } = await q('SELECT id, file_url, storage_key, file_name, mime_type FROM documents WHERE id = $1', [req.params.id])
+    if (!rows.length) return res.status(404).json({ ok: false, error: 'Document not found' })
+    res.json({ ok: true, ...(await issueDocumentLink(rows[0], req)) })
+  } catch (e) { next(e) }
+})
+
+// GET /api/documents/:id/access-log — who opened this document, newest first
+router.get('/:id/access-log', async (req, res, next) => {
+  try {
+    const { rows } = await q(
+      `SELECT a.accessed_at, a.role, a.ip, u.full_name, u.email
+         FROM document_access_log a LEFT JOIN users u ON u.id = a.user_id
+        WHERE a.document_id = $1 ORDER BY a.accessed_at DESC LIMIT 100`, [req.params.id])
+    res.json({ ok: true, entries: rows })
   } catch (e) { next(e) }
 })
 
