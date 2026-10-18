@@ -3,6 +3,7 @@
 > Real-estate tokenisation, primary issuance and token marketplace.
 > Status: **Architecture v1.0 (validated, 3 review passes)** · Date: 2026-10-19
 > Scope: the whole platform, from the legal wrapper on a building down to the database row and the smart contract that represent one investor's fraction of it.
+> Companion: [TOKENISATION_METHODOLOGY.md](TOKENISATION_METHODOLOGY.md) covers the step-by-step tokenisation process, the 2026 Bill analysis and global compliance regimes.
 
 ---
 
