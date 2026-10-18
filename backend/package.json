@@ -7,12 +7,15 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "lifecycle:send": "node scripts/send-lifecycle-emails.js",
-    "fx:refresh": "node scripts/refresh-fx-rates.js"
+    "fx:refresh": "node scripts/refresh-fx-rates.js",
+    "test": "DATABASE_URL=${TEST_DATABASE_URL:-postgres:///yaxis_propstock_test} node --test --test-concurrency=1 'test/**/*.test.js'",
+    "propstock:indexer": "node scripts/propstock-indexer.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
+    "ethers": "^6.13.4",
     "express": "^4.21.0",
     "jsonwebtoken": "^9.0.3",
     "nodemailer": "^6.10.1",

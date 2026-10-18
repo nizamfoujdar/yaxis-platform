@@ -57,6 +57,47 @@ npm run dev                 # → http://localhost:5173  (proxies /api → :4000
 | GET    | /api/jv/deals               | JD/JV pipeline (admin/staff JWT)          |
 | POST   | /api/jv/deals/:id/stage     | Move deal stage (admin/staff JWT)         |
 
+## Propstock (tokenisation pilot, Rail C)
+
+Fractional ownership of income property through private SPV placements, with units recorded as
+permissioned security tokens. Design: [architecture](docs/architecture/PROPSTOCK_ARCHITECTURE.md)
+and [tokenisation methodology](docs/architecture/TOKENISATION_METHODOLOGY.md).
+
+```
+contracts/                 Solidity (Hardhat): identity registry, modular compliance, token, evidence anchor
+backend/src/propstock/     ledger, compliance packs, evidence, chain gateway/indexer, identity,
+                           treasury, origination, issuance, distributions, bulletin board
+backend/src/routes/propstock.js   /api/propstock (investor + ops)
+frontend/src/pages/invest/ /invest, /invest/offerings/:id, /invest/account, /invest/marketplace
+frontend/src/pages/PropstockOps.tsx   /propstock-ops
+database/migrations/019_propstock.sql
+```
+
+Run it locally:
+
+1. Start the chain: `cd contracts && npm install && npx hardhat node`
+2. In another terminal: `./scripts/propstock-dev-setup.sh`. It creates `backend/.env` if it is
+   missing (with a generated dev ops login), applies migration 019, deploys the contracts,
+   and seeds one open demo offering.
+3. Start the API (`cd backend && npm run dev`) and the site (`cd frontend && npm run dev`).
+   If another checkout already uses port 4000, run the API with `PORT=4100` and the site with
+   `VITE_API_TARGET=http://localhost:4100`.
+4. Open `/invest` to register as an investor, and `/propstock-ops` to sign in as ops with
+   `PROPSTOCK_DEV_OPS_EMAIL` / `PROPSTOCK_DEV_OPS_PASSWORD` from `backend/.env`.
+
+Tests: `cd contracts && npx hardhat test` (17) and `cd backend && npm test` (22, including an
+end-to-end flow against its own Hardhat node on port 8546). Backend tests need a disposable
+database with all migrations applied, named `yaxis_propstock_test` by default:
+
+```bash
+createdb yaxis_propstock_test
+for f in database/schema.sql database/migrations/0*.sql; do psql -q -d yaxis_propstock_test -f "$f"; done
+```
+
+Bank, KYC and custody are **simulated** and only run with `PROPSTOCK_SANDBOX=true` outside
+production; without it those endpoints refuse with a 503 instead of pretending. The Hardhat
+chain is in memory, so restarting it means re-running the setup against a fresh database.
+
 ## Deploy (Mac → EC2)
 
 1. One-time on EC2: install Node 20+, PostgreSQL, nginx, PM2; create `/var/www/yaxis-proptech`; apply `database/schema.sql`; copy `backend/.env` manually (never rsync it).

@@ -1,0 +1,25 @@
+{
+  "id": "india-rail-c",
+  "version": "2026.10.1",
+  "description": "Rail C private SPV placement, India. Companies Act s.42 holder cap, 12-month lock-up, ROFR on resale. Tax rates are placeholders until tax counsel signs off (open decision D2).",
+  "rail": "C_PRIVATE",
+  "kycValidityDays": 365,
+  "allowedResidency": ["IN", "AE", "SG", "GB", "SA", "QA", "OM", "KW", "BH"],
+  "countryNumeric": { "IN": 356, "AE": 784, "SG": 702, "GB": 826, "SA": 682, "QA": 634, "OM": 512, "KW": 414, "BH": 48, "US": 840 },
+  "allowedCategories": ["retail", "accredited", "institutional"],
+  "allowedFemaStatus": ["resident", "nri", "oci"],
+  "fundingSourceByFema": { "resident": ["resident"], "nri": ["nre", "nro"], "oci": ["nre", "nro"] },
+  "requiredKycDocuments": {
+    "resident": ["pan", "aadhaar_offline_xml_or_digilocker", "address_proof", "bank_proof"],
+    "nri": ["pan", "passport", "overseas_address_proof", "visa_or_residence_permit", "nre_nro_bank_proof"],
+    "oci": ["pan", "passport", "oci_card", "overseas_address_proof", "nre_nro_bank_proof"]
+  },
+  "maxHolders": 200,
+  "minTicketUnits": 1,
+  "lockupDays": 365,
+  "rofrDays": 15,
+  "tradeFeeBps": 50,
+  "priceBandPct": 15,
+  "tdsBpsByFema": { "resident": 1000, "nri": 2000, "oci": 2000 },
+  "tdsNote": "Placeholder withholding rates on SPV distributions. Final rates depend on instrument (dividend vs interest), treaty claims (Form 10F/TRC) and thresholds."
+}

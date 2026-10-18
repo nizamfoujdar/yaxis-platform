@@ -4,9 +4,41 @@
     {
       "name": "frontend",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5180",
+        "--strictPort"
+      ],
       "cwd": "frontend",
-      "port": 5173
+      "port": 5180,
+      "autoPort": false,
+      "env": {
+        "VITE_API_TARGET": "http://localhost:4100"
+      }
+    },
+    {
+      "name": "api",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "cwd": "backend",
+      "port": 4100,
+      "autoPort": false
+    },
+    {
+      "name": "chain",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "hardhat",
+        "node"
+      ],
+      "cwd": "contracts",
+      "port": 8545
     }
   ]
 }

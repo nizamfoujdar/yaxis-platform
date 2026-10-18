@@ -6,7 +6,8 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api': 'http://localhost:4000',
+      // Override when the API runs elsewhere, e.g. a second checkout on another port.
+      '/api': process.env.VITE_API_TARGET || 'http://localhost:4000',
     },
   },
 })

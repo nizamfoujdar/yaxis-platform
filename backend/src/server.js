@@ -34,7 +34,14 @@ import landingPagesRouter from './routes/landingPages.js'
 import socialRouter from './routes/social.js'
 import reportsRouter from './routes/reports.js'
 import auditRouter from './routes/audit.js'
+import propstockRouter from './routes/propstock.js'
 import { auditLog } from './middleware/auditLog.js'
+
+if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
+  // Signing sessions with the dev fallback secret in production would let anyone mint tokens.
+  console.error('JWT_SECRET is required in production')
+  process.exit(1)
+}
 
 const app = express()
 const PORT = process.env.PORT || 4000
@@ -80,6 +87,7 @@ app.use('/api/landing-pages', landingPagesRouter)
 app.use('/api/social-posts', socialRouter)
 app.use('/api/reports', reportsRouter)
 app.use('/api/audit-log', auditRouter)
+app.use('/api/propstock', propstockRouter)
 
 // central error handler
 app.use((err, _req, res, _next) => {

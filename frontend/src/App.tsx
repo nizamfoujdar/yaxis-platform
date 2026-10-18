@@ -21,6 +21,11 @@ import TermsOfService from './pages/TermsOfService'
 import PrivacyPolicy from './pages/PrivacyPolicy'
 import FinancialToolsPage from './pages/FinancialToolsPage'
 import LandingPage from './pages/LandingPage'
+import InvestOfferings from './pages/invest/Offerings'
+import InvestOfferingDetail from './pages/invest/OfferingDetail'
+import InvestAccount from './pages/invest/Account'
+import InvestMarketplace from './pages/invest/Marketplace'
+import PropstockOps from './pages/PropstockOps'
 import Footer from './components/Footer'
 import CookieConsentBanner from './components/CookieConsentBanner'
 import ChatWidget from './components/ChatWidget'
@@ -66,6 +71,7 @@ const NAV = [
   { to: '/projects', label: 'Projects' },
   { to: '/services', label: 'Services' },
   { to: '/land', label: 'Land & JV' },
+  { to: '/invest', label: 'Invest' },
 ]
 
 function Shell() {
@@ -159,11 +165,16 @@ function Shell() {
         <Route path="/portal/units/:id" element={<PortalUnit />} />
         <Route path="/developer-portal" element={<DeveloperPortal />} />
         <Route path="/partner-portal" element={<PartnerPortal />} />
+        <Route path="/invest" element={<InvestOfferings />} />
+        <Route path="/invest/offerings/:id" element={<InvestOfferingDetail />} />
+        <Route path="/invest/account" element={<InvestAccount />} />
+        <Route path="/invest/marketplace" element={<InvestMarketplace />} />
+        <Route path="/propstock-ops" element={<PropstockOps />} />
         <Route path="/legal/terms" element={<TermsOfService />} />
         <Route path="/legal/privacy" element={<PrivacyPolicy />} />
       </Routes>
 
-      {pathname !== '/admin' && pathname !== '/developer-portal' && pathname !== '/partner-portal' && !pathname.startsWith('/portal') && <Footer />}
+      {pathname !== '/admin' && pathname !== '/propstock-ops' && pathname !== '/developer-portal' && pathname !== '/partner-portal' && !pathname.startsWith('/portal') && <Footer />}
       <CookieConsentBanner />
       <ChatWidget />
     </div>
