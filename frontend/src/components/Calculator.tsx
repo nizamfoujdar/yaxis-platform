@@ -139,7 +139,9 @@ export default function Calculator({ liveRates, theme = 'default' }: { liveRates
             <div className="font-display text-4xl md:text-5xl" style={{ color: accentOnDark }}>
               {r.symbol}{fmt(out.fvHome)}
             </div>
-            <div className="text-xs opacity-50 mt-1">₹ {fmt(out.fvInr / 10000000, 2)} crore</div>
+            <div className="text-xs mt-1" style={{ color: 'rgba(245,240,230,0.5)' }}>
+              ₹ {fmt(out.fvInr / 10000000, 2)} crore
+            </div>
           </div>
           <GrowthCurve curve={out.curve} years={years} accent={accentOnDark} mutedColor={ocean ? 'var(--hp-cream)' : 'var(--cream)'} />
           <div className="grid grid-cols-2 gap-6 pt-2">

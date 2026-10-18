@@ -139,7 +139,7 @@ function Shell() {
   )
 
   return (
-    <div className={`${isHome ? 'bg-white' : 'grain bg-[var(--cream)]'} min-h-screen text-[var(--ink)] overflow-x-hidden`}>
+    <div className={`${isHome ? 'bg-white' : 'grain bg-[var(--cream)]'} min-h-screen text-[var(--ink)] overflow-x-clip`}>
       {/* film grain suits the LV leather theme, not the homepage's crisp white research look */}
       {/* ticker — keyed on the theme boundary (not every route) so it fades in
           only when crossing between homepage and site-wide chrome */}

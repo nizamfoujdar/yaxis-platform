@@ -55,6 +55,7 @@ body {
   background: var(--cream);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 .font-display { font-family: 'Bodoni Moda', serif; }
@@ -332,6 +333,13 @@ body {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
+/* Light type on dark panels — avoid hollow hairline strokes */
+.bg-ink-surface,
+[style*='background: var(--ink)'],
+[style*='background: var(--ink-2)'] {
+  -webkit-font-smoothing: antialiased;
+}
+
 /* reveal animations */
 @keyframes riseIn {
   from { opacity: 0; transform: translateY(28px); }
@@ -369,6 +377,18 @@ body {
    so it read as lag rather than a reveal. Same easing, just half the travel time. */
 .sr { opacity: 0; transform: translateY(30px); transition: opacity 0.45s cubic-bezier(0.2,0.7,0.2,1), transform 0.45s cubic-bezier(0.2,0.7,0.2,1); }
 .sr.in { opacity: 1; transform: translateY(0); }
+
+/* SVG/HTML floor builds need explicit origin for scaleY */
+.hero-floor,
+.tracker-floor {
+  transform-origin: center bottom;
+}
+
+/* Flip cards — Safari-safe */
+.pillar-flip-face {
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
 
 /* number input cleanup */
 input[type=range] { accent-color: var(--gold); }
