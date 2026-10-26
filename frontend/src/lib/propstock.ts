@@ -82,11 +82,29 @@ export function inr(paise: string | number | bigint | null | undefined, exact = 
   return `${neg ? '−' : ''}₹${(exact ? inrFmt2 : inrFmt).format(rupees)}`
 }
 
+const usdFmt = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+/** Formats cents as dollars, e.g. "104000" → "$1,040.00". */
+export function usd(cents: string | number | bigint | null | undefined) {
+  if (cents === null || cents === undefined || cents === '') return '—'
+  const c = BigInt(cents as string)
+  const neg = c < 0n
+  const abs = neg ? -c : c
+  return `${neg ? '−' : ''}$${usdFmt.format(Number(abs / 100n) + Number(abs % 100n) / 100)}`
+}
+
+/** Formats minor units in the given currency (INR paise or USD cents). */
+export const money = (minor: string | number | bigint | null | undefined, ccy = 'INR', exact = false) =>
+  ccy === 'USD' ? usd(minor) : inr(minor, exact)
+
 export const toPaise = (rupees: string) => {
   const [w, f = ''] = rupees.replace(/[,\s₹]/g, '').split('.')
   if (!/^\d+$/.test(w || '') || !/^\d{0,2}$/.test(f)) return null
   return (BigInt(w) * 100n + BigInt((f + '00').slice(0, 2))).toString()
 }
+
+/** Parses a decimal amount (rupees or dollars) into minor units; null if malformed. */
+export const toMinor = (amount: string) => toPaise(amount.replace(/\$/g, ''))
 
 export const units = (n: string | number | null | undefined) => (n === null || n === undefined ? '—' : inrFmt.format(Number(n)))
 
@@ -113,6 +131,8 @@ export const DOC_LABELS: Record<string, string> = {
   visa_or_residence_permit: 'Visa or residence permit',
   nre_nro_bank_proof: 'NRE / NRO account proof',
   oci_card: 'OCI card',
+  tax_residency_certificate: 'Tax residency certificate',
+  accreditation_certificate: 'Accredited investor certificate',
 }
 
 // ---------------------------------------------------------------- types
@@ -123,6 +143,7 @@ export interface Offering {
   max_units_per_investor: string; allocation_rule: string; units_requested: string; subscribers: string
   lockup_days: number; token_address: string; document_hash: string; total_units: string
   expected_yield: string | null; hero_image: string | null; micro_market: string | null; closes_at: string | null
+  ccy: string; trading_mode: 'bulletin' | 'auction'
 }
 
 export interface Lot { id: string; qty: string; original_qty: string; cost_minor: string; funding_source: string; acquired_at: string; lockup_until: string | null; source_type: string }
@@ -130,13 +151,16 @@ export interface Lot { id: string; qty: string; original_qty: string; cost_minor
 export interface Holding {
   class_id: string; symbol: string; name: string; asset_name: string; city: string | null; token_address: string
   unit_price_minor: string; balance: string; unlocked: string; value_minor: string; trading_frozen: boolean; lots: Lot[]
+  ccy: string; trading_mode: 'bulletin' | 'auction'; nav_minor: string | null
 }
 
 export interface Me {
-  investor: { id: string; full_name: string; email: string; residency: string; fema_status: string; kyc_status: string; kyc_expires_at: string | null }
+  investor: { id: string; full_name: string; email: string; residency: string; fema_status: string; category: string; kyc_status: string; kyc_expires_at: string | null }
   wallet: { address: string; onchain_registered: boolean } | null
   cash: { available: string; held: string }
+  cashByCcy: Record<'INR' | 'USD', { available: string; held: string }>
   holdings: Holding[]
+  orders: AuctionOrder[]
   subscriptions: { id: string; symbol: string; asset_name: string; units_requested: string; units_allocated: string; amount_minor: string; status: string; offering_status: string; created_at: string }[]
   distributions: { id: string; symbol: string; period_label: string; units: string; gross_minor: string; tds_minor: string; tds_rate_bps: number; net_minor: string; paid_at: string }[]
   movements: { direction: string; amount: string; funding_source: string; bank_ref: string; created_at: string }[]
@@ -147,4 +171,34 @@ export interface Me {
 export interface Listing {
   id: string; class_id: string; symbol: string; class_name: string; asset_name: string; units: string; price_minor: string
   status: string; rofr_ends_at: string; is_mine: boolean; created_at: string; filled_at: string | null; buyer_investor_id: string | null
+}
+
+// ---------------------------------------------------------------- Rail B auctions
+
+export interface AuctionOrder {
+  id: string; side: 'buy' | 'sell'; qty: string; limit_price_minor: string; status: string; filled_qty: string; settled_qty: string
+  created_at: string; symbol?: string; ccy?: string; auction_no: number; clearing_price_minor: string | null
+}
+
+export interface Auction {
+  id: string; auction_no: number; status: string; reference_price_minor: string; band_pct: number; ccy: string
+  opened_at: string; closes_at: string | null; uncrossed_at: string | null; settled_at: string | null
+  clearing_price_minor: string | null; volume: string | null; imbalance: string | null
+}
+
+export interface AuctionClass {
+  id: string; symbol: string; name: string; ccy: string; nav_minor: string | null; trading_frozen: boolean; asset_name: string
+  city: string | null; auction_id: string | null; auction_status: string | null; auction_no: number | null
+  closes_at: string | null; last_price: string | null
+}
+
+export interface ClassMarket {
+  class: { id: string; symbol: string; name: string; ccy: string; nav_minor: string; nav_at: string; trading_frozen: boolean
+    freeze_reason: string | null; asset_name: string; city: string | null; total_units: string; token_address: string }
+  rules: { bandPct: number; tradeFeeBps: number; minOrderUnits: number }
+  current: (Auction & { indicative: { price: string | null; volume: string; imbalance: string; surplusSide: string | null
+    buyOrders: number; sellOrders: number } | null }) | null
+  last: Auction | null
+  history: Auction[]
+  myOrders: AuctionOrder[]
 }

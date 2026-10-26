@@ -16,6 +16,7 @@ export function InvestNav() {
   const links = [
     { to: '/invest', label: 'Offerings', end: true },
     { to: '/invest/marketplace', label: 'Marketplace' },
+    { to: '/invest/auctions', label: 'IFSC auctions' },
     { to: '/invest/account', label: 'My account' },
   ]
   return (
@@ -44,9 +45,13 @@ const PILL: Record<string, string> = {
   rejected: 'bg-[var(--terra)]/15 text-[var(--terra)]', frozen: 'bg-[var(--terra)]/15 text-[var(--terra)]',
   break: 'bg-[var(--terra)]/15 text-[var(--terra)]', deny: 'bg-[var(--terra)]/15 text-[var(--terra)]',
   allow: 'bg-[var(--sage)]/20 text-[var(--ink-3)]', ok: 'bg-[var(--sage)]/20 text-[var(--ink-3)]',
+  settled: 'bg-[var(--sage)]/20 text-[var(--ink-3)]', partially_filled: 'bg-[var(--sage)]/20 text-[var(--ink-3)]',
+  matched: 'bg-[var(--gold)]/20 text-[#6b5216]', uncrossed: 'bg-[var(--gold)]/20 text-[#6b5216]',
+  expired: 'bg-[var(--ink)]/10 text-[var(--ink)]/70', busted: 'bg-[var(--terra)]/15 text-[var(--terra)]',
 }
 
-const PILL_LABEL: Record<string, string> = { rofr: 'Holders first', settling: 'Settling', ok: 'Reconciled', break: 'Break' }
+const PILL_LABEL: Record<string, string> = { rofr: 'Holders first', settling: 'Settling', ok: 'Reconciled', break: 'Break',
+  uncrossed: 'Settling', matched: 'Matched', expired: 'Not filled' }
 
 export function Pill({ status, label }: { status: string; label?: string }) {
   return (

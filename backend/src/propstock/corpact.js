@@ -39,9 +39,9 @@ export async function createDistribution(classId, { periodLabel, grossMinor, ban
       `INSERT INTO ps_corpact.distributions (class_id, period_label, gross_minor) VALUES ($1,$2,$3) RETURNING *`,
       [classId, periodLabel.trim(), gross.toString()])
     await post(db, {
-      kind: 'rent_received', refType: 'distribution', refId: d.id, idempotencyKey: `dist:${d.id}:fund`,
+      kind: 'rent_received', refType: 'distribution', refId: d.id, idempotencyKey: `dist:${d.id}:fund`, ccy: cls.ccy,
       memo: `Rent from SPV for ${periodLabel} (${bankRef || 'sandbox'})`,
-      lines: [{ account: acct.escrow(), amount: gross }, { account: acct.distributionPool(classId), amount: -gross }],
+      lines: [{ account: acct.escrow(cls.ccy), amount: gross }, { account: acct.distributionPool(classId), amount: -gross }],
     })
     await append(db, { actor, action: 'distribution.created', subject: `class:${classId}`, payload: { distribution: d.id, periodLabel, gross } })
     return d
@@ -49,11 +49,11 @@ export async function createDistribution(classId, { periodLabel, grossMinor, ban
 }
 
 export async function payDistribution(distributionId, { actor }) {
-  const pack = loadPack()
   const draft = await one(pool, 'SELECT * FROM ps_corpact.distributions WHERE id = $1', [distributionId])
   if (!draft) throw new PropstockError('Distribution not found', 404, 'not_found')
   if (draft.status !== 'draft') throw new PropstockError(`Distribution is ${draft.status}`, 409, 'bad_state')
   const cls = await one(pool, 'SELECT * FROM ps_origination.security_classes WHERE id = $1', [draft.class_id])
+  const pack = loadPack(cls.pack_id)
 
   // Record date: refresh the projection to the chain head and prove it matches before paying.
   await withTx((db) => indexClass(db, cls))
@@ -80,11 +80,11 @@ export async function payDistribution(distributionId, { actor }) {
         `INSERT INTO ps_corpact.entitlements (distribution_id, investor_id, units, gross_minor, tds_rate_bps, tds_minor, net_minor, residency)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
         [d.id, r.investor_id, r.units, r.gross.toString(), r.tdsBps, r.tds.toString(), r.net.toString(), r.residency])
-      if (r.net > 0n) lines.push({ account: acct.available(r.investor_id), amount: -r.net })
+      if (r.net > 0n) lines.push({ account: acct.available(r.investor_id, cls.ccy), amount: -r.net })
       tdsTotal += r.tds
     }
-    if (tdsTotal > 0n) lines.push({ account: acct.tdsPayable(), amount: -tdsTotal })
-    await post(db, { kind: 'distribution', refType: 'distribution', refId: d.id, idempotencyKey: `dist:${d.id}:pay`,
+    if (tdsTotal > 0n) lines.push({ account: acct.tdsPayable(cls.ccy), amount: -tdsTotal })
+    await post(db, { kind: 'distribution', refType: 'distribution', refId: d.id, idempotencyKey: `dist:${d.id}:pay`, ccy: cls.ccy,
       memo: `Distribution ${d.period_label}`, lines })
     await append(db, { actor, action: 'distribution.paid', subject: `class:${cls.id}`,
       payload: { distribution: d.id, recordBlock: cursor.last_block, holders: rows.length, distributed, tds: tdsTotal, dust } })

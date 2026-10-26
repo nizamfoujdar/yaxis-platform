@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
-import { call, login, hasSession, signOut, inr, toPaise, units, shortAddr, dateTime, newKey, DOC_LABELS } from '../lib/propstock'
+import { call, login, hasSession, signOut, inr, usd, money, toPaise, units, shortAddr, dateTime, newKey, DOC_LABELS } from '../lib/propstock'
 import { btnGhost, btnPrimary, Eyebrow, inputCls, labelCls, Notice, Pill, Section, Stat, Table, Td } from '../components/propstock/ui'
 
 // Ops console for the Propstock pilot: KYC, deposits, asset gates, token deployment,
-// offerings, distributions, reconciliation and the evidence log.
+// offerings, distributions, Rail B auctions, reconciliation and the evidence log.
 
 type Msg = { tone: 'error' | 'success'; text: string } | null
 type Any = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 
-const TABS = ['Overview', 'KYC', 'Investors', 'Assets', 'Offerings', 'Distributions', 'Evidence'] as const
+const TABS = ['Overview', 'KYC', 'Investors', 'Assets', 'Offerings', 'Auctions', 'Distributions', 'Evidence'] as const
 type Tab = typeof TABS[number]
 
 function useAction(reload: () => void) {
@@ -53,9 +53,9 @@ function Overview({ data, reload }: { data: Any | null; reload: () => void }) {
   return (
     <div className="grid gap-6">
       <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-6 border border-[var(--ink)]/15 bg-[var(--cream)] p-6">
-        <Stat label="Escrow balance" value={inr(data.counts.escrow)} />
+        <Stat label="Escrow balance" value={inr(data.counts.escrow)} sub={`IFSC: ${usd(data.counts.escrow_usd)}`} />
         <Stat label="TDS payable" value={inr(data.counts.tds_payable)} />
-        <Stat label="Trading fees" value={inr(data.counts.fees)} />
+        <Stat label="Trading fees" value={inr(data.counts.fees)} sub={`IFSC: ${usd(data.counts.fees_usd)}`} />
         <Stat label="Investors" value={data.counts.investors} sub={`${data.counts.kyc_pending} KYC pending`} />
         <Stat label="Chain" value={data.chain ? 'Connected' : 'Not configured'} />
       </div>
@@ -125,17 +125,19 @@ function Kyc({ reload }: { reload: () => void }) {
 
 function Investors() {
   const [rows, setRows] = useState<Any[]>([])
-  const [form, setForm] = useState({ investor_id: '', amount: '', funding_source: 'resident', bank_ref: '' })
+  const [form, setForm] = useState({ investor_id: '', amount: '', ccy: 'INR', funding_source: 'resident', bank_ref: '' })
   const load = async () => { const r = await call<{ investors: Any[] }>('/ops/investors', { who: 'ops' }); if (r.ok) setRows(r.data!.investors) }
   const { msg, setMsg, busy, run } = useAction(load)
   useEffect(() => { load() }, [])
-  const pick = (inv: Any) => setForm({ investor_id: inv.id, amount: '', funding_source: inv.fema_status === 'resident' ? 'resident' : 'nre', bank_ref: `UTR${Date.now().toString().slice(-9)}` })
+  const pick = (inv: Any, ccy = 'INR') => setForm({ investor_id: inv.id, amount: '', ccy,
+    funding_source: ccy === 'USD' ? 'foreign_remit' : inv.fema_status === 'resident' ? 'resident' : 'nre',
+    bank_ref: `${ccy === 'USD' ? 'SWIFT' : 'UTR'}${Date.now().toString().slice(-9)}` })
   async function deposit(e: React.FormEvent) {
     e.preventDefault()
     const p = toPaise(form.amount)
     if (!form.investor_id || !p || p === '0') { setMsg({ tone: 'error', text: 'Choose an investor and enter an amount.' }); return }
-    if (await run('deposit', '/ops/deposits', { investor_id: form.investor_id, amount_minor: p, funding_source: form.funding_source, bank_ref: form.bank_ref }, `Deposit of ${inr(p)} recorded`)) {
-      setForm({ ...form, amount: '', bank_ref: `UTR${Date.now().toString().slice(-9)}` })
+    if (await run('deposit', '/ops/deposits', { investor_id: form.investor_id, amount_minor: p, ccy: form.ccy, funding_source: form.funding_source, bank_ref: form.bank_ref }, `Deposit of ${money(p, form.ccy)} recorded`)) {
+      setForm({ ...form, amount: '', bank_ref: `${form.ccy === 'USD' ? 'SWIFT' : 'UTR'}${Date.now().toString().slice(-9)}` })
     }
   }
   const selected = rows.find((r) => r.id === form.investor_id)
@@ -145,8 +147,9 @@ function Investors() {
         <Table head={['Investor', 'Status', 'KYC', 'Wallet', 'Cash', '']} empty="No investors yet.">
           {rows.map((r) => (
             <tr key={r.id}><Td><div>{r.full_name}</div><div className="text-xs text-[var(--ink)]/55">{r.email}</div></Td>
-              <Td>{r.residency} · {r.fema_status}</Td><Td><Pill status={r.kyc_status} /></Td><Td className="font-mono text-xs">{shortAddr(r.wallet)}</Td>
-              <Td>{inr(r.cash_available)}</Td><Td><button className={btnGhost} onClick={() => pick(r)}>Deposit</button></Td></tr>
+              <Td>{r.residency} · {r.fema_status} · {r.category}</Td><Td><Pill status={r.kyc_status} /></Td><Td className="font-mono text-xs">{shortAddr(r.wallet)}</Td>
+              <Td><div>{inr(r.cash_available)}</div>{r.cash_available_usd !== '0' && <div className="text-xs">{usd(r.cash_available_usd)}</div>}</Td>
+              <Td className="whitespace-nowrap"><button className={btnGhost} onClick={() => pick(r)}>₹</button> {r.fema_status !== 'resident' && <button className={btnGhost} onClick={() => pick(r, 'USD')}>$</button>}</Td></tr>
           ))}
         </Table>
       </Section>
@@ -154,10 +157,12 @@ function Investors() {
         <form onSubmit={deposit} className="grid gap-3">
           <Notice>Sandbox stand-in for the escrow bank's virtual-account notification.</Notice>
           <p className="text-sm">{selected ? <>For <strong>{selected.full_name}</strong></> : 'Choose an investor from the list.'}</p>
-          <div><label htmlFor="dep-amt" className={labelCls}>Amount (₹)</label><input id="dep-amt" inputMode="decimal" className={inputCls} value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></div>
+          <div><label htmlFor="dep-amt" className={labelCls}>Amount ({form.ccy === 'USD' ? 'US$, IFSC Banking Unit' : '₹'})</label><input id="dep-amt" inputMode="decimal" className={inputCls} value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></div>
           <div><label htmlFor="dep-src" className={labelCls}>Received from</label>
             <select id="dep-src" className={inputCls} value={form.funding_source} onChange={(e) => setForm({ ...form, funding_source: e.target.value })}>
-              <option value="resident">Resident savings account</option><option value="nre">NRE account</option><option value="nro">NRO account</option>
+              {form.ccy === 'USD'
+                ? <><option value="foreign_remit">Foreign inward remittance (SWIFT)</option><option value="nre">NRE account</option></>
+                : <><option value="resident">Resident savings account</option><option value="nre">NRE account</option><option value="nro">NRO account</option></>}
             </select></div>
           <div><label htmlFor="dep-ref" className={labelCls}>Bank reference (UTR)</label><input id="dep-ref" className={inputCls} value={form.bank_ref} onChange={(e) => setForm({ ...form, bank_ref: e.target.value })} /></div>
           {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
@@ -172,21 +177,22 @@ function AssetCard({ a, gates, reload }: { a: Any; gates: Any[]; reload: () => v
   const { msg, setMsg, busy, run } = useAction(reload)
   const cls = a.classes[0]
   const nextGate = a.gate_level + 1
-  const [cf, setCf] = useState({ symbol: '', name: `${a.name} Class A`, total_units: '1000', price: '25000', max_units_per_holder: '400', lockup_days: '365', offer_document: '' })
+  const railB = a.rail === 'B_IFSC'
+  const [cf, setCf] = useState({ symbol: '', name: `${a.name} Class A`, total_units: '1000', price: railB ? '1000' : '25000', max_units_per_holder: '400', lockup_days: railB ? '0' : '365', offer_document: '' })
   const [of, setOf] = useState({ units_offered: '', min_units: '4', max_units_per_investor: '400', allocation_rule: 'pro_rata' })
   const openDd = a.dd.filter((d: Any) => d.status === 'open')
 
   async function createClass(e: React.FormEvent) {
     e.preventDefault()
     const p = toPaise(cf.price)
-    if (!p) { setMsg({ tone: 'error', text: 'Enter a unit price in rupees.' }); return }
+    if (!p) { setMsg({ tone: 'error', text: `Enter a unit price in ${railB ? 'US dollars' : 'rupees'}.` }); return }
     await run('class', `/ops/assets/${a.id}/classes`, { ...cf, unit_price_minor: p }, 'Security class designed')
   }
 
   return (
     <div className="border border-[var(--ink)]/15 bg-[var(--cream)] p-5 grid gap-5">
       <div className="flex flex-wrap justify-between gap-3">
-        <div><div className="text-[10px] tracking-[0.2em] uppercase text-[var(--terra)]">Rail C · {a.asset_stage.replace(/_/g, ' ')}</div>
+        <div><div className="text-[10px] tracking-[0.2em] uppercase text-[var(--terra)]">{a.rail === 'B_IFSC' ? 'Rail B · GIFT IFSC' : 'Rail C'} · {a.asset_stage.replace(/_/g, ' ')}</div>
           <h3 className="font-display text-xl">{a.name}</h3><p className="text-xs text-[var(--ink)]/55">{a.spv_name}{a.dataroom_root ? ` · data room root ${a.dataroom_root.slice(0, 12)}…` : ''}</p></div>
         <div className="flex gap-1 items-start">
           {gates.slice(0, 6).map((g) => (
@@ -224,7 +230,7 @@ function AssetCard({ a, gates, reload }: { a: Any; gates: Any[]; reload: () => v
           <div><label className={labelCls} htmlFor={`sym-${a.id}`}>Symbol</label><input id={`sym-${a.id}`} className={inputCls} placeholder="YAX-WFD-A" value={cf.symbol} onChange={(e) => setCf({ ...cf, symbol: e.target.value.toUpperCase() })} /></div>
           <div className="sm:col-span-2"><label className={labelCls} htmlFor={`nm-${a.id}`}>Name</label><input id={`nm-${a.id}`} className={inputCls} value={cf.name} onChange={(e) => setCf({ ...cf, name: e.target.value })} /></div>
           <div><label className={labelCls} htmlFor={`tu-${a.id}`}>Total units</label><input id={`tu-${a.id}`} className={inputCls} value={cf.total_units} onChange={(e) => setCf({ ...cf, total_units: e.target.value })} /></div>
-          <div><label className={labelCls} htmlFor={`pr-${a.id}`}>Unit price (₹)</label><input id={`pr-${a.id}`} className={inputCls} value={cf.price} onChange={(e) => setCf({ ...cf, price: e.target.value })} /></div>
+          <div><label className={labelCls} htmlFor={`pr-${a.id}`}>Unit price ({railB ? 'US$' : '₹'})</label><input id={`pr-${a.id}`} className={inputCls} value={cf.price} onChange={(e) => setCf({ ...cf, price: e.target.value })} /></div>
           <div><label className={labelCls} htmlFor={`mx-${a.id}`}>Max units per holder</label><input id={`mx-${a.id}`} className={inputCls} value={cf.max_units_per_holder} onChange={(e) => setCf({ ...cf, max_units_per_holder: e.target.value })} /></div>
           <div><label className={labelCls} htmlFor={`lk-${a.id}`}>Lock-up (days)</label><input id={`lk-${a.id}`} className={inputCls} value={cf.lockup_days} onChange={(e) => setCf({ ...cf, lockup_days: e.target.value })} /></div>
           <div className="sm:col-span-2"><label className={labelCls} htmlFor={`doc-${a.id}`}>Offer document text (hashed on-chain)</label><textarea id={`doc-${a.id}`} rows={2} className={inputCls} value={cf.offer_document} onChange={(e) => setCf({ ...cf, offer_document: e.target.value })} /></div>
@@ -237,7 +243,8 @@ function AssetCard({ a, gates, reload }: { a: Any; gates: Any[]; reload: () => v
           <div className="flex flex-wrap items-center gap-3">
             <span className="font-mono text-[var(--gold)]">{cls.symbol}</span><Pill status={cls.status} />
             {cls.trading_frozen && <Pill status="frozen" label="Trading frozen" />}
-            <span className="tabular-nums">{units(cls.total_units)} units × {inr(cls.unit_price_minor)}</span>
+            <span className="tabular-nums">{units(cls.total_units)} units × {money(cls.unit_price_minor, cls.ccy)}</span>
+            {cls.trading_mode === 'auction' && <span className="text-xs">trades in the auction · NAV {money(cls.nav_minor, cls.ccy)}</span>}
             {cls.token_address && <span className="font-mono text-xs">token {shortAddr(cls.token_address)}</span>}
             {cls.status === 'draft' && a.gate_level >= 3 && (
               <button className={btnPrimary} disabled={busy === 'deploy'} onClick={() => run('deploy', `/ops/classes/${cls.id}/deploy`, {}, 'Token, compliance and modules deployed')}>{busy === 'deploy' ? 'Deploying…' : 'Deploy contracts'}</button>
@@ -262,14 +269,16 @@ function AssetCard({ a, gates, reload }: { a: Any; gates: Any[]; reload: () => v
 function Assets() {
   const [data, setData] = useState<{ assets: Any[]; gates: Any[] } | null>(null)
   const [projects, setProjects] = useState<Any[]>([])
-  const [f, setF] = useState({ project_id: '', name: '', city: 'Bengaluru', spv_name: '', asset_stage: 'completed_leased' })
+  const [f, setF] = useState({ project_id: '', name: '', city: 'Bengaluru', spv_name: '', asset_stage: 'completed_leased', rail: 'C_PRIVATE' })
   const load = async () => { const r = await call<{ assets: Any[]; gates: Any[] }>('/ops/assets', { who: 'ops' }); if (r.ok) setData(r.data!) }
   const { msg, busy, run } = useAction(load)
   useEffect(() => { load(); call<{ projects: Any[] }>('/ops/projects', { who: 'ops' }).then((r) => r.ok && setProjects(r.data!.projects)) }, [])
   return (
     <div className="grid gap-6">
       <Section title="New asset">
-        <form onSubmit={(e) => { e.preventDefault(); run('asset', '/ops/assets', f, 'Asset created with due-diligence checklist') }} className="grid sm:grid-cols-5 gap-3 items-end">
+        <form onSubmit={(e) => { e.preventDefault(); run('asset', '/ops/assets', f, 'Asset created with due-diligence checklist') }} className="grid sm:grid-cols-6 gap-3 items-end">
+          <div><label className={labelCls} htmlFor="na-r">Rail</label><select id="na-r" className={inputCls} value={f.rail} onChange={(e) => setF({ ...f, rail: e.target.value })}>
+            <option value="C_PRIVATE">C · Private SPV (INR)</option><option value="B_IFSC">B · GIFT IFSC (USD auctions)</option></select></div>
           <div><label className={labelCls} htmlFor="na-p">From project</label><select id="na-p" className={inputCls} value={f.project_id}
             onChange={(e) => { const p = projects.find((x) => x.id === e.target.value); setF({ ...f, project_id: e.target.value, name: p ? p.name : f.name, city: p?.city || f.city }) }}>
             <option value="">None</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
@@ -298,7 +307,7 @@ function Offerings() {
         {rows.map((o) => (
           <tr key={o.id}>
             <Td><div className="font-mono text-xs text-[var(--gold)]">{o.symbol}</div><div>{o.asset_name}</div></Td>
-            <Td>{units(o.units_offered)}</Td><Td>{units(o.units_requested)}</Td><Td>{o.subscribers}</Td><Td>{inr(o.unit_price_minor)}</Td>
+            <Td>{units(o.units_offered)}</Td><Td>{units(o.units_requested)}</Td><Td>{o.subscribers}</Td><Td>{money(o.unit_price_minor, o.ccy)}</Td>
             <Td>{o.allocation_rule === 'pro_rata' ? 'Pro-rata' : 'First come'}</Td><Td><Pill status={o.status} /></Td>
             <Td className="whitespace-nowrap">
               {o.status === 'draft' && <button className={btnPrimary} disabled={busy === o.id} onClick={() => run(o.id, `/ops/offerings/${o.id}/open`, {}, 'Offering opened')}>Open</button>}
@@ -355,6 +364,73 @@ function Distributions() {
   )
 }
 
+function AuctionClassCard({ c, auctions, reload }: { c: Any; auctions: Any[]; reload: () => void }) {
+  const { msg, setMsg, busy, run } = useAction(reload)
+  const [nav, setNav] = useState('')
+  const [replay, setReplay] = useState<Any | null>(null)
+  const mine = auctions.filter((a) => a.class_id === c.id)
+  const active = mine.find((a) => ['open', 'uncrossed'].includes(a.status))
+  async function check() {
+    const r = await call<Any>(`/ops/classes/${c.id}/replay`, { who: 'ops' })
+    if (r.ok) setReplay(r.data!); else setMsg({ tone: 'error', text: r.error! })
+  }
+  async function saveNav(e: React.FormEvent) {
+    e.preventDefault()
+    const p = toPaise(nav)
+    if (!p) { setMsg({ tone: 'error', text: 'Enter the NAV per unit in US dollars.' }); return }
+    if (await run('nav', `/ops/classes/${c.id}/nav`, { nav_minor: p, note: 'Valuation update' }, `NAV set to ${money(p, c.ccy)}`)) setNav('')
+  }
+  return (
+    <div className="border border-[var(--ink)]/15 bg-[var(--cream)] p-5 grid gap-4">
+      <div className="flex flex-wrap justify-between gap-3">
+        <div><div className="font-mono text-xs text-[var(--gold)]">{c.symbol}</div><h3 className="font-display text-xl">{c.asset_name}</h3>
+          <p className="text-xs text-[var(--ink)]/55">NAV {money(c.nav_minor, c.ccy)} · last clearing {c.last_price ? money(c.last_price, c.ccy) : '—'}</p></div>
+        <div className="flex flex-wrap gap-2 items-start">
+          {c.trading_frozen && <Pill status="frozen" label="Trading frozen" />}
+          {!active && <button className={btnPrimary} disabled={busy === 'open'} onClick={() => run('open', `/ops/classes/${c.id}/auctions`, {}, 'Auction opened for orders')}>Open auction</button>}
+          {active?.status === 'open' && <>
+            <button className={btnPrimary} disabled={busy === 'uncross'} onClick={() => run('uncross', `/ops/auctions/${active.id}/uncross`, {}, 'Uncrossed and settled')}>{busy === 'uncross' ? 'Uncrossing…' : 'Close call and uncross'}</button>
+            <button className={btnGhost} disabled={busy === 'cancel'} onClick={() => run('cancel', `/ops/auctions/${active.id}/cancel`, { reason: 'Cancelled by ops' }, 'Auction cancelled; holds and freezes returned')}>Cancel auction</button>
+          </>}
+          {active?.status === 'uncrossed' && <button className={btnPrimary} disabled={busy === 'settle'} onClick={() => run('settle', `/ops/auctions/${active.id}/settle`, {}, 'Settlement re-run')}>Resume settlement</button>}
+          <button className={btnGhost} onClick={check}>Replay event log</button>
+        </div>
+      </div>
+      <form onSubmit={saveNav} className="flex flex-wrap gap-3 items-end">
+        <div><label className={labelCls} htmlFor={`nav-${c.id}`}>New NAV per unit (US$)</label><input id={`nav-${c.id}`} inputMode="decimal" className={inputCls} value={nav} onChange={(e) => setNav(e.target.value)} /></div>
+        <button className={btnGhost} disabled={busy === 'nav'}>Record valuation</button>
+      </form>
+      {replay && <Notice tone={replay.ok ? 'success' : 'error'}>{replay.ok
+        ? `Replayed ${replay.events} events: ${replay.auctions} auctions, ${replay.orders} orders and ${replay.fills} fills match the tables, and every uncross re-derives.`
+        : `Replay found ${replay.mismatches.length} mismatch(es): ${replay.mismatches.slice(0, 3).map((x: Any) => `${x.where} ${x.msg}`).join('; ')}`}</Notice>}
+      {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+      <Table head={['Auction', 'Opened', 'Status', 'Reference', 'Clearing', 'Volume', 'Orders', 'Fills']} empty="No auctions yet.">
+        {mine.map((a) => (
+          <tr key={a.id}><Td>#{a.auction_no}</Td><Td>{dateTime(a.opened_at)}</Td><Td><Pill status={a.status} /></Td>
+            <Td>{money(a.reference_price_minor, a.ccy)} ±{a.band_pct}%</Td><Td>{a.clearing_price_minor ? money(a.clearing_price_minor, a.ccy) : '—'}</Td>
+            <Td>{a.volume != null ? units(a.volume) : '—'}</Td><Td>{a.orders}</Td>
+            <Td>{a.fills}{Number(a.busted) > 0 && <span className="ml-1"><Pill status="busted" label={`${a.busted} busted`} /></span>}</Td></tr>
+        ))}
+      </Table>
+    </div>
+  )
+}
+
+function Auctions() {
+  const [data, setData] = useState<{ auctions: Any[]; classes: Any[] } | null>(null)
+  const load = async () => { const r = await call<{ auctions: Any[]; classes: Any[] }>('/ops/auctions', { who: 'ops' }); if (r.ok) setData(r.data!) }
+  useEffect(() => { load() }, [])
+  if (!data) return <p className="text-sm text-[var(--ink)]/50">Loading…</p>
+  return (
+    <div className="grid gap-6">
+      <Notice>Rail B call auctions. Open a call at the latest NAV, let orders collect, then close it: the engine picks one uniform price,
+        settles each fill as DvP (units move on-chain, then cash moves in the ledger) and returns every unused hold and freeze.</Notice>
+      {data.classes.length === 0 && <p className="text-sm text-[var(--ink)]/60">No Rail B classes are deployed. Create an asset on the GIFT IFSC rail in the Assets tab.</p>}
+      {data.classes.map((c) => <AuctionClassCard key={c.id} c={c} auctions={data.auctions} reload={load} />)}
+    </div>
+  )
+}
+
 function Evidence() {
   const [rows, setRows] = useState<Any[]>([])
   useEffect(() => { call<{ evidence: Any[] }>('/ops/evidence', { who: 'ops' }).then((r) => r.ok && setRows(r.data!.evidence)) }, [])
@@ -402,6 +478,7 @@ export default function PropstockOps() {
       {tab === 'Investors' && <Investors />}
       {tab === 'Assets' && <Assets />}
       {tab === 'Offerings' && <Offerings />}
+      {tab === 'Auctions' && <Auctions />}
       {tab === 'Distributions' && <Distributions />}
       {tab === 'Evidence' && <Evidence />}
     </main>

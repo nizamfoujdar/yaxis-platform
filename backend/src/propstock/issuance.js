@@ -81,21 +81,28 @@ export async function subscribe({ investorId, offeringId, units, idempotencyKey 
         currentUnits: facts.currentUnits + toBig(pending.mine),
         isExistingHolder: facts.isExistingHolder || toBig(pending.mine) > 0n,
       }
-      await enforce(db, 'subscribe', `investor:${investorId}`, ctx)
+      await enforce(db, 'subscribe', `investor:${investorId}`, ctx, cls.pack_id)
       const amount = qty * toBig(offering.unit_price_minor)
       const sub = await one(db,
         `INSERT INTO ps_origination.subscriptions (offering_id, investor_id, units_requested, amount_minor, idempotency_key)
          VALUES ($1,$2,$3,$4,$5) RETURNING *`, [offeringId, investorId, qty.toString(), amount.toString(), idempotencyKey])
-      const holdId = await hold(db, { investorId, amount, refType: 'subscription', refId: sub.id, idempotencyKey: `sub:${sub.id}` })
+      const holdId = await hold(db, { investorId, amount, ccy: cls.ccy, refType: 'subscription', refId: sub.id, idempotencyKey: `sub:${sub.id}` })
       await db.query('UPDATE ps_origination.subscriptions SET hold_id = $1 WHERE id = $2', [holdId, sub.id])
       await append(db, { actor: `investor:${investorId}`, action: 'subscription.received', subject: `offering:${offeringId}`,
         payload: { subscription: sub.id, units: qty, amount } })
       return { subscription: { ...sub, hold_id: holdId }, duplicate: false }
     })
   } catch (e) {
-    await recordDenial(pool, 'subscribe', `investor:${investorId}`, e)
+    await recordDenial(pool, 'subscribe', `investor:${investorId}`, e, await packOfOffering(offeringId))
     throw e
   }
+}
+
+async function packOfOffering(offeringId) {
+  const r = await one(pool,
+    `SELECT sc.pack_id FROM ps_origination.offerings o JOIN ps_origination.security_classes sc ON sc.id = o.class_id WHERE o.id = $1`,
+    [offeringId]).catch(() => null)
+  return r?.pack_id || 'india-rail-c'
 }
 
 /** Splits units across subscriptions. Pro-rata rounds down, then hands leftovers out first-come. */
@@ -182,7 +189,7 @@ export async function closeOffering(offeringId, { actor }) {
         `INSERT INTO ps_registry.lots (investor_id, class_id, wallet, qty, original_qty, cost_minor, funding_source, lockup_until, source_type, source_ref)
          VALUES ($1,$2,$3,$4,$4,$5,$6, now() + make_interval(days => $7), 'allocation', $8)`,
         [s.investor_id, cls.id, wallet.address.toLowerCase(), s.units_allocated, toBig(s.units_allocated) * toBig(o.unit_price_minor),
-          await fundingSourceOf(db, s.investor_id), Number(cls.lockup_days), s.id])
+          await fundingSourceOf(db, s.investor_id, cls.ccy), Number(cls.lockup_days), s.id])
     }
     await indexClass(db, cls)
     await append(db, { actor, action: 'offering.minted', subject: `offering:${offeringId}`, payload: { subscriptions: subs.length } })
@@ -199,9 +206,11 @@ export async function releaseToSpv(classId, { amountMinor, actor, bankRef }) {
   const amount = toBig(amountMinor)
   if (amount <= 0n) throw new PropstockError('Amount must be positive')
   return withTx(async (db) => {
+    const cls = await one(db, 'SELECT ccy FROM ps_origination.security_classes WHERE id = $1', [classId])
+    if (!cls) throw new PropstockError('Class not found', 404, 'not_found')
     await post(db, {
-      kind: 'spv_release', refType: 'class', refId: classId, idempotencyKey: `spv-release:${bankRef}`,
-      lines: [{ account: acct.spvPayable(classId), amount }, { account: acct.escrow(), amount: -amount }],
+      kind: 'spv_release', refType: 'class', refId: classId, idempotencyKey: `spv-release:${bankRef}`, ccy: cls.ccy,
+      lines: [{ account: acct.spvPayable(classId), amount }, { account: acct.escrow(cls.ccy), amount: -amount }],
     })
     await append(db, { actor, action: 'treasury.spv_release', subject: `class:${classId}`, payload: { amount, bankRef } })
     return { ok: true }
@@ -210,7 +219,7 @@ export async function releaseToSpv(classId, { amountMinor, actor, bankRef }) {
 
 export async function listOfferings(db, { status } = {}) {
   return many(db,
-    `SELECT o.*, sc.symbol, sc.name AS class_name, sc.token_address, sc.lockup_days, sc.document_hash, sc.total_units,
+    `SELECT o.*, sc.symbol, sc.name AS class_name, sc.ccy, sc.trading_mode, sc.token_address, sc.lockup_days, sc.document_hash, sc.total_units,
             a.name AS asset_name, a.city, a.asset_stage, a.spv_name, p.expected_yield, p.hero_image, p.micro_market,
             (SELECT COALESCE(SUM(units_requested),0) FROM ps_origination.subscriptions s WHERE s.offering_id = o.id AND s.status <> 'cancelled') AS units_requested,
             (SELECT COUNT(DISTINCT investor_id) FROM ps_origination.subscriptions s WHERE s.offering_id = o.id AND s.status <> 'cancelled') AS subscribers

@@ -8,13 +8,14 @@ import * as origination from '../propstock/origination.js'
 import * as issuance from '../propstock/issuance.js'
 import * as corpact from '../propstock/corpact.js'
 import * as bulletin from '../propstock/bulletin.js'
+import * as auction from '../propstock/auction.js'
 import * as views from '../propstock/portfolio.js'
 import { recent } from '../propstock/evidence.js'
 import { loadPack } from '../propstock/compliance.js'
 import { sandboxEnabled } from '../propstock/sandbox.js'
 import { chainConfigured } from '../propstock/chain.js'
 
-// Propstock API (Rail C pilot). Investor routes need an investor session; ops routes need
+// Propstock API (Rail C pilot, Rail B auctions). Investor routes need an investor session; ops routes need
 // admin or staff. Amounts travel as strings of paise so no precision is lost in JSON.
 
 const router = Router()
@@ -37,9 +38,12 @@ async function currentInvestor(req) {
 
 router.get('/status', wrap(async (_req, res) => {
   const pack = loadPack()
+  const b = loadPack('ifsc-rail-b')
   ok(res, { sandbox: sandboxEnabled(), chain: chainConfigured(), pack: { id: pack.id, version: pack.version,
     allowedResidency: pack.allowedResidency, lockupDays: pack.lockupDays, rofrSeconds: bulletin.rofrSeconds(),
-    tradeFeeBps: pack.tradeFeeBps, requiredKycDocuments: pack.requiredKycDocuments } })
+    tradeFeeBps: pack.tradeFeeBps, requiredKycDocuments: pack.requiredKycDocuments },
+  railB: { id: b.id, version: b.version, ccy: b.ccy, allowedResidency: b.allowedResidency, allowedCategories: b.allowedCategories,
+    allowedFemaStatus: b.allowedFemaStatus, tradeFeeBps: b.tradeFeeBps, priceBandPct: b.priceBandPct } })
 }))
 
 router.get('/offerings', wrap(async (_req, res) => {
@@ -59,14 +63,14 @@ router.post('/register', wrap(async (req, res) => {
   const b = req.body || {}
   const { user, investor } = await identity.register({
     email: b.email, password: b.password, fullName: b.full_name, phone: b.phone,
-    residency: (b.residency || '').toUpperCase(), femaStatus: b.fema_status,
+    residency: (b.residency || '').toUpperCase(), femaStatus: b.fema_status, category: b.category || 'retail',
   })
   ok(res, { token: signToken(user), user: { email: user.email, name: user.full_name, role: user.role }, investor }, 201)
 }))
 
 router.get('/me', investorOnly, wrap(async (req, res) => {
   const inv = await currentInvestor(req)
-  ok(res, { ...(await views.portfolio(pool, inv.id)), requiredDocuments: identity.requiredDocuments(inv.fema_status) })
+  ok(res, { ...(await views.portfolio(pool, inv.id)), requiredDocuments: identity.requiredDocuments(inv.fema_status, inv.category) })
 }))
 
 router.post('/kyc', investorOnly, wrap(async (req, res) => {
@@ -91,7 +95,8 @@ router.get('/holdings/:classId/proof', investorOnly, wrap(async (req, res) => {
 
 router.post('/withdrawals', investorOnly, wrap(async (req, res) => {
   const inv = await currentInvestor(req)
-  ok(res, { movement: await treasury.withdraw({ investorId: inv.id, amountMinor: req.body?.amount_minor, actor: req.user.email }) }, 201)
+  ok(res, { movement: await treasury.withdraw({ investorId: inv.id, amountMinor: req.body?.amount_minor, ccy: req.body?.ccy || 'INR',
+    actor: req.user.email }) }, 201)
 }))
 
 router.get('/listings', requireAuth(), wrap(async (req, res) => {
@@ -115,6 +120,33 @@ router.post('/listings/:id/buy', investorOnly, wrap(async (req, res) => {
   ok(res, { listing: await bulletin.buyListing({ buyerId: inv.id, listingId: req.params.id, idempotencyKey: req.get('Idempotency-Key') }) })
 }))
 
+// Rail B auctions. Market data (indicative price, imbalance, results) is visible to any signed-in
+// user; the book itself is not published, as in a call auction.
+router.get('/auctions', requireAuth(), wrap(async (_req, res) => ok(res, { classes: await auction.listAuctionClasses(pool) })))
+
+router.get('/auctions/:classId', requireAuth(), wrap(async (req, res) => {
+  const inv = req.user.role === 'investor' ? await identity.investorForUser(pool, req.user.sub) : null
+  ok(res, await auction.classMarket(pool, req.params.classId, { viewerId: inv?.id }))
+}))
+
+router.get('/orders', investorOnly, wrap(async (req, res) => {
+  const inv = await currentInvestor(req)
+  ok(res, { orders: await auction.ordersOf(pool, inv.id) })
+}))
+
+router.post('/orders', investorOnly, wrap(async (req, res) => {
+  const inv = await currentInvestor(req)
+  const b = req.body || {}
+  const r = await auction.placeOrder({ investorId: inv.id, classId: b.class_id, side: b.side, qty: b.qty,
+    limitPriceMinor: b.limit_price_minor, idempotencyKey: req.get('Idempotency-Key') })
+  ok(res, r, r.duplicate ? 200 : 201)
+}))
+
+router.post('/orders/:id/cancel', investorOnly, wrap(async (req, res) => {
+  const inv = await currentInvestor(req)
+  ok(res, { order: await auction.cancelOrder({ investorId: inv.id, orderId: req.params.id }) })
+}))
+
 // ---------------------------------------------------------------- ops
 
 router.get('/ops/overview', opsOnly, wrap(async (_req, res) => ok(res, await views.opsOverview(pool))))
@@ -128,10 +160,11 @@ router.post('/ops/kyc/:id/decision', opsOnly, wrap(async (req, res) => {
 router.get('/ops/investors', opsOnly, wrap(async (_req, res) => {
   const investors = await many(pool,
     `SELECT i.id, i.residency, i.fema_status, i.kyc_status, u.full_name, u.email, w.address AS wallet,
-            COALESCE(a.balance, 0) AS cash_available
+            i.category, COALESCE(a.balance, 0) AS cash_available, COALESCE(au.balance, 0) AS cash_available_usd
        FROM ps_identity.investors i JOIN users u ON u.id = i.user_id
        LEFT JOIN ps_identity.wallets w ON w.investor_id = i.id
        LEFT JOIN ps_ledger.accounts a ON a.id = 'investor:' || i.id || ':cash:available'
+       LEFT JOIN ps_ledger.accounts au ON au.id = 'investor:' || i.id || ':cash:available:USD'
       ORDER BY i.created_at DESC`)
   ok(res, { investors })
 }))
@@ -139,7 +172,7 @@ router.get('/ops/investors', opsOnly, wrap(async (_req, res) => {
 router.post('/ops/deposits', opsOnly, wrap(async (req, res) => {
   const b = req.body || {}
   ok(res, await treasury.recordDeposit({ investorId: b.investor_id, amountMinor: b.amount_minor, fundingSource: b.funding_source,
-    bankRef: b.bank_ref, actor: actorOf(req) }), 201)
+    bankRef: b.bank_ref, ccy: b.ccy || 'INR', actor: actorOf(req) }), 201)
 }))
 
 router.get('/ops/projects', opsOnly, wrap(async (_req, res) => {
@@ -151,7 +184,7 @@ router.get('/ops/assets', opsOnly, wrap(async (_req, res) => ok(res, { assets: a
 router.post('/ops/assets', opsOnly, wrap(async (req, res) => {
   const b = req.body || {}
   ok(res, { asset: await origination.createAsset({ projectId: b.project_id, name: b.name, city: b.city, spvName: b.spv_name,
-    spvCin: b.spv_cin, assetStage: b.asset_stage, actor: actorOf(req) }) }, 201)
+    spvCin: b.spv_cin, assetStage: b.asset_stage, rail: b.rail || 'C_PRIVATE', actor: actorOf(req) }) }, 201)
 }))
 
 router.patch('/ops/dd/:id', opsOnly, wrap(async (req, res) => {
@@ -176,6 +209,34 @@ router.post('/ops/classes/:id/deploy', opsOnly, wrap(async (req, res) => {
 router.post('/ops/classes/:id/unfreeze', opsOnly, wrap(async (req, res) => {
   ok(res, { class: await views.unfreezeClass(req.params.id, { actor: actorOf(req), note: req.body?.note }) })
 }))
+
+router.post('/ops/classes/:id/nav', opsOnly, wrap(async (req, res) => {
+  ok(res, { class: await origination.setNav(req.params.id, { navMinor: req.body?.nav_minor, note: req.body?.note, actor: actorOf(req) }) })
+}))
+
+router.get('/ops/auctions', opsOnly, wrap(async (req, res) => {
+  ok(res, { auctions: await auction.listAuctions(pool, { classId: req.query.class_id }), classes: await auction.listAuctionClasses(pool) })
+}))
+
+router.get('/ops/auctions/:id', opsOnly, wrap(async (req, res) => ok(res, await auction.auctionStatus(pool, req.params.id))))
+
+router.post('/ops/classes/:id/auctions', opsOnly, wrap(async (req, res) => {
+  ok(res, { auction: await auction.openAuction(req.params.id, { actor: actorOf(req), closesAt: req.body?.closes_at }) }, 201)
+}))
+
+router.post('/ops/auctions/:id/uncross', opsOnly, wrap(async (req, res) => {
+  ok(res, await auction.uncrossAuction(req.params.id, { actor: actorOf(req) }))
+}))
+
+router.post('/ops/auctions/:id/settle', opsOnly, wrap(async (req, res) => {
+  ok(res, await auction.settleAuction(req.params.id, { actor: actorOf(req) }))
+}))
+
+router.post('/ops/auctions/:id/cancel', opsOnly, wrap(async (req, res) => {
+  ok(res, await auction.cancelAuction(req.params.id, { actor: actorOf(req), reason: req.body?.reason }))
+}))
+
+router.get('/ops/classes/:id/replay', opsOnly, wrap(async (req, res) => ok(res, await auction.replayClass(pool, req.params.id))))
 
 router.post('/ops/classes/:id/release-to-spv', opsOnly, wrap(async (req, res) => {
   ok(res, await issuance.releaseToSpv(req.params.id, { amountMinor: req.body?.amount_minor, bankRef: req.body?.bank_ref, actor: actorOf(req) }))

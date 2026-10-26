@@ -1,0 +1,30 @@
+{
+  "id": "ifsc-rail-b",
+  "version": "2026.10.1",
+  "description": "Rail B, GIFT IFSC. Units of completed income assets trade in periodic call auctions run by the platform and settle T+0 in USD through an IFSC Banking Unit. Open to accredited and institutional non-resident investors (NRI, OCI, foreign). Fee and withholding rates are placeholders until the IFSCA sandbox authorisation and tax opinion are in (open decisions D2, D5).",
+  "rail": "B_IFSC",
+  "ccy": "USD",
+  "kycValidityDays": 365,
+  "allowedResidency": ["AE", "SG", "GB", "US", "SA", "QA", "OM", "KW", "BH", "HK", "CA", "AU"],
+  "countryNumeric": { "IN": 356, "AE": 784, "SG": 702, "GB": 826, "SA": 682, "QA": 634, "OM": 512, "KW": 414, "BH": 48, "US": 840, "HK": 344, "CA": 124, "AU": 36 },
+  "allowedCategories": ["accredited", "institutional"],
+  "allowedFemaStatus": ["nri", "oci", "foreign"],
+  "fundingSourceByFema": { "nri": ["foreign_remit", "nre"], "oci": ["foreign_remit", "nre"], "foreign": ["foreign_remit"] },
+  "requiredKycDocuments": {
+    "foreign": ["passport", "overseas_address_proof", "tax_residency_certificate", "bank_proof"]
+  },
+  "accreditationDocument": "accreditation_certificate",
+  "maxHolders": 1000,
+  "minTicketUnits": 1,
+  "lockupDays": 0,
+  "rofrDays": 0,
+  "tradeFeeBps": 25,
+  "priceBandPct": 15,
+  "auction": {
+    "minOrderUnits": 1,
+    "navMaxAgeDays": 120,
+    "settlementMaxAttempts": 3
+  },
+  "tdsBpsByFema": { "nri": 1000, "oci": 1000, "foreign": 1000 },
+  "tdsNote": "Placeholder withholding on IFSC distributions. Final rates depend on the fund structure and treaty claims (Form 10F/TRC)."
+}

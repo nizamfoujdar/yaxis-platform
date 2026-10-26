@@ -48,6 +48,46 @@ test('only existing holders can buy during the ROFR window', () => {
   assert.ok(evaluate(pack, 'buy', { ...base, isSeller: true, isExistingHolder: true }).reasons.some((r) => r.code === 'self_trade'))
 })
 
+test('the Rail B pre-trade gate admits accredited non-residents only', () => {
+  const ifsc = loadPack('ifsc-rail-b')
+  const auctionCls = cls({ trading_mode: 'auction', max_holders: 1000 })
+  const nri = investor({ residency: 'AE', fema_status: 'nri', category: 'accredited' })
+  const base = { investor: nri, cls: auctionCls, auction: { id: 'a1', status: 'open', band_pct: 15 }, side: 'buy', units: 10,
+    price: 10000, referencePrice: 10000, holderCount: 3, currentUnits: 0, isExistingHolder: false, hasOppositeOrder: false }
+  const codes = (ctx) => evaluate(ifsc, 'order', ctx).reasons.map((r) => r.code)
+  assert.deepEqual(codes(base), [])
+  assert.deepEqual(codes({ ...base, investor: investor({ residency: 'US', fema_status: 'foreign', category: 'accredited' }) }), [])
+  assert.deepEqual(codes({ ...base, investor: { ...nri, category: 'retail' } }), ['category_blocked'])
+  assert.deepEqual(codes({ ...base, investor: investor({ category: 'accredited' }) }), ['residency_blocked', 'fema_blocked'])
+  assert.deepEqual(codes({ ...base, auction: null }), ['auction_closed'])
+  assert.deepEqual(codes({ ...base, auction: { ...base.auction, status: 'uncrossed' } }), ['auction_closed'])
+  assert.deepEqual(codes({ ...base, cls: cls() }), ['wrong_venue'])
+  assert.deepEqual(codes({ ...base, cls: { ...auctionCls, trading_frozen: true } }), ['class_frozen'])
+})
+
+test('the Rail B pre-trade gate checks band, self-trade, free units and caps', () => {
+  const ifsc = loadPack('ifsc-rail-b')
+  const nri = investor({ residency: 'AE', fema_status: 'nri', category: 'accredited' })
+  const base = { investor: nri, cls: cls({ trading_mode: 'auction', max_holders: 1000 }), auction: { id: 'a1', status: 'open', band_pct: 15 },
+    side: 'buy', units: 10, price: 10000, referencePrice: 10000, holderCount: 3, currentUnits: 0, isExistingHolder: false, hasOppositeOrder: false }
+  const codes = (ctx) => evaluate(ifsc, 'order', ctx).reasons.map((r) => r.code)
+  assert.deepEqual(codes({ ...base, price: 11500 }), [])
+  assert.deepEqual(codes({ ...base, price: 11501 }), ['price_band'])
+  assert.deepEqual(codes({ ...base, price: 8499 }), ['price_band'])
+  assert.deepEqual(codes({ ...base, auction: { ...base.auction, band_pct: 5 }, price: 10600 }), ['price_band'])
+  assert.deepEqual(codes({ ...base, units: 0 }), ['below_min_qty'])
+  assert.deepEqual(codes({ ...base, hasOppositeOrder: true }), ['self_trade'])
+  assert.deepEqual(codes({ ...base, currentUnits: 995 }), ['max_balance'])
+  assert.deepEqual(codes({ ...base, side: 'sell', unlockedUnits: 4 }), ['locked'])
+  assert.deepEqual(codes({ ...base, side: 'sell', unlockedUnits: 10 }), [])
+})
+
+test('auction classes cannot be listed or bought on the resale board', () => {
+  const auctionCls = cls({ trading_mode: 'auction' })
+  const list = { investor: investor(), cls: auctionCls, units: 10, unlockedUnits: 20, referencePrice: 10000, price: 10000 }
+  assert.deepEqual(evaluate(pack, 'list', list).reasons.map((r) => r.code), ['wrong_venue'])
+})
+
 test('evidence chain verifies and detects tampering', async () => {
   for (let i = 0; i < 5; i++) {
     await withTx((db) => append(db, { actor: 'ops@test', action: 'gate.approved', subject: `asset:${i}`, payload: { gate: i, amount: 10n ** 20n } }))

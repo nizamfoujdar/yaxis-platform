@@ -57,7 +57,7 @@ npm run dev                 # → http://localhost:5173  (proxies /api → :4000
 | GET    | /api/jv/deals               | JD/JV pipeline (admin/staff JWT)          |
 | POST   | /api/jv/deals/:id/stage     | Move deal stage (admin/staff JWT)         |
 
-## Propstock (tokenisation pilot, Rail C)
+## Propstock (tokenisation pilot: Rail C private SPVs, Rail B IFSC auctions)
 
 Fractional ownership of income property through private SPV placements, with units recorded as
 permissioned security tokens. Design: [architecture](docs/architecture/PROPSTOCK_ARCHITECTURE.md)
@@ -66,27 +66,42 @@ and [tokenisation methodology](docs/architecture/TOKENISATION_METHODOLOGY.md).
 ```
 contracts/                 Solidity (Hardhat): identity registry, modular compliance, token, evidence anchor
 backend/src/propstock/     ledger, compliance packs, evidence, chain gateway/indexer, identity,
-                           treasury, origination, issuance, distributions, bulletin board
+                           treasury, origination, issuance, distributions, bulletin board,
+                           auction.js + uncross.js (Rail B call auctions and DvP settlement)
 backend/src/routes/propstock.js   /api/propstock (investor + ops)
-frontend/src/pages/invest/ /invest, /invest/offerings/:id, /invest/account, /invest/marketplace
-frontend/src/pages/PropstockOps.tsx   /propstock-ops
-database/migrations/019_propstock.sql
+frontend/src/pages/invest/ /invest, /invest/offerings/:id, /invest/account, /invest/marketplace, /invest/auctions
+frontend/src/pages/PropstockOps.tsx   /propstock-ops (Auctions tab for Rail B)
+database/migrations/019_propstock.sql, 020_propstock_venue.sql
 ```
 
 Run it locally:
 
 1. Start the chain: `cd contracts && npm install && npx hardhat node`
 2. In another terminal: `./scripts/propstock-dev-setup.sh`. It creates `backend/.env` if it is
-   missing (with a generated dev ops login), applies migration 019, deploys the contracts,
-   and seeds one open demo offering.
+   missing (with a generated dev ops login), applies migrations 019 and 020, deploys the contracts,
+   seeds one open Rail C offering, and seeds one open Rail B auction with three accredited demo
+   investors (their logins and a generated password are printed once).
 3. Start the API (`cd backend && npm run dev`) and the site (`cd frontend && npm run dev`).
    If another checkout already uses port 4000, run the API with `PORT=4100` and the site with
    `VITE_API_TARGET=http://localhost:4100`.
 4. Open `/invest` to register as an investor, and `/propstock-ops` to sign in as ops with
    `PROPSTOCK_DEV_OPS_EMAIL` / `PROPSTOCK_DEV_OPS_PASSWORD` from `backend/.env`.
+5. Run a Rail B auction: sign in as a demo investor, open `/invest/auctions` and place orders,
+   then close the call from the ops console (Auctions tab → "Close call and uncross"), or run
+   `cd backend && node scripts/propstock-seed-auction.js --run` to uncross, settle and print the
+   result. Open the next call from the same tab.
 
-Tests: `cd contracts && npx hardhat test` (17) and `cd backend && npm test` (22, including an
-end-to-end flow against its own Hardhat node on port 8546). Backend tests need a disposable
+Rail B (GIFT IFSC) runs a periodic call auction per class: orders collect at a NAV-centred price
+band (±15%), buy orders hold USD in the ledger and sell orders freeze units on-chain, and one
+uniform price is chosen to maximise volume (then minimum imbalance, then nearest NAV;
+allocation by price-time). Each fill settles as DvP (`transferFrozen`, then a partial settlement
+of the buyer's hold), idempotently per fill; a fill whose chain leg keeps failing is busted and
+both sides are made whole. Every command goes into a per-class hash-chained event log that ops
+can replay to re-derive every uncross (Auctions tab → "Replay event log").
+
+Tests: `cd contracts && npx hardhat test` (17) and `cd backend && npm test` (49, including an
+end-to-end Rail C + Rail B flow against its own Hardhat node on port 8546, or
+`PROPSTOCK_TEST_RPC_PORT`). Backend tests need a disposable
 database with all migrations applied, named `yaxis_propstock_test` by default:
 
 ```bash

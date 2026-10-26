@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs'
 import { ethers } from 'ethers'
 import { pool } from '../db/pool.js'
 import { withTx, one, many, PropstockError } from './db.js'
-import { loadPack } from './compliance.js'
+import { loadPack, PACK_IDS } from './compliance.js'
 import { append } from './evidence.js'
 import { requireSandbox } from './sandbox.js'
 import { chain, sendOnce, investorRef } from './chain.js'
@@ -19,6 +19,7 @@ export async function register({ email, password, fullName, phone, residency, fe
   if (!residency || !/^[A-Z]{2}$/.test(residency)) throw new PropstockError('Residency must be a 2-letter country code')
   if (!['resident', 'nri', 'oci', 'foreign'].includes(femaStatus)) throw new PropstockError('Choose resident, NRI, OCI or foreign')
   if (femaStatus === 'resident' && residency !== 'IN') throw new PropstockError('Resident Indians must have residency IN')
+  if (!['retail', 'accredited'].includes(category)) throw new PropstockError('Category must be retail or accredited')
 
   return withTx(async (db) => {
     const exists = await one(db, 'SELECT 1 FROM users WHERE email = $1', [email.toLowerCase()])
@@ -45,8 +46,25 @@ export async function walletOf(db, investorId) {
   return one(db, 'SELECT * FROM ps_identity.wallets WHERE investor_id = $1 ORDER BY created_at LIMIT 1', [investorId])
 }
 
-export function requiredDocuments(femaStatus) {
-  return loadPack().requiredKycDocuments[femaStatus] || []
+/**
+ * KYC documents for an investor: the base set from the first pack that onboards this FEMA
+ * status (Rail C for residents, NRIs and OCIs; Rail B for foreign investors), plus proof of
+ * accreditation for investors who declare it (Rail B is accredited-only).
+ */
+export function requiredDocuments(femaStatus, category = 'retail') {
+  const packs = PACK_IDS.map((id) => loadPack(id))
+  const base = packs.find((p) => p.requiredKycDocuments[femaStatus])?.requiredKycDocuments[femaStatus] || []
+  const accreditation = packs.find((p) => p.accreditationDocument)?.accreditationDocument
+  return category === 'retail' || !accreditation ? base : [...base, accreditation]
+}
+
+/** ISO-3166 numeric code for the on-chain identity, from any pack that knows the country. */
+function countryCode(residency) {
+  for (const id of PACK_IDS) {
+    const code = loadPack(id).countryNumeric[residency]
+    if (code) return code
+  }
+  return null
 }
 
 /** Investor submits KYC: document types plus sha256 of each file (files stay off-ledger). */
@@ -56,7 +74,7 @@ export async function submitKyc(investorId, documents) {
     const inv = await one(db, 'SELECT * FROM ps_identity.investors WHERE id = $1 FOR UPDATE', [investorId])
     if (!inv) throw new PropstockError('Investor not found', 404, 'not_found')
     if (inv.kyc_status === 'approved') throw new PropstockError('KYC is already approved', 409, 'kyc_done')
-    const required = requiredDocuments(inv.fema_status)
+    const required = requiredDocuments(inv.fema_status, inv.category)
     const provided = new Set((documents || []).map((d) => d.type))
     const missing = required.filter((t) => !provided.has(t))
     if (missing.length) throw new PropstockError(`Missing documents: ${missing.join(', ')}`, 400, 'kyc_incomplete', missing)
@@ -117,9 +135,8 @@ export async function decideKyc(caseId, { approve, reviewer, note }) {
 
 /** Registers or refreshes the investor's on-chain identity (country + KYC expiry). */
 export async function syncOnchainIdentity(inv, wallet) {
-  const pack = loadPack()
   const c = chain()
-  const country = pack.countryNumeric[inv.residency]
+  const country = countryCode(inv.residency)
   if (!country) throw new PropstockError(`No ISO numeric code configured for ${inv.residency}`, 500, 'pack_incomplete')
   const expiry = Math.floor(new Date(inv.kyc_expires_at).getTime() / 1000)
   const id = await c.registry.identityOf(wallet.address)

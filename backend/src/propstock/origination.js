@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { withTx, one, many, PropstockError, toBig } from './db.js'
-import { loadPack } from './compliance.js'
+import { loadPack, packForRail } from './compliance.js'
 import { append, merkleRoot } from './evidence.js'
 import { deployClassSuite } from './chain.js'
 
@@ -32,25 +32,30 @@ const DD_TEMPLATE = [
 
 const STATUS_BY_GATE = ['dd', 'structuring', 'design', 'build', 'live', 'live']
 
-export async function createAsset({ projectId, name, city, spvName, spvCin, assetStage, actor }) {
+export async function createAsset({ projectId, name, city, spvName, spvCin, assetStage, rail = 'C_PRIVATE', actor }) {
   if (!name?.trim() || !spvName?.trim()) throw new PropstockError('Asset name and SPV name are required')
   if (!['completed_leased', 'completed_vacant', 'under_construction'].includes(assetStage)) {
     throw new PropstockError('Choose the asset stage')
+  }
+  // Rail A (SM REIT units) routes to an exchange and is not originated here.
+  if (!['C_PRIVATE', 'B_IFSC'].includes(rail)) throw new PropstockError('Rail must be C_PRIVATE or B_IFSC')
+  // Rule R7: under-construction assets go to Rail C only.
+  if (rail === 'B_IFSC' && assetStage === 'under_construction') {
+    throw new PropstockError('Under-construction assets can only be offered on Rail C (private placement)', 400, 'rail_ineligible')
   }
   return withTx(async (db) => {
     if (projectId) {
       const p = await one(db, 'SELECT id FROM projects WHERE id = $1', [projectId])
       if (!p) throw new PropstockError('Project not found', 404, 'not_found')
     }
-    // Only Rail C exists in this pilot; it accepts under-construction assets (methodology rule R7).
     const asset = await one(db,
       `INSERT INTO ps_origination.assets (project_id, name, city, spv_name, spv_cin, rail, asset_stage)
-       VALUES ($1,$2,$3,$4,$5,'C_PRIVATE',$6) RETURNING *`,
-      [projectId || null, name.trim(), city || null, spvName.trim(), spvCin || null, assetStage])
+       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+      [projectId || null, name.trim(), city || null, spvName.trim(), spvCin || null, rail, assetStage])
     for (const [ws, item] of DD_TEMPLATE) {
       await db.query('INSERT INTO ps_origination.dd_items (asset_id, workstream, item) VALUES ($1,$2,$3)', [asset.id, ws, item])
     }
-    await append(db, { actor, action: 'asset.created', subject: `asset:${asset.id}`, payload: { name, spvName, assetStage, rail: 'C_PRIVATE' } })
+    await append(db, { actor, action: 'asset.created', subject: `asset:${asset.id}`, payload: { name, spvName, assetStage, rail } })
     return asset
   })
 }
@@ -104,7 +109,6 @@ export async function approveGate(assetId, { gate, actor, note }) {
 }
 
 export async function createClass(assetId, { symbol, name, totalUnits, unitPriceMinor, maxUnitsPerHolder, lockupDays, offerDocument, legalTermsVersion, actor }) {
-  const pack = loadPack()
   if (!/^[A-Z0-9-]{3,16}$/.test(symbol || '')) throw new PropstockError('Symbol must be 3–16 capital letters, digits or dashes')
   if (!name?.trim()) throw new PropstockError('Class name is required')
   if (toBig(totalUnits) <= 0n || toBig(unitPriceMinor) <= 0n) throw new PropstockError('Units and unit price must be positive')
@@ -113,22 +117,26 @@ export async function createClass(assetId, { symbol, name, totalUnits, unitPrice
     const asset = await one(db, 'SELECT * FROM ps_origination.assets WHERE id = $1 FOR UPDATE', [assetId])
     if (!asset) throw new PropstockError('Asset not found', 404, 'not_found')
     if (asset.gate_level < 2) throw new PropstockError('Legal structuring (gate 2) must be approved before token design', 409, 'gate_order')
+    // The rail fixes the governing pack, the settlement currency and the venue.
+    const pack = packForRail(asset.rail)
+    const tradingMode = asset.rail === 'B_IFSC' ? 'auction' : 'bulletin'
     const documentHash = '0x' + createHash('sha256').update(offerDocument).digest('hex')
     const cls = await one(db,
       `INSERT INTO ps_origination.security_classes
-        (asset_id, symbol, name, total_units, unit_price_minor, max_holders, max_units_per_holder, lockup_days, document_hash, legal_terms_version)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
-      [assetId, symbol, name.trim(), toBig(totalUnits).toString(), toBig(unitPriceMinor).toString(), pack.maxHolders,
-        toBig(maxUnitsPerHolder || totalUnits).toString(), Number(lockupDays ?? pack.lockupDays), documentHash, legalTermsVersion || pack.version])
+        (asset_id, symbol, name, total_units, unit_price_minor, ccy, max_holders, max_units_per_holder, lockup_days, document_hash,
+         legal_terms_version, pack_id, trading_mode, nav_minor, nav_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$5, now()) RETURNING *`,
+      [assetId, symbol, name.trim(), toBig(totalUnits).toString(), toBig(unitPriceMinor).toString(), pack.ccy || 'INR', pack.maxHolders,
+        toBig(maxUnitsPerHolder || totalUnits).toString(), Number(lockupDays ?? pack.lockupDays), documentHash, legalTermsVersion || pack.version,
+        pack.id, tradingMode])
     await append(db, { actor, action: 'class.designed', subject: `class:${cls.id}`,
-      payload: { symbol, totalUnits, unitPriceMinor, documentHash, pack: pack.version } })
+      payload: { symbol, totalUnits, unitPriceMinor, documentHash, pack: pack.id, packVersion: pack.version, ccy: cls.ccy, tradingMode } })
     return cls
   })
 }
 
 /** Deploys the class's contract suite. Not repeatable once deployed. */
 export async function deployClass(classId, { actor }) {
-  const pack = loadPack()
   const cls = await withTx(async (db) => {
     const c = await one(db,
       `SELECT sc.*, a.gate_level FROM ps_origination.security_classes sc JOIN ps_origination.assets a ON a.id = sc.asset_id
@@ -138,6 +146,7 @@ export async function deployClass(classId, { actor }) {
     if (c.gate_level < 3) throw new PropstockError('Token design (gate 3) must be approved before deployment', 409, 'gate_order')
     return c
   })
+  const pack = loadPack(cls.pack_id)
   const countries = pack.allowedResidency.map((r) => pack.countryNumeric[r]).filter(Boolean)
   const out = await deployClassSuite({
     name: cls.name, symbol: cls.symbol, maxHolders: Number(cls.max_holders), maxBalance: toBig(cls.max_units_per_holder),
@@ -153,6 +162,22 @@ export async function deployClass(classId, { actor }) {
       [classId, out.deployBlock - 1])
     await append(db, { actor, action: 'class.deployed', subject: `class:${classId}`, payload: out })
     return updated
+  })
+}
+
+/**
+ * Records a new NAV per unit (from the latest independent valuation). It becomes the reference
+ * price and band centre for the next auction; an auction already open keeps its own.
+ */
+export async function setNav(classId, { navMinor, actor, note }) {
+  const nav = toBig(navMinor)
+  if (nav <= 0n) throw new PropstockError('NAV per unit must be positive')
+  return withTx(async (db) => {
+    const cls = await one(db,
+      `UPDATE ps_origination.security_classes SET nav_minor = $1, nav_at = now() WHERE id = $2 RETURNING *`, [nav.toString(), classId])
+    if (!cls) throw new PropstockError('Class not found', 404, 'not_found')
+    await append(db, { actor, action: 'class.nav_set', subject: `class:${classId}`, payload: { nav, note: note || null } })
+    return cls
   })
 }
 

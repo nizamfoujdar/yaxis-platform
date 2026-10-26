@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { call, hasSession, inr, newKey, units, shortAddr, type Me, type Offering } from '../../lib/propstock'
+import { call, hasSession, money, newKey, units, shortAddr, type Me, type Offering } from '../../lib/propstock'
 import { btnPrimary, Eyebrow, inputCls, InvestNav, labelCls, Notice, Pill, Stat } from '../../components/propstock/ui'
 
 export default function OfferingDetail() {
@@ -41,7 +41,7 @@ export default function OfferingDetail() {
     })
     setBusy(false)
     if (!r.ok) { setErr(r.error!); return }
-    setDone(`Subscription received for ${units(qty)} units. ${inr(amount)} is held in escrow until the offering closes.`)
+    setDone(`Subscription received for ${units(qty)} units. ${money(amount, o.ccy)} is held in escrow until the offering closes.`)
     setKey(newKey())
     load()
   }
@@ -66,7 +66,7 @@ export default function OfferingDetail() {
           </div>
           {o.hero_image && <img src={o.hero_image} alt="" className="w-full aspect-[16/8] object-cover" />}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 border-y border-[var(--ink)]/15 py-6">
-            <Stat label="Price per unit" value={inr(o.unit_price_minor)} />
+            <Stat label="Price per unit" value={money(o.unit_price_minor, o.ccy)} />
             <Stat label="Units offered" value={units(o.units_offered)} sub={`of ${units(o.total_units)} total`} />
             <Stat label="Estimated yield" value={o.expected_yield ? `${o.expected_yield}%` : '—'} sub="before TDS" />
             <Stat label="Lock-up" value={`${o.lockup_days} days`} sub="from allotment" />
@@ -115,8 +115,8 @@ export default function OfferingDetail() {
                 <input id="qty" inputMode="numeric" className={inputCls} value={qty} onChange={(e) => setQty(e.target.value.replace(/\D/g, ''))} />
               </div>
               <dl className="grid gap-1.5 text-sm tabular-nums">
-                <div className="flex justify-between"><dt className="text-[var(--ink)]/60">Amount to hold</dt><dd className="font-semibold">{inr(amount)}</dd></div>
-                <div className="flex justify-between"><dt className="text-[var(--ink)]/60">Your available cash</dt><dd>{inr(me.cash.available)}</dd></div>
+                <div className="flex justify-between"><dt className="text-[var(--ink)]/60">Amount to hold</dt><dd className="font-semibold">{money(amount, o.ccy)}</dd></div>
+                <div className="flex justify-between"><dt className="text-[var(--ink)]/60">Your available cash</dt><dd>{money(o.ccy === 'USD' ? me.cashByCcy?.USD.available : me.cash.available, o.ccy)}</dd></div>
               </dl>
               {!cashOk && amount && <Notice>Not enough cash. Add funds from <Link to="/invest/account" className="underline text-[var(--terra)]">your account</Link>.</Notice>}
               <button className={btnPrimary} disabled={busy || !cashOk} onClick={subscribe}>{busy ? 'Submitting…' : 'Subscribe and hold cash'}</button>

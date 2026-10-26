@@ -25,6 +25,7 @@ import InvestOfferings from './pages/invest/Offerings'
 import InvestOfferingDetail from './pages/invest/OfferingDetail'
 import InvestAccount from './pages/invest/Account'
 import InvestMarketplace from './pages/invest/Marketplace'
+import InvestAuctions from './pages/invest/Auctions'
 import PropstockOps from './pages/PropstockOps'
 import Footer from './components/Footer'
 import CookieConsentBanner from './components/CookieConsentBanner'
@@ -169,6 +170,7 @@ function Shell() {
         <Route path="/invest/offerings/:id" element={<InvestOfferingDetail />} />
         <Route path="/invest/account" element={<InvestAccount />} />
         <Route path="/invest/marketplace" element={<InvestMarketplace />} />
+        <Route path="/invest/auctions" element={<InvestAuctions />} />
         <Route path="/propstock-ops" element={<PropstockOps />} />
         <Route path="/legal/terms" element={<TermsOfService />} />
         <Route path="/legal/privacy" element={<PrivacyPolicy />} />

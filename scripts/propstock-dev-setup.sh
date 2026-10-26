@@ -5,9 +5,9 @@
 #   ./scripts/propstock-dev-setup.sh
 #
 # 1. Creates backend/.env from .env.example if it is missing (with a generated ops password)
-# 2. Applies database/migrations/019_propstock.sql (idempotent)
+# 2. Applies database/migrations/019_propstock.sql and 020_propstock_venue.sql (idempotent)
 # 3. Deploys the network contracts to the local chain
-# 4. Creates the dev ops user and seeds one open demo offering
+# 4. Creates the dev ops user, seeds one open Rail C offering and one open Rail B auction
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -25,8 +25,9 @@ fi
 
 set -a; source "$ENV_FILE"; set +a
 
-echo "Applying Propstock migration to $DB_NAME"
+echo "Applying Propstock migrations to $DB_NAME"
 psql -q -v ON_ERROR_STOP=1 -d "$DB_NAME" -f "$ROOT/database/migrations/019_propstock.sql"
+psql -q -v ON_ERROR_STOP=1 -d "$DB_NAME" -f "$ROOT/database/migrations/020_propstock_venue.sql"
 
 echo "Deploying contracts to ${PROPSTOCK_RPC_URL:-http://127.0.0.1:8545}"
 (cd "$ROOT/contracts" && npx hardhat run scripts/deploy.js --network localhost)
@@ -39,4 +40,6 @@ fi
 
 echo "Seeding demo offering"
 (cd "$ROOT/backend" && node scripts/propstock-seed-demo.js)
+echo "Seeding demo Rail B auction"
+(cd "$ROOT/backend" && node scripts/propstock-seed-auction.js)
 echo "Done. Start the API (backend: npm run dev) and the site (frontend: npm run dev)."

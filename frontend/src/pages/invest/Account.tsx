@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  call, login, hasSession, signOut, storeInvestorToken, sha256File, inr, toPaise, units, shortAddr, date, dateTime,
+  call, login, hasSession, signOut, storeInvestorToken, sha256File, inr, usd, money, toPaise, units, shortAddr, date, dateTime,
   DOC_LABELS, type Me, type Holding,
 } from '../../lib/propstock'
 import { btnGhost, btnPrimary, Eyebrow, inputCls, InvestNav, labelCls, Notice, Pill, Section, Stat, Table, Td } from '../../components/propstock/ui'
@@ -13,10 +13,10 @@ const RESIDENCIES = [
 
 function AuthPanel({ onDone }: { onDone: () => void }) {
   const [mode, setMode] = useState<'register' | 'login'>('register')
-  const [f, setF] = useState({ full_name: '', email: '', password: '', phone: '', residency: 'IN', fema_status: 'resident' })
+  const [f, setF] = useState({ full_name: '', email: '', password: '', phone: '', residency: 'IN', fema_status: 'resident', category: 'retail' })
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
-  const set = (k: string, v: string) => setF((p) => ({ ...p, [k]: v, ...(k === 'residency' ? { fema_status: v === 'IN' ? 'resident' : 'nri' } : {}) }))
+  const set = (k: string, v: string) => setF((p) => ({ ...p, [k]: v, ...(k === 'residency' ? { fema_status: v === 'IN' ? 'resident' : 'nri', category: v === 'IN' ? 'retail' : p.category } : {}) }))
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -61,6 +61,13 @@ function AuthPanel({ onDone }: { onDone: () => void }) {
                 {f.residency === 'IN' ? <option value="resident">Resident Indian</option> : <>
                   <option value="nri">NRI</option><option value="oci">OCI</option><option value="foreign">Foreign national</option></>}
               </select></div>
+            {f.residency !== 'IN' && (
+              <div className="col-span-2"><label htmlFor="category" className={labelCls}>Investor category</label>
+                <select id="category" className={inputCls} value={f.category} onChange={(e) => set('category', e.target.value)}>
+                  <option value="retail">Retail</option>
+                  <option value="accredited">Accredited (needed for GIFT IFSC auctions; certificate required at KYC)</option>
+                </select></div>
+            )}
           </div>
         )}
         {err && <Notice tone="error">{err}</Notice>}
@@ -167,13 +174,13 @@ function HoldingCard({ h, onChange }: { h: Holding; onChange: () => void }) {
         <div className="grid grid-cols-3 gap-6 text-right">
           <Stat label="Units" value={units(h.balance)} />
           <Stat label="Unlocked" value={units(h.unlocked)} />
-          <Stat label="Value at issue price" value={inr(h.value_minor)} />
+          <Stat label={h.trading_mode === 'auction' ? 'Value at NAV' : 'Value at issue price'} value={money(h.value_minor, h.ccy)} />
         </div>
       </div>
       <Table head={['Lot', 'Units', 'Cost', 'Funded via', 'Acquired', 'Lock-up ends']}>
         {h.lots.map((l) => (
           <tr key={l.id}>
-            <Td>{l.source_type === 'allocation' ? 'Allotment' : 'Purchase'}</Td><Td>{units(l.qty)}</Td><Td>{inr(l.cost_minor)}</Td>
+            <Td>{l.source_type === 'allocation' ? 'Allotment' : 'Purchase'}</Td><Td>{units(l.qty)}</Td><Td>{money(l.cost_minor, h.ccy)}</Td>
             <Td className="uppercase">{l.funding_source}</Td><Td>{date(l.acquired_at)}</Td>
             <Td>{l.lockup_until && new Date(l.lockup_until) > new Date() ? date(l.lockup_until) : 'Unlocked'}</Td>
           </tr>
@@ -189,7 +196,9 @@ function HoldingCard({ h, onChange }: { h: Holding; onChange: () => void }) {
         )}
         {proofErr && <span className="text-[var(--terra)]">{proofErr}</span>}
       </div>
-      {BigInt(h.unlocked) > 0n && !h.trading_frozen && <ListForm h={h} onDone={onChange} />}
+      {h.trading_mode === 'auction'
+        ? <p className="text-sm text-[var(--ink)]/70">This class trades in the GIFT IFSC periodic auction. <Link to="/invest/auctions" className="underline text-[var(--terra)]">Place an order</Link></p>
+        : BigInt(h.unlocked) > 0n && !h.trading_frozen && <ListForm h={h} onDone={onChange} />}
     </div>
   )
 }
@@ -210,6 +219,9 @@ function Dashboard({ me, reload }: { me: Me; reload: () => void }) {
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 border border-[var(--ink)]/15 bg-[var(--cream)] p-6">
         <Stat label="Available cash" value={inr(me.cash.available)} />
         <Stat label="Held for subscriptions" value={inr(me.cash.held)} />
+        {me.cashByCcy && (BigInt(me.cashByCcy.USD.available) > 0n || BigInt(me.cashByCcy.USD.held) > 0n) && (
+          <Stat label="USD cash (IFSC)" value={usd(me.cashByCcy.USD.available)} sub={`${usd(me.cashByCcy.USD.held)} held for orders`} />
+        )}
         <Stat label="Holdings" value={me.holdings.length} sub={`${units(me.holdings.reduce((s, h) => s + Number(h.balance), 0))} units`} />
         <Stat label="Custodial wallet" value={<span className="font-mono text-base">{shortAddr(me.wallet?.address)}</span>}
           sub={me.wallet?.onchain_registered ? 'Registered on-chain' : 'Not registered yet'} />

@@ -20,7 +20,10 @@ export function rofrSeconds() {
   return Number.isFinite(override) && override > 0 ? override : loadPack().rofrDays * 86400
 }
 
-/** Units the investor can list: out of lock-up per the lot ledger, minus units already listed. */
+/**
+ * Units the investor can offer for sale: out of lock-up per the lot ledger, minus units already
+ * listed on the board or still frozen behind a Rail B auction sell order.
+ */
 export async function unlockedUnits(db, investorId, classId) {
   const lots = await one(db,
     `SELECT COALESCE(SUM(qty),0) AS s FROM ps_registry.lots
@@ -28,7 +31,33 @@ export async function unlockedUnits(db, investorId, classId) {
   const listed = await one(db,
     `SELECT COALESCE(SUM(units),0) AS s FROM ps_corpact.listings
       WHERE seller_investor_id = $1 AND class_id = $2 AND status IN ('rofr','open','settling')`, [investorId, classId])
-  return toBig(lots.s) - toBig(listed.s)
+  const offered = await one(db,
+    `SELECT COALESCE(SUM(qty - settled_qty),0) AS s FROM ps_venue.orders
+      WHERE investor_id = $1 AND class_id = $2 AND side = 'sell' AND released_at IS NULL`, [investorId, classId])
+  return toBig(lots.s) - toBig(listed.s) - toBig(offered.s)
+}
+
+/**
+ * Moves a sale through the lot ledger: seller lots are consumed oldest unlocked first, and the
+ * buyer gets one new lot with no lock-up, tagged with the buyer's funding source.
+ */
+export async function transferLots(db, { classId, ccy, sellerId, buyerId, buyerWallet, qty, costMinor, sourceRef }) {
+  let remaining = toBig(qty)
+  const lots = await many(db,
+    `SELECT * FROM ps_registry.lots WHERE investor_id = $1 AND class_id = $2 AND qty > 0
+       AND (lockup_until IS NULL OR lockup_until <= now()) ORDER BY acquired_at, id FOR UPDATE`, [sellerId, classId])
+  for (const lot of lots) {
+    if (remaining === 0n) break
+    const take = toBig(lot.qty) < remaining ? toBig(lot.qty) : remaining
+    await db.query('UPDATE ps_registry.lots SET qty = qty - $1 WHERE id = $2', [take.toString(), lot.id])
+    remaining -= take
+  }
+  if (remaining > 0n) throw new PropstockError('Seller lots do not cover the sale; investigate the lot ledger', 500, 'lot_mismatch')
+  await db.query(
+    `INSERT INTO ps_registry.lots (investor_id, class_id, wallet, qty, original_qty, cost_minor, funding_source, source_type, source_ref)
+     VALUES ($1,$2,$3,$4,$4,$5,$6,'trade',$7)`,
+    [buyerId, classId, buyerWallet.toLowerCase(), toBig(qty).toString(), toBig(costMinor).toString(),
+      await fundingSourceOf(db, buyerId, ccy), String(sourceRef)])
 }
 
 async function refreshStatuses(db) {
@@ -49,7 +78,7 @@ export async function createListing({ investorId, classId, units, priceMinor }) 
       await enforce(db, 'list', `investor:${investorId}`, {
         investor, cls, units: qty, price, referencePrice: toBig(cls.unit_price_minor),
         unlockedUnits: await unlockedUnits(db, investorId, classId),
-      })
+      }, cls.pack_id)
     })
   } catch (e) {
     await recordDenial(pool, 'list', `investor:${investorId}`, e)
@@ -104,11 +133,11 @@ export async function buyListing({ buyerId, listingId, idempotencyKey }) {
       const facts = await holderFacts(db, cls.id, buyerId)
       await enforce(db, 'buy', `investor:${buyerId}`, {
         investor, cls, listing, units: toBig(listing.units), isSeller: listing.seller_investor_id === buyerId, ...facts,
-      })
+      }, cls.pack_id)
       if (!buyerWallet?.onchain_registered) throw new PropstockError('Your wallet is not registered yet', 409, 'no_wallet')
       gross = toBig(listing.units) * toBig(listing.price_minor)
-      fee = (gross * BigInt(loadPack().tradeFeeBps)) / 10000n
-      holdId = await hold(db, { investorId: buyerId, amount: gross, refType: 'listing', refId: listingId, idempotencyKey: `buy:${idempotencyKey}` })
+      fee = (gross * BigInt(loadPack(cls.pack_id).tradeFeeBps)) / 10000n
+      holdId = await hold(db, { investorId: buyerId, amount: gross, ccy: cls.ccy, refType: 'listing', refId: listingId, idempotencyKey: `buy:${idempotencyKey}` })
       priorStatus = listing.status
       await db.query(`UPDATE ps_corpact.listings SET status = 'settling', buyer_investor_id = $1 WHERE id = $2`, [buyerId, listingId])
     })
@@ -136,26 +165,12 @@ export async function buyListing({ buyerId, listingId, idempotencyKey }) {
     await settleHold(db, holdId, {
       kind: 'trade_settlement', refType: 'listing', refId: listingId, idempotencyKey: `trade:${listingId}:settle`,
       credits: [
-        { account: acct.available(listing.seller_investor_id), amount: gross - fee },
-        ...(fee > 0n ? [{ account: acct.tradingFees(), amount: fee }] : []),
+        { account: acct.available(listing.seller_investor_id, cls.ccy), amount: gross - fee },
+        ...(fee > 0n ? [{ account: acct.tradingFees(cls.ccy), amount: fee }] : []),
       ],
     })
-    // Seller lots are consumed oldest unlocked first; the buyer gets one new lot with no lock-up.
-    let remaining = toBig(listing.units)
-    const lots = await many(db,
-      `SELECT * FROM ps_registry.lots WHERE investor_id = $1 AND class_id = $2 AND qty > 0
-         AND (lockup_until IS NULL OR lockup_until <= now()) ORDER BY acquired_at, id FOR UPDATE`, [listing.seller_investor_id, cls.id])
-    for (const lot of lots) {
-      if (remaining === 0n) break
-      const take = toBig(lot.qty) < remaining ? toBig(lot.qty) : remaining
-      await db.query('UPDATE ps_registry.lots SET qty = qty - $1 WHERE id = $2', [take.toString(), lot.id])
-      remaining -= take
-    }
-    if (remaining > 0n) throw new PropstockError('Seller lots do not cover the sale; investigate the lot ledger', 500, 'lot_mismatch')
-    await db.query(
-      `INSERT INTO ps_registry.lots (investor_id, class_id, wallet, qty, original_qty, cost_minor, funding_source, source_type, source_ref)
-       VALUES ($1,$2,$3,$4,$4,$5,$6,'trade',$7)`,
-      [buyerId, cls.id, buyerWallet.address.toLowerCase(), listing.units, gross.toString(), await fundingSourceOf(db, buyerId), listingId])
+    await transferLots(db, { classId: cls.id, ccy: cls.ccy, sellerId: listing.seller_investor_id, buyerId,
+      buyerWallet: buyerWallet.address, qty: listing.units, costMinor: gross, sourceRef: listingId })
     await indexClass(db, cls)
     await append(db, { actor: 'settlement', action: 'trade.settled', subject: `listing:${listingId}`,
       payload: { buyer: buyerId, seller: listing.seller_investor_id, units: listing.units, gross, fee } })

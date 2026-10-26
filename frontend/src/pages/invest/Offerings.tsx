@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { call, inr, units, type Offering } from '../../lib/propstock'
+import { call, money, units, type Offering } from '../../lib/propstock'
 import { Eyebrow, InvestNav, Notice, Pill } from '../../components/propstock/ui'
 
 function OfferingCard({ o }: { o: Offering }) {
@@ -20,8 +20,8 @@ function OfferingCard({ o }: { o: Offering }) {
           <p className="text-xs text-[var(--ink)]/55 mt-1">Issuer: {o.spv_name}</p>
         </div>
         <dl className="grid grid-cols-3 gap-3 text-sm">
-          <div><dt className="text-[10px] tracking-[0.15em] uppercase text-[var(--ink)]/50">Per unit</dt><dd className="tabular-nums">{inr(o.unit_price_minor)}</dd></div>
-          <div><dt className="text-[10px] tracking-[0.15em] uppercase text-[var(--ink)]/50">Min. ticket</dt><dd className="tabular-nums">{inr(minTicket.toString())}</dd></div>
+          <div><dt className="text-[10px] tracking-[0.15em] uppercase text-[var(--ink)]/50">Per unit</dt><dd className="tabular-nums">{money(o.unit_price_minor, o.ccy)}</dd></div>
+          <div><dt className="text-[10px] tracking-[0.15em] uppercase text-[var(--ink)]/50">Min. ticket</dt><dd className="tabular-nums">{money(minTicket.toString(), o.ccy)}</dd></div>
           <div><dt className="text-[10px] tracking-[0.15em] uppercase text-[var(--ink)]/50">Yield (est.)</dt><dd className="tabular-nums">{o.expected_yield ? `${o.expected_yield}%` : '—'}</dd></div>
         </dl>
         <div>
