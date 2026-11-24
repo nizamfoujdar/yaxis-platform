@@ -105,12 +105,12 @@ export default function FeatureShowcase() {
   let tile = 0
 
   return (
-    <section id="features" className="bg-[var(--hp-tint)] scroll-mt-20">
-      <div className="max-w-7xl mx-auto px-6 py-16 md:py-20">
+    <section id="features" className="scroll-mt-24">
+      <div className="max-w-7xl mx-auto px-6 pb-16 md:pb-24">
         <div className="flex flex-wrap items-end justify-between gap-6 mb-10">
           <div className="max-w-2xl">
             <div className="text-[11px] font-semibold tracking-[0.08em] uppercase text-[var(--hp-teal-deep)] mb-2">The platform</div>
-            <h2 className="font-display font-light text-[34px] md:text-[48px] leading-[1.08]">
+            <h2 className="font-display font-bold text-[32px] md:text-[44px] leading-[1.08]">
               Everything you need to buy, own and sell property in India — from abroad
             </h2>
           </div>
@@ -142,8 +142,8 @@ export default function FeatureShowcase() {
                   const i = tile++
                   return (
                     <li key={f.name} className="gx-tile" style={{ ['--i' as string]: i }}>
-                      <Link to={f.to} className="gx-card group flex gap-3 bg-white border border-[var(--hp-rule)] p-3 hover:border-[var(--hp-ink)] transition-colors">
-                        <span className="shrink-0 w-9 h-9 bg-[color-mix(in_srgb,var(--hp-teal)_12%,white)] text-[var(--hp-teal-deep)] flex items-center justify-center group-hover:bg-[var(--hp-teal)] group-hover:text-[var(--hp-ink)] transition-colors">
+                      <Link to={f.to} className="gx-card group flex gap-3 hp-glass !rounded-[16px] p-3 transition-transform hover:-translate-y-0.5">
+                        <span className="shrink-0 w-9 h-9 rounded-[10px] bg-[color-mix(in_srgb,var(--hp-teal)_14%,white)] text-[var(--hp-teal-deep)] flex items-center justify-center group-hover:bg-[var(--hp-teal)] group-hover:text-[var(--hp-ink)] transition-colors">
                           <Icon name={f.icon} />
                         </span>
                         <span className="min-w-0">
@@ -161,8 +161,8 @@ export default function FeatureShowcase() {
         </div>
 
         <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <Link to="/portal" className="px-6 py-3 bg-[var(--hp-teal)] text-[var(--hp-ink)] text-[13px] font-semibold tracking-[0.06em] uppercase hover:brightness-95 transition">Open the Client Portal</Link>
-          <Link to="/projects" className="text-[14px] font-semibold text-[var(--hp-teal-deep)] hover:underline underline-offset-4">Browse verified projects →</Link>
+          <Link to="/portal" className="hp-btn px-6 py-3.5 text-[15px]">Open the Client Portal</Link>
+          <Link to="/projects" className="text-[15px] font-bold text-[var(--hp-teal-deep)] hover:underline underline-offset-4">Browse verified projects →</Link>
         </div>
       </div>
     </section>

@@ -47,7 +47,7 @@ function IndicatorCard({ title, chart, source, to, i }: { title: string; chart: 
       </div>
     </>
   )
-  const cls = 'gx-card snap-start shrink-0 w-[248px] sm:w-[260px] xl:w-auto xl:shrink border border-[var(--hp-rule)] bg-white flex flex-col gx-load'
+  const cls = 'gx-card snap-start shrink-0 w-[248px] sm:w-[260px] xl:w-auto xl:shrink hp-glass hp-lift overflow-hidden flex flex-col gx-load'
   return to
     ? <Link to={to} className={cls} style={{ ['--i' as string]: i }}>{body}</Link>
     : <div className={cls} style={{ ['--i' as string]: i }}>{body}</div>
@@ -92,10 +92,10 @@ export default function Indicators({ rates }: { rates: Rates }) {
   const scrollBy = (dir: 1 | -1) => rowRef.current?.scrollBy({ left: dir * 280, behavior: 'smooth' })
 
   return (
-    <section className="max-w-7xl mx-auto px-6 py-16 md:py-20 border-t border-[var(--hp-rule)]">
+    <section className="max-w-7xl mx-auto px-6 pb-16 md:pb-20">
       <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
         <div>
-          <h2 className="font-display font-light text-[30px] md:text-[36px] leading-tight">Market indicators</h2>
+          <h2 className="font-display font-bold text-[30px] md:text-[38px] leading-tight">Market indicators</h2>
           <p className="text-[15px] text-[var(--hp-ink-muted)] mt-1">Live figures from our verified listings and today's exchange rates.</p>
         </div>
         <div className="flex gap-2 xl:hidden">
@@ -129,7 +129,7 @@ export default function Indicators({ rates }: { rates: Rates }) {
                   <div className="font-display text-[44px] leading-none mb-3">
                     <CountUp value={data.verified} /><span className="text-[22px] text-[var(--hp-ink-muted)]"> / {data.total}</span>
                   </div>
-                  <div className="h-2 bg-[#d6dad8]">
+                  <div className="h-2 rounded-full overflow-hidden bg-[var(--hp-rule)]">
                     <div className="gx-bar-h h-full bg-[var(--hp-teal)]" style={{ width: `${(data.verified / data.total) * 100}%` }} />
                   </div>
                 </div>

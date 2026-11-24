@@ -226,60 +226,127 @@ body {
    Text set on a card must use the *-on-surface tokens explicitly; nothing
    should rely on inheriting --hp-text (cream) onto a cream card.
 ==================================================== */
-/* ============ Homepage — research-institute look (gallup.com-inspired) ============
-   Homepage only. Crisp white page, near-black type, one bright research
-   green, a neo-grotesque body face and a light editorial serif for headlines.
-   Inspiration only — no Gallup marks, artwork or proprietary fonts.
+/* ============ Homepage — Garden Terrace (glass) ============
+   Homepage only. Pale mint ground, leaf shapes swaying behind frosted-glass
+   surfaces, deep forest type, one leaf-green accent. Bricolage Grotesque for
+   display, DM Sans for body.
 
    The legacy token NAMES are kept so the shared homepage chrome (nav,
    ticker, footer, cookie banner, Calculator/EnquiryForm "ocean" variants,
-   Tracker) keeps working: --hp-navy is now the dark ground for bands and the
-   footer, --hp-cream the light surface / text-on-dark, and --hp-teal-* the
-   green family.
+   Tracker) keeps working: --hp-navy is the dark ground for bands and the
+   footer, --hp-cream the text on dark, --hp-teal-* the green family.
+
+   Contrast (checked): ink #10261C on page #F1F8F0 15:1; muted #3E5A4C 7:1;
+   teal-deep #0F6B40 on page 6.3:1; white on --hp-btn #137A4B 5.4:1; ink on
+   --hp-teal #2FA56A 5.2:1; seafoam #A9C7B6 on navy 9:1. Glass surfaces are
+   tinted enough (55% white) that these hold over the leaves behind them.
 
    No background/color on .hp itself: those rules sit after Tailwind's
-   utilities in the cascade, so they overrode the explicit bg-* utility on
+   utilities in the cascade and would override the explicit bg-* utility on
    every element that also carries .hp (footer, ticker, cookie banner). The
    page ground is set on the Home wrapper instead (.hp-page).
 ==================================================== */
 .hp {
   /* primitive */
-  --hp-navy: #111111;         /* near-black — dark bands, ticker, footer */
-  --hp-panel: #1c1c1c;
-  --hp-cream: #ffffff;        /* light surface / text on dark */
-  --hp-seafoam: #b4b4b4;      /* muted text on dark — 9:1 on #111 */
-  --hp-teal: #00a055;         /* research green — fills, always with black text (6.2:1) */
-  --hp-teal-deep: #00753a;    /* green for text/icons on white — 5.8:1 */
-  --hp-teal-bright: #3ccf85;  /* green for text/links on the dark ground */
-  --hp-error: #ff9b8a;        /* validation on dark bands */
+  --hp-navy: #10261C;         /* deep forest — dark bands, ticker, footer */
+  --hp-panel: #17352A;
+  --hp-cream: #ffffff;        /* text on dark */
+  --hp-seafoam: #A9C7B6;      /* muted text on dark */
+  --hp-teal: #2FA56A;         /* leaf green — bars, dots, fills with ink text */
+  --hp-teal-deep: #0F6B40;    /* green for text/icons on light */
+  --hp-teal-bright: #7FE0A8;  /* green for text/links on dark */
+  --hp-btn: #137A4B;          /* primary button fill, always with white text */
+  --hp-error: #ffb4a3;        /* validation on dark bands */
 
-  /* page (white ground) */
-  --hp-page: #ffffff;
-  --hp-ink: #111111;
-  --hp-ink-muted: #595959;    /* 7:1 on white */
-  --hp-rule: #e2e2e2;
-  --hp-tint: #f3f5f4;         /* quiet grey-green panel */
-  --hp-forest: #0b3826;       /* featured band ground */
-  --hp-forest-2: #12553b;
+  /* page */
+  --hp-page: #F1F8F0;
+  --hp-ink: #10261C;
+  --hp-ink-muted: #3E5A4C;
+  --hp-rule: rgb(16 38 28 / 12%);
+  --hp-tint: rgb(255 255 255 / 35%);
+  --hp-forest: #0F3D29;       /* featured band ground */
+  --hp-forest-2: #17603F;
 
   /* semantic — kept for shared components */
   --hp-text: var(--hp-ink);
   --hp-text-muted: var(--hp-ink-muted);
   --hp-accent: var(--hp-teal-deep);
-  --hp-surface: var(--hp-cream);
+  --hp-surface: rgb(255 255 255 / 62%);
   --hp-surface-text: var(--hp-ink);
-  --hp-surface-text-muted: rgb(17 17 17 / 65%);
+  --hp-surface-text-muted: rgb(16 38 28 / 72%);
   --hp-accent-on-surface: var(--hp-teal-deep);
 
-  --hp-shadow-sm: 0 1px 2px rgb(0 0 0 / 8%);
-  --hp-shadow-lg: 0 18px 40px -24px rgb(0 0 0 / 35%);
-  --hp-radius: 2px;
-  --hp-radius-sm: 2px;
+  --hp-shadow-sm: 0 1px 2px rgb(20 70 40 / 8%);
+  --hp-shadow-lg: 0 20px 48px rgb(20 70 40 / 13%);
+  --hp-radius: 26px;
+  --hp-radius-sm: 14px;
 
-  font-family: 'Hanken Grotesk', system-ui, sans-serif;
+  font-family: 'DM Sans', system-ui, sans-serif;
 }
-.hp .font-display { font-family: 'Newsreader', Georgia, serif; font-optical-sizing: auto; }
+.hp .font-display { font-family: 'Bricolage Grotesque', 'DM Sans', system-ui, sans-serif; font-optical-sizing: auto; letter-spacing: -0.025em; }
 .hp-page { background: var(--hp-page); color: var(--hp-ink); }
+
+/* Frosted glass. Without backdrop-filter support it falls back to a near-
+   opaque white so text contrast never depends on the blur. */
+.hp-glass {
+  background: rgb(255 255 255 / 55%);
+  border: 1px solid rgb(255 255 255 / 90%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+  box-shadow: inset 0 1px 0 #fff, var(--hp-shadow-lg);
+  border-radius: var(--hp-radius);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .hp-glass { background: rgb(255 255 255 / 92%); }
+}
+.hp-lift { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+.hp-lift:hover { transform: translateY(-4px); box-shadow: inset 0 1px 0 #fff, 0 28px 60px rgb(20 70 40 / 20%); }
+
+.hp-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--hp-btn); color: #fff; font-weight: 700;
+  border-radius: 14px; transition: transform 0.2s ease, filter 0.2s ease;
+}
+.hp-btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+.hp-btn-glass {
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--hp-ink); font-weight: 700; border-radius: 14px;
+  transition: transform 0.2s ease;
+}
+.hp-btn-glass:hover { transform: translateY(-2px); }
+
+/* Leaf shapes behind the glass: a fixed layer, so every glass surface has
+   colour behind it as the page scrolls. Fewer, softer leaves on phones —
+   large blurs are expensive on older Android devices. */
+.gt-leaves { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; contain: strict; }
+.gt-leaf { position: absolute; border-radius: 0 100% 0 100%; filter: blur(34px); transform-origin: 20% 80%; will-change: transform; }
+.gt-w1 { animation: gtSway1 9s ease-in-out infinite alternate; }
+.gt-w2 { animation: gtSway2 11s ease-in-out infinite alternate; }
+.gt-w3 { animation: gtSway3 13s ease-in-out infinite alternate; }
+.gt-w4 { animation: gtSway2 10s ease-in-out -4s infinite alternate; }
+.gt-w5 { animation: gtSway1 12s ease-in-out -6s infinite alternate; }
+@keyframes gtSway1 { from { transform: rotate(-14deg); } to { transform: rotate(10deg) translateY(-30px); } }
+@keyframes gtSway2 { from { transform: rotate(12deg); } to { transform: rotate(-10deg) translateX(40px); } }
+@keyframes gtSway3 { from { transform: rotate(-6deg) scale(1); } to { transform: rotate(16deg) scale(1.1); } }
+@media (max-width: 767px) {
+  .gt-leaf { filter: blur(24px); }
+  .gt-leaf:nth-child(n+4) { display: none; }
+  .hp-glass { -webkit-backdrop-filter: blur(10px) saturate(150%); backdrop-filter: blur(10px) saturate(150%); }
+}
+
+/* Hero yield bars grow in once; the dashed "how it works" path keeps moving. */
+.gt-bar { transform-origin: left center; animation: gtGrow 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(0.4s + var(--i, 0) * 120ms); }
+@keyframes gtGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.gt-path { background-image: repeating-linear-gradient(90deg, var(--hp-teal) 0 10px, transparent 10px 20px); animation: gtDash 1.2s linear infinite; }
+@keyframes gtDash { from { background-position: 0 0; } to { background-position: 20px 0; } }
+.gt-skeleton { background: rgb(16 38 28 / 8%); animation: gtPulse 1.4s ease-in-out infinite; }
+@keyframes gtPulse { 50% { opacity: 0.5; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .gt-leaf, .gt-bar, .gt-path, .gt-skeleton { animation: none !important; }
+  .hp-lift, .hp-btn, .hp-btn-glass { transition: none !important; }
+  .hp-lift:hover, .hp-btn:hover, .hp-btn-glass:hover { transform: none; }
+}
 
 /* ============ Homepage motion ============
    Two kinds:

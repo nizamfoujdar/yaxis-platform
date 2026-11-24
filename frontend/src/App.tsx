@@ -100,7 +100,7 @@ function Shell() {
           <span className="font-display font-black text-2xl tracking-tight">Y·AXIS</span>
           <span className={`text-[11px] tracking-[0.35em] uppercase font-semibold ${isHome ? 'text-[var(--hp-accent-on-surface)]' : 'text-[var(--gold-deep)]'}`}>Proptech</span>
         </Link>
-        <div className={`hidden md:flex items-center gap-7 ${isHome ? 'text-[14px] font-medium' : 'text-[12px] tracking-[0.15em] uppercase'}`}>
+        <div className={`hidden md:flex items-center gap-7 ${isHome ? 'text-[15px] font-semibold' : 'text-[12px] tracking-[0.15em] uppercase'}`}>
           {isHome && <a href="#features" onClick={jumpToFeatures} className="hover:text-[var(--hp-accent-on-surface)] transition-colors">Features</a>}
           {NAV.map((l) => (
             <NavLink key={l.to} to={l.to} className={navLinkCls}>
@@ -113,7 +113,7 @@ function Shell() {
           </NavLink>
           <Link
             to="/#pricing"
-            className={`px-5 py-2.5 transition ${isHome ? 'bg-[var(--hp-teal)] text-[var(--hp-ink)] text-[13px] font-semibold tracking-[0.06em] uppercase hover:brightness-95' : 'bg-[var(--ink)] text-[var(--gold-bright)] hover:bg-[var(--ink-3)]'}`}
+            className={`px-5 py-2.5 transition ${isHome ? 'hp-btn text-[14px]' : 'bg-[var(--ink)] text-[var(--gold-bright)] hover:bg-[var(--ink-3)]'}`}
           >
             Book a Call
           </Link>
@@ -126,7 +126,7 @@ function Shell() {
         </div>
       </div>
       {menuOpen && (
-        <div className={`md:hidden border-t px-6 py-4 flex flex-col gap-4 text-sm tracking-[0.15em] uppercase ${isHome ? 'bg-[var(--hp-surface)] border-[color-mix(in_srgb,var(--hp-surface-text)_10%,transparent)]' : 'bg-[var(--cream)] border-[color-mix(in_srgb,var(--ink)_15%,transparent)]'}`}>
+        <div className={`md:hidden border-t px-6 py-4 flex flex-col gap-4 text-sm tracking-[0.15em] uppercase ${isHome ? 'border-[var(--hp-rule)] normal-case tracking-normal text-[16px] font-semibold' : 'bg-[var(--cream)] border-[color-mix(in_srgb,var(--ink)_15%,transparent)]'}`}>
           {isHome && <a href="#features" onClick={jumpToFeatures}>Features</a>}
           {NAV.map((l) => (
             <NavLink key={l.to} to={l.to} onClick={() => setMenuOpen(false)}>{l.label}</NavLink>
@@ -139,7 +139,7 @@ function Shell() {
   )
 
   return (
-    <div className={`${isHome ? 'bg-white' : 'grain bg-[var(--cream)]'} min-h-screen text-[var(--ink)] overflow-x-clip`}>
+    <div className={`${isHome ? 'bg-[#F1F8F0]' : 'grain bg-[var(--cream)]'} min-h-screen text-[var(--ink)] overflow-x-clip`}>
       {/* film grain suits the LV leather theme, not the homepage's crisp white research look */}
       {/* ticker — keyed on the theme boundary (not every route) so it fades in
           only when crossing between homepage and site-wide chrome */}
@@ -163,9 +163,9 @@ function Shell() {
       {/* nav — each branch already remounts when isHome flips, so a plain
           entrance fade is enough to soften the pill↔bar swap */}
       {isHome ? (
-        <div className="hp sticky top-0 z-50 fade-in">
-          {/* Homepage header: flat, full-width, hairline rule — research-publisher style */}
-          <nav className="bg-[color-mix(in_srgb,var(--hp-surface)_96%,transparent)] backdrop-blur border-b border-[var(--hp-rule)] text-[var(--hp-surface-text)]">
+        <div className="hp sticky top-0 z-50 fade-in px-3 md:px-6 pt-3">
+          {/* Homepage header: a floating frosted-glass bar over the leaf backdrop */}
+          <nav className="hp-glass !rounded-[20px] max-w-7xl mx-auto overflow-hidden text-[var(--hp-surface-text)]">
             {navInner}
           </nav>
         </div>

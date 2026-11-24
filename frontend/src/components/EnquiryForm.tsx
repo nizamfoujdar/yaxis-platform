@@ -88,7 +88,7 @@ export default function EnquiryForm({ source = 'website', defaultInterest = 'con
         onClick={handleSubmit}
         disabled={state === 'sending'}
         className={`w-full py-4 text-[12px] tracking-[0.25em] uppercase transition-colors disabled:opacity-50 ${
-          ocean ? 'bg-[var(--hp-teal-deep)] text-[var(--hp-cream)] hover:bg-[var(--hp-teal)]' : 'bg-[var(--gold)] text-[var(--ink)] hover:bg-[var(--gold-bright)]'
+          ocean ? 'bg-[var(--hp-btn)] text-[var(--hp-cream)] hover:brightness-110' : 'bg-[var(--gold)] text-[var(--ink)] hover:bg-[var(--gold-bright)]'
         }`}
       >
         {state === 'sending' ? 'Sending…' : 'Request advisory call'}

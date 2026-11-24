@@ -36,7 +36,7 @@ export default function CookieConsentBanner({ ocean = false }: { ocean?: boolean
           </button>
           <button
             onClick={() => choose('accepted')}
-            className={`min-h-11 px-5 py-2.5 text-[12px] tracking-[0.15em] uppercase transition-colors ${ocean ? 'bg-[var(--hp-teal-deep)] text-[var(--hp-cream)] hover:bg-[var(--hp-teal)]' : 'bg-[var(--gold)] text-[var(--ink)] hover:bg-[var(--gold-bright)]'}`}
+            className={`min-h-11 px-5 py-2.5 text-[12px] tracking-[0.15em] uppercase transition-colors ${ocean ? 'bg-[var(--hp-btn)] text-[var(--hp-cream)] hover:brightness-110' : 'bg-[var(--gold)] text-[var(--ink)] hover:bg-[var(--gold-bright)]'}`}
           >
             Accept all
           </button>
