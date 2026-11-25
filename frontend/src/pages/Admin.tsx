@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import SsoButtons from '../components/SsoButtons'
 import {
   adminLogin, adminLogin2fa, adminLogout, getToken,
@@ -144,6 +145,7 @@ function Login({ onDone }: { onDone: () => void }) {
           onChange={(e) => setPassword(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && submit()}
         />
+        <Link to="/reset-password" state={{ email }} className="block -mt-4 mb-6 text-right text-xs text-[var(--terra)] underline">Forgot password?</Link>
         {err && <p className="text-[var(--terra)] text-xs mb-4">{err}</p>}
         <button
           onClick={submit} disabled={busy}
