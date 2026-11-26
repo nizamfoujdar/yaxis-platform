@@ -9,6 +9,13 @@
       "port": 5173
     },
     {
+      "name": "backend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "cwd": "backend",
+      "port": 4000
+    },
+    {
       "name": "frontend-attach",
       "url": "http://localhost:5173"
     }

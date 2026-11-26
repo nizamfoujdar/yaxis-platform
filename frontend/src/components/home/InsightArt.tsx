@@ -87,7 +87,7 @@ const ART: Record<ArtVariant, ReactNode> = {
       <path className="gx-line" pathLength={100} d="M150 92 Q210 20 272 78" style={{ ...s(G.ink, 3), ...i(0) }} />
       <path className="gx-line" pathLength={100} d="M268 150 Q205 230 148 178" style={{ ...s(G.green, 4), ...i(2) }} />
       <path d="M154 170 L146 180 L158 184" style={s(G.green, 4)} />
-      <text x={110} y={148} textAnchor="middle" style={{ ...f(G.ink), fontFamily: 'Newsreader, Georgia, serif', fontSize: 40 }}>₹</text>
+      <text x={110} y={148} textAnchor="middle" style={{ ...f(G.ink), fontFamily: "'Bricolage Grotesque', sans-serif", fontSize: 40 }}>₹</text>
       <Pixels x={30} y={26} cells={[[0, 0, G.mint], [1, 0, G.green], [2, 0, G.deep], [1, 1, G.green]]} />
     </>
   ),
