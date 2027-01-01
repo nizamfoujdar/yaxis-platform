@@ -7,8 +7,13 @@ import nodemailer from 'nodemailer'
 // is demoable end-to-end (with a clickable preview link per email) before any
 // real ESP is wired up. If even that fails (e.g. no network), it falls back
 // to logging so a failure is always visible, never silent.
-const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM } = process.env
+const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM, MAIL_TRANSPORT } = process.env
 const configured = !!(SMTP_HOST && SMTP_USER && SMTP_PASS)
+
+// MAIL_TRANSPORT=memory (the test suite): nothing leaves the process; each
+// email is appended to `outbox` so tests can assert on it — e.g. pull the
+// link out of a password-reset email. Never set this in production.
+export const outbox = []
 
 let testTransporterPromise = null
 
@@ -28,6 +33,10 @@ function getTestTransporter() {
 }
 
 export async function sendEmail({ to, subject, text, html }) {
+  if (MAIL_TRANSPORT === 'memory') {
+    outbox.push({ to, subject, text, html: html || null, at: new Date() })
+    return { ok: true, sent: true, mode: 'memory' }
+  }
   if (configured) {
     const transporter = nodemailer.createTransport({
       host: SMTP_HOST,

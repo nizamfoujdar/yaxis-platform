@@ -38,7 +38,8 @@ const client = s3Configured
     })
   : null
 
-const LOCAL_ROOT = path.join(process.cwd(), 'private-uploads')
+// PRIVATE_UPLOAD_DIR overrides the folder (the test suite uses a temp dir).
+const LOCAL_ROOT = path.resolve(process.env.PRIVATE_UPLOAD_DIR || path.join(process.cwd(), 'private-uploads'))
 
 // File links are signed with a key derived from JWT_SECRET rather than the
 // secret itself, so a file token can never be replayed as a login token.

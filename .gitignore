@@ -8,3 +8,4 @@ dist/
 backend/uploads/
 *.tsbuildinfo
 backend/private-uploads/
+backend/test/.private-uploads/
