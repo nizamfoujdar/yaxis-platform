@@ -17,7 +17,7 @@ yaxis-platform/
 brew install postgresql@16 && brew services start postgresql@16   # if not installed
 createdb yaxis_proptech
 psql -d yaxis_proptech -f database/schema.sql
-psql -d yaxis_proptech -f database/migrations/002_verticals.sql
+for f in database/migrations/*.sql; do psql -d yaxis_proptech -v ON_ERROR_STOP=1 -f "$f"; done
 ```
 
 ### 2. Backend
@@ -34,6 +34,13 @@ cd frontend
 npm install
 npm run dev                 # → http://localhost:5173  (proxies /api → :4000)
 ```
+
+### 4. Tests
+```bash
+cd backend
+npm test                    # rebuilds yaxis_proptech_test, then runs test/*.test.js
+```
+`npm test` rebuilds a separate database, `yaxis_proptech_test`, from `schema.sql` plus every migration, so your dev data is never touched (the reset script refuses any database whose name doesn't end in `_test`). Settings come from `backend/test/test.env`: emails go to an in-memory outbox, uploads to `backend/test/.private-uploads/`, and the AI concierge runs against a local mock of the Anthropic API — nothing leaves your machine. GitHub Actions runs the same suite, plus the frontend typecheck and build, on every push to `main` and every pull request (`.github/workflows/ci.yml`).
 
 ## API endpoints (v1)
 

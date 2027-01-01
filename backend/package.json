@@ -7,7 +7,9 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "lifecycle:send": "node scripts/send-lifecycle-emails.js",
-    "fx:refresh": "node scripts/refresh-fx-rates.js"
+    "fx:refresh": "node scripts/refresh-fx-rates.js",
+    "test": "npm run test:db && node --env-file=test/test.env --test --test-concurrency=1 \"test/**/*.test.js\"",
+    "test:db": "node --env-file=test/test.env scripts/reset-test-db.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.135.0",
